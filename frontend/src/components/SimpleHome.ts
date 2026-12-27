@@ -5,6 +5,7 @@ import { gameOf } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
+import { INVITE_CARD_TEXT, problemText } from "./GamePanels";
 import { showToast } from "./Toast";
 import type { BackupInfo, ServerWithStatus, StartProblem } from "../types";
 
@@ -17,16 +18,6 @@ import type { BackupInfo, ServerWithStatus, StartProblem } from "../types";
  */
 
 const REFRESH_MS = 3000;
-
-export const PROBLEM_TEXT: Record<StartProblem, LocaleKey> = {
-  port: "prob_port",
-  memory: "prob_memory",
-  eula: "prob_eula",
-  java: "prob_java",
-  locked: "prob_locked",
-  online: "prob_online",
-  other: "prob_other",
-};
 
 type Phase = "running" | "starting" | "stopping" | "stopped" | "problem";
 
@@ -42,7 +33,7 @@ const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : t("
 
 export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged: () => void): () => void {
   const perms = permissionsFor(serverId);
-  const valheim = gameOf(serverId) === "valheim";
+  const game = gameOf(serverId);
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** What was just asked for, until the server's own state catches up. */
@@ -69,7 +60,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
         <section class="sh-card" id="sh-invite" ${perms.players ? "" : "hidden"}>
           <span class="sh-icon">${icon("globe", 20)}</span>
           <h3>${escapeHtml(t("sh_invite"))}</h3>
-          <p>${escapeHtml(t(valheim ? "vh_card_text" : "sh_invite_text"))}</p>
+          <p>${escapeHtml(t(INVITE_CARD_TEXT[game]))}</p>
           <div class="sh-actions">
             <button type="button" class="btn btn-primary" id="sh-invite-btn">${escapeHtml(t("sh_open"))}</button>
           </div>
@@ -98,7 +89,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     if (server.running) {
       // Its first answer to "who is there" is the sign that it has loaded.
       // Without RCON a Minecraft server never answers, so there it is assumed.
-      return server.players || (!valheim && !server.rcon.enabled) ? "running" : "starting";
+      return server.players || (game === "minecraft" && !server.rcon.enabled) ? "running" : "starting";
     }
     if (asked === "starting") return "starting";
     return problem ? "problem" : "stopped";
@@ -115,7 +106,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     part("sh-status").dataset.phase = phase;
     part("sh-title").textContent = t(title);
     part("sh-text").textContent =
-      problem && phase === "problem" ? t(PROBLEM_TEXT[problem]) : text ? t(text) : "";
+      problem && phase === "problem" ? problemText(game, problem) : text ? t(text) : "";
 
     const busy = asked !== null ? "disabled" : "";
     const power = part("sh-power");

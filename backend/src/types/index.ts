@@ -24,22 +24,25 @@ export interface TimeMachineConfig {
   maxSnapshots: number;
 }
 
-export type Game = "minecraft" | "valheim";
+export type HostedGameId = "valheim" | "terraria" | "core-keeper";
+export type Game = "minecraft" | HostedGameId;
 
-export type ValheimPreset = "casual" | "easy" | "normal" | "hard" | "hardcore";
-
-export interface ValheimConfig {
-  port: number;
-  password: string;
-  preset: ValheimPreset;
+/** What a server of another game is told; which of these depends on the game. */
+export interface HostedConfig {
+  /** One of the game's own difficulties. */
+  preset: string;
+  port?: number;
+  password?: string;
+  /** What friends type in to find it, where that can be chosen. */
+  gameId?: string;
 }
 
 export interface ServerEntry {
   id: string;
   /** Entries from before there was a choice are Minecraft; see the registry. */
   game: Game;
-  /** Only for game "valheim". Holds the password, so it never leaves as it is. */
-  valheim?: ValheimConfig;
+  /** For every game but Minecraft. Holds the password, so it never leaves as it is. */
+  hosted?: HostedConfig;
   name: string;
   folder: string;
   startScript: string;

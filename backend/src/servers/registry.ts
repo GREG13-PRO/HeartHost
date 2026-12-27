@@ -6,11 +6,12 @@ import { assertFileInsideRoot } from "../files/safe-path";
 import { syncRconToServerProperties } from "./rcon-sync";
 import type {
   CrashRestartConfig,
+  HostedConfig,
+  HostedGameId,
   ScheduledRestartConfig,
   ServerEntry,
   ServerEntryInput,
   TimeMachineConfig,
-  ValheimConfig,
 } from "../types";
 
 /**
@@ -18,10 +19,10 @@ import type {
  * every route that returns a server, so a new secret added to ServerEntry
  * only has to be stripped in one place.
  */
-export function toPublicEntry(entry: ServerEntry): Omit<ServerEntry, "rcon" | "valheim"> & {
+export function toPublicEntry(entry: ServerEntry): Omit<ServerEntry, "rcon" | "hosted"> & {
   rcon: { enabled: boolean; host: string; port: number };
 } {
-  const { rcon, valheim: _valheim, ...rest } = entry;
+  const { rcon, hosted: _hosted, ...rest } = entry;
   return { ...rest, rcon: { enabled: rcon.enabled, host: rcon.host, port: rcon.port } };
 }
 
@@ -94,12 +95,17 @@ class ServerRegistry {
       return;
     }
     const raw = fs.readFileSync(paths.serversFile, "utf-8");
-    const parsed = raw.trim() ? (JSON.parse(raw) as ServerEntry[]) : [];
+    const parsed = raw.trim() ? (JSON.parse(raw) as (ServerEntry & { valheim?: HostedConfig })[]) : [];
     for (const entry of parsed) {
       // Servers registered before the scheduled-restart feature existed
       // won't have this field in the persisted JSON - backfill a disabled
       // default so downstream code never has to null-check it.
       entry.game ??= "minecraft";
+      // 4.1.0 knew of one other game, and kept its settings under its name.
+      if (entry.valheim) {
+        entry.hosted ??= entry.valheim;
+        delete entry.valheim;
+      }
       if (!entry.scheduledRestart) {
         entry.scheduledRestart = { enabled: false, time: "04:00" };
       }
@@ -169,21 +175,21 @@ class ServerRegistry {
   }
 
   /**
-   * A Valheim server has no start script, no console to type "stop" into and no
-   * RCON; what it does have is its own settings.
+   * A server of another game has no start script and no RCON; what it does have
+   * is its own settings.
    */
-  createValheim(name: string, folder: string, valheim: ValheimConfig): ServerEntry {
+  createHosted(game: HostedGameId, name: string, folder: string, hosted: HostedConfig): ServerEntry {
     this.ensureLoaded();
     const id = uuidv4();
     const now = new Date().toISOString();
     const entry: ServerEntry = {
       id,
-      game: "valheim",
-      valheim,
+      game,
+      hosted,
       name: name.trim(),
       folder: path.resolve(folder),
       startScript: "",
-      screenName: `valheim-${slugify(name)}-${id.slice(0, 8)}`,
+      screenName: `${game}-${slugify(name)}-${id.slice(0, 8)}`,
       stopCommand: "",
       rcon: { enabled: false, host: "127.0.0.1", port: 25575, password: "" },
       scheduledRestart: { enabled: false, time: "04:00" },
@@ -198,11 +204,11 @@ class ServerRegistry {
     return entry;
   }
 
-  updateValheim(id: string, name: string, valheim: ValheimConfig): ServerEntry {
+  updateHosted(id: string, name: string, hosted: HostedConfig): ServerEntry {
     this.ensureLoaded();
     const existing = this.entries.get(id);
-    if (!existing?.valheim) throw new Error(`Server not found: ${id}`);
-    const updated = { ...existing, name, valheim, updatedAt: new Date().toISOString() };
+    if (!existing?.hosted) throw new Error(`Server not found: ${id}`);
+    const updated = { ...existing, name, hosted, updatedAt: new Date().toISOString() };
     this.entries.set(id, updated);
     this.persist();
     return updated;

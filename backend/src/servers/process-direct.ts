@@ -2,6 +2,8 @@ import { spawn, execFile, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import type { Launch } from "../games/game";
+import type { Watcher } from "../games/index";
 import type { ServerEntry } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -24,6 +26,7 @@ const execFileAsync = promisify(execFile);
 interface Running {
   child: ChildProcess;
   startedAt: number;
+  inputEncoding?: BufferEncoding;
 }
 
 const running = new Map<string, Running>();
@@ -76,14 +79,7 @@ function launcher(startScript: string): { command: string; args: string[] } {
 }
 
 /** For a server that is a program of its own rather than a script in its folder. */
-export interface DirectLaunch {
-  command: string;
-  args: string[];
-  cwd: string;
-  env: Record<string, string>;
-  output: (chunk: Buffer) => void;
-  ended: () => void;
-}
+export type DirectLaunch = Launch & Watcher;
 
 export function startDirect(entry: ServerEntry, logFile: string, launch?: DirectLaunch): void {
   if (isRunningDirect(entry)) return;
@@ -102,24 +98,26 @@ export function startDirect(entry: ServerEntry, logFile: string, launch?: Direct
     env: { ...process.env, TERM: "xterm-256color", ...launch?.env },
   });
 
-  child.stdout?.pipe(log, { end: false });
   child.stderr?.pipe(log, { end: false });
   if (launch) {
-    child.stdout?.on("data", launch.output);
-    child.on("exit", launch.ended);
-    child.on("error", launch.ended);
+    child.stdout?.on("data", (chunk: Buffer) => log.write(launch.output(chunk)));
+    // Once its output is through, which can be a moment after it has gone.
+    child.on("close", () => {
+      const rest = launch.ended();
+      if (!log.writableEnded) log.end(rest);
+    });
+  } else {
+    child.stdout?.pipe(log, { end: false });
+    child.on("exit", () => log.end());
   }
-  child.on("exit", () => {
-    log.end();
-    running.delete(entry.id);
-  });
+  child.on("exit", () => running.delete(entry.id));
   child.on("error", (err) => {
     log.write(`\n[dashboard] a folyamat nem indult el: ${err.message}\n`);
     log.end();
     running.delete(entry.id);
   });
 
-  running.set(entry.id, { child, startedAt: Date.now() });
+  running.set(entry.id, { child, startedAt: Date.now(), inputEncoding: launch?.inputEncoding });
 }
 
 export function sendCommandDirect(entry: ServerEntry, command: string): void {
@@ -127,7 +125,8 @@ export function sendCommandDirect(entry: ServerEntry, command: string): void {
   if (!found?.child.stdin?.writable) {
     throw new Error("A szerver nem fut, vagy nem fogad parancsot.");
   }
-  found.child.stdin.write(`${command}\n`);
+  if (found.inputEncoding) found.child.stdin.write(`${command}\r\n`, found.inputEncoding);
+  else found.child.stdin.write(`${command}\n`);
 }
 
 async function killById(id: string): Promise<void> {

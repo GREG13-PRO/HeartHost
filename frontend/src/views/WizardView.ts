@@ -1,22 +1,21 @@
 import { api, ApiError } from "../api";
-import { allowPlayer, PLAYER_NAME_RE, renderInvitePanel } from "../components/InvitePanel";
-import { PROBLEM_TEXT } from "../components/SimpleHome";
+import { GAME_NOTE, presetOptions, problemText, renderInvite } from "../components/GamePanels";
+import { allowPlayer, PLAYER_NAME_RE } from "../components/InvitePanel";
 import { showToast } from "../components/Toast";
 import { requestTour } from "../components/Tour";
-import { presetOptions, renderValheimInvite } from "../components/ValheimPanels";
 import { escapeHtml } from "../lib/escape";
+import { sizeText } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { logoMark } from "../lib/logo";
 import { openAddServerModal } from "./AddServerModal";
 import type {
   Game,
+  GameOffer,
   InstallDefaults,
   InstallProgress,
   ServerInstallType,
   ServerTypeOption,
-  ValheimOffer,
-  ValheimPreset,
 } from "../types";
 
 /**
@@ -26,8 +25,8 @@ import type {
  * game, and Mojang's licence. Folder, port and memory are worked out by the
  * backend and shown under Advanced for whoever cares.
  *
- * Valheim needs even less: no version, no licence to tick, and the game itself
- * lets friends in by a code. It is only offered where its server can run.
+ * The other games need even less: a name and a difficulty. They are only offered
+ * where their servers can run.
  *
  * Three screens in one place: the questions, the work, and the invitation.
  */
@@ -39,19 +38,20 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const onWindows = navigator.userAgent.includes("Windows");
 
 type Step = "java" | "server" | "start";
-const STEPS: Record<Game, { id: Step; label: LocaleKey }[]> = {
-  minecraft: [
-    { id: "java", label: "wz_step_java" },
-    { id: "server", label: "wz_step_server" },
-    { id: "start", label: "wz_step_start" },
-  ],
-  valheim: [
-    { id: "server", label: "wz_step_server" },
-    { id: "start", label: "wz_step_start" },
-  ],
+const STEPS: { id: Step; label: LocaleKey }[] = [
+  { id: "java", label: "wz_step_java" },
+  { id: "server", label: "wz_step_server" },
+  { id: "start", label: "wz_step_start" },
+];
+/** Only Minecraft runs on Java. */
+const stepsOf = (game: Game) => STEPS.filter((step) => game === "minecraft" || step.id !== "java");
+
+const GAME_TEXT: Record<Game, LocaleKey> = {
+  minecraft: "game_minecraft_text",
+  valheim: "game_valheim_text",
+  terraria: "game_terraria_text",
+  "core-keeper": "game_core_keeper_text",
 };
-/** Below this the game and its server on one machine get in each other's way. */
-const ROOMY_MEMORY_MB = 10_000;
 
 export function renderWizard(
   root: HTMLElement,
@@ -77,21 +77,19 @@ export function renderWizard(
     <form class="wz-card" id="wz-form">
       <div class="field" id="wz-games" hidden>
         <label id="wz-game-label">${escapeHtml(t("wz_game"))}</label>
-        <div class="segmented inv-mode" role="group" aria-labelledby="wz-game-label">
-          <button type="button" class="segment active" data-game="minecraft" aria-pressed="true">Minecraft</button>
-          <button type="button" class="segment" data-game="valheim" aria-pressed="false">Valheim</button>
-        </div>
+        <div class="wz-games" role="group" aria-labelledby="wz-game-label"></div>
       </div>
       <div class="field">
         <label for="wz-name">${escapeHtml(t("wz_name"))}</label>
         <input id="wz-name" maxlength="40" autocomplete="off" value="${escapeHtml(t("wz_name_default"))}" />
       </div>
-      <div data-only="valheim" hidden>
+      <div data-only="hosted" hidden>
         <div class="field">
           <label for="wz-preset">${escapeHtml(t("nehezseg"))}</label>
           <select id="wz-preset"></select>
+          <p class="wz-hint" id="wz-preset-hint">${escapeHtml(t("preset_fixed"))}</p>
         </div>
-        <p class="wz-hint">${escapeHtml(t("vh_needs"))}</p>
+        <p class="wz-hint" id="wz-needs"></p>
         <p class="wz-warning" id="wz-memory-warning" hidden></p>
       </div>
       <div class="field" data-only="minecraft">
@@ -155,13 +153,14 @@ export function renderWizard(
 
   // ---- which game
 
-  let offer: ValheimOffer | null = null;
+  let offers: GameOffer[] = [];
+  let memoryMb = 0;
+  const offer = () => offers.find((found) => found.id === game);
 
   /** Shows the fields of the chosen game, and only those. */
   function showFields() {
-    root.querySelectorAll<HTMLElement>("[data-only]").forEach((el) => (el.hidden = el.dataset.only !== game));
+    root.querySelectorAll<HTMLElement>("[data-only]").forEach((el) => (el.hidden = (el.dataset.only === "minecraft") !== (game === "minecraft")));
     root.querySelectorAll<HTMLElement>("[data-game]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.game === game);
       el.setAttribute("aria-pressed", String(el.dataset.game === game));
     });
     // A proxy runs no world: there is nobody to let in and no licence to it.
@@ -169,18 +168,35 @@ export function renderWizard(
     part("#wz-player-field").hidden = !world;
     part("#wz-eula-row").hidden = !world;
     errorLine.textContent = "";
+
+    const chosen = offer();
+    if (!chosen) return;
+    part("#wz-preset").innerHTML = presetOptions(chosen.presets, chosen.defaultPreset);
+    part("#wz-preset-hint").hidden = game !== "terraria";
+    const note = GAME_NOTE[game];
+    part("#wz-needs").textContent =
+      tf("game_needs", { game: chosen.label, size: sizeText(chosen.downloadMb) }) + (note ? ` ${t(note)}` : "");
+    const warning = part("#wz-memory-warning");
+    warning.hidden = !chosen.tightMemory;
+    warning.textContent = tf("game_memory_warning", { n: Math.round(memoryMb / 1024) });
   }
 
   void api
-    .valheimOffer()
+    .gameOffers()
     .then((found) => {
-      if (disposed || !found.supported || !root.querySelector("#wz-games")) return;
-      offer = found;
+      if (disposed || found.games.length === 0 || !root.querySelector("#wz-games")) return;
+      offers = found.games;
+      memoryMb = found.memoryMb;
       part("#wz-games").hidden = false;
-      part("#wz-preset").innerHTML = presetOptions(found.presets, "normal");
-      const warning = part("#wz-memory-warning");
-      warning.hidden = found.memoryMb >= ROOMY_MEMORY_MB;
-      warning.textContent = tf("vh_memory_warning", { n: Math.round(found.memoryMb / 1024) });
+      part(".wz-games").innerHTML = [{ id: "minecraft" as Game, label: "Minecraft" }, ...offers]
+        .map(
+          ({ id, label }) => `
+          <button type="button" class="wz-game" data-game="${id}" aria-pressed="${id === game}">
+            <strong>${escapeHtml(label)}</strong>
+            <span>${escapeHtml(t(GAME_TEXT[id]))}</span>
+          </button>`
+        )
+        .join("");
       root.querySelectorAll<HTMLButtonElement>("[data-game]").forEach((button) => {
         button.onclick = () => {
           game = button.dataset.game as Game;
@@ -261,11 +277,11 @@ export function renderWizard(
     };
     fail("");
     const name = nameInput.value.trim();
-    const valheim = game === "valheim";
-    const player = valheim || isProxy() ? "" : playerInput.value.trim();
+    const hosted = offer();
+    const player = hosted || isProxy() ? "" : playerInput.value.trim();
     if (!name) return fail(t("wz_name"), nameInput);
-    if (valheim) {
-      if (!offer!.enoughDisk) return fail(t("vh_no_disk"));
+    if (hosted) {
+      if (!hosted.enoughDisk) return fail(tf("game_no_disk", { size: sizeText(hosted.neededGb * 1000) }));
     } else {
       if (!versionSelect.value) return fail(t("valassz_verziot"), versionSelect);
       if (player && !PLAYER_NAME_RE.test(player)) return fail(t("wz_player_bad"), playerInput);
@@ -285,8 +301,8 @@ export function renderWizard(
     const chosen = {
       name,
       player,
-      preset: part<HTMLSelectElement>("#wz-preset").value as ValheimPreset,
-      proxy: !valheim && isProxy(),
+      preset: part<HTMLSelectElement>("#wz-preset").value,
+      proxy: !hosted && isProxy(),
       type: typeSelect.value as ServerInstallType,
       version: versionSelect.value,
       folder: folderInput.value.trim() || defaults!.folder,
@@ -302,7 +318,7 @@ export function renderWizard(
   interface Chosen {
     name: string;
     player: string;
-    preset: ValheimPreset;
+    preset: string;
     proxy: boolean;
     type: ServerInstallType;
     version: string;
@@ -314,7 +330,7 @@ export function renderWizard(
 
   /** Marks where it is; everything above is done, everything below is waiting. */
   function showStep(current: Step, progress?: InstallProgress) {
-    const at = STEPS[game].findIndex((step) => step.id === current);
+    const at = stepsOf(game).findIndex((step) => step.id === current);
     root.querySelectorAll<HTMLElement>(".wz-step").forEach((el, index) => {
       el.dataset.state = index < at ? "done" : index === at ? "now" : "next";
       const share = index === at && progress?.totalBytes ? progress.receivedBytes / progress.totalBytes : null;
@@ -366,7 +382,7 @@ export function renderWizard(
       </header>
       <div class="wz-card">
         <ol class="wz-steps">
-          ${STEPS[game].map(
+          ${stepsOf(game).map(
             ({ label }) => `
             <li class="wz-step" data-state="next">
               <span class="wz-mark">${icon("check", 14)}</span>
@@ -378,7 +394,7 @@ export function renderWizard(
         </ol>
         ${onWindows ? `<p class="wz-hint">${escapeHtml(t("wz_firewall"))}</p>` : ""}
       </div>`);
-    showStep(STEPS[game][0].id);
+    showStep(stepsOf(game)[0].id);
 
     let installing = true;
     const progressId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -386,8 +402,8 @@ export function renderWizard(
     let id: string;
     try {
       const server =
-        game === "valheim"
-          ? await api.installValheim({ name: chosen.name, folder: chosen.folder, preset: chosen.preset, progressId })
+        game !== "minecraft"
+          ? await api.installGame(game, { name: chosen.name, folder: chosen.folder, preset: chosen.preset, progressId })
           : await api.installServer({
               name: chosen.name,
               folder: chosen.folder,
@@ -427,7 +443,7 @@ export function renderWizard(
       if (server.running && (server.players || chosen.proxy)) break;
       if (!server.running || Date.now() > deadline) {
         const problem = await api.startProblem(id).catch(() => null);
-        return showFailure(t(PROBLEM_TEXT[problem ?? "other"]), id);
+        return showFailure(problemText(game, problem ?? "other"), id);
       }
     }
     if (disposed) return;
@@ -456,7 +472,7 @@ export function renderWizard(
       </header>
       <div id="wz-invite"></div>
       <a class="btn btn-primary btn-big wz-go" href="#/server/${encodeURIComponent(id)}">${escapeHtml(t("wz_continue"))}</a>`);
-    disposeInvite = (game === "valheim" ? renderValheimInvite : renderInvitePanel)(part("#wz-invite"), id);
+    disposeInvite = renderInvite(part("#wz-invite"), id);
   }
 
   return () => {

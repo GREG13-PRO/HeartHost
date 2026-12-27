@@ -26,12 +26,16 @@ const CAUSES: [StartProblem, RegExp][] = [
 ];
 
 /** What the server prints when it was asked to stop. */
-const STOPPED_ON_REQUEST = /Stopping (?:the )?server|Closing pending connections|Shutting down the proxy|Game - OnApplicationQuit/i;
+const STOPPED_ON_REQUEST = /Stopping (?:the )?server|Closing pending connections|Shutting down the proxy|Game - OnApplicationQuit|Got quit request|Saving before exit|\[dashboard\] leállítva/i;
 
 const TAIL_BYTES = 64 * 1024;
 
 export function readProblem(log: string): StartProblem | null {
   for (const [problem, pattern] of CAUSES) if (pattern.test(log)) return problem;
+  // Terraria leaves without a word when something else has its port, having got
+  // as far as offering its console.
+  const console = log.includes("Type 'help' for a list of commands");
+  if (console && !log.includes("Server started") && !STOPPED_ON_REQUEST.test(log)) return "port";
   return log.trim() === "" || STOPPED_ON_REQUEST.test(log) ? null : "other";
 }
 

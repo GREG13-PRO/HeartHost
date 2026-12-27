@@ -1,6 +1,6 @@
 import { api, ApiError } from "../api";
 import { escapeHtml } from "../lib/escape";
-import { gameOf } from "../lib/games";
+import { gameOf, gameTakesCommands } from "../lib/games";
 import { t } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { showToast } from "./Toast";
@@ -59,10 +59,11 @@ function whenText(schedule: Schedule): string {
 
 export function renderSchedules(root: HTMLElement, serverId: string): void {
   let schedules: Schedule[] = [];
-  // Valheim takes no commands, so it cannot warn anybody either.
   const minecraft = gameOf(serverId) === "minecraft";
+  // One that takes no commands cannot warn anybody either.
+  const commands = gameTakesCommands(serverId);
   const actions = (Object.keys(ACTION_LABEL) as ScheduleAction[]).filter(
-    (action) => minecraft || (action !== "command" && action !== "snapshot")
+    (action) => (commands || action !== "command") && (minecraft || action !== "snapshot")
   );
 
   function openEditor(existing: Schedule | null) {
@@ -144,7 +145,7 @@ export function renderSchedules(root: HTMLElement, serverId: string): void {
             : ""
         }
         ${
-          minecraft && draft.kind !== "interval"
+          commands && draft.kind !== "interval"
             ? `<div class="field">
                  <label for="sc-warn">${t("figyelmeztetes_perccel_elotte")}</label>
                  <input id="sc-warn" type="number" min="0" max="60" value="${draft.warnMinutes}" />

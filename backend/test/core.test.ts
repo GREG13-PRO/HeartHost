@@ -21,15 +21,17 @@ import { parseHelperRows, parseNetstat } from "../src/servers/host-info";
 import { suggestedMemoryMb } from "../src/servers/install-defaults";
 import { installProgress, trackInstall } from "../src/servers/install-progress";
 import { identify, pickAssets } from "../src/app-dist/app-dist";
-import {
-  assertPassword,
-  bytesToWrite,
-  launchArguments,
-  manifestComplete,
-  newPassword,
-  steamAccepts,
-} from "../src/games/valheim";
-import { emptyState, readLine, valheimPlayers, watchValheim } from "../src/games/valheim-state";
+import { coreKeeper, newGameId, readLine as readCoreKeeper } from "../src/games/core-keeper";
+import { assertPassword, emptyState, newPassword } from "../src/games/game";
+import { steamAccepts } from "../src/games/game-files";
+import { gamePlayers, watchGame } from "../src/games/index";
+import { bytesToWrite, manifestComplete } from "../src/games/steam-app";
+import { newestVersion, readLine as readTerraria, settingsText, terraria } from "../src/games/terraria";
+import { launchArguments, readLine, valheim } from "../src/games/valheim";
+import { paths } from "../src/config/env";
+import { backupsDir, createBackup, listBackups } from "../src/servers/backup-manager";
+import { serverRegistry, toPublicEntry } from "../src/servers/registry";
+import type { ServerEntry } from "../src/types";
 import { desktopLinkActive, isDesktopToken, setDesktopToken } from "../src/auth/desktop-link";
 
 let dir = "";
@@ -215,13 +217,17 @@ test("a server's name cannot pass for what the server says", () => {
 });
 
 test("a log line cut in two is still one line", () => {
-  const watched = watchValheim("v1");
+  const v1 = { id: "v1", game: "valheim" } as ServerEntry;
+  const watched = watchGame(valheim, "v1");
   watched.output(Buffer.from("12/27/2026 14:23:02: Game server con"));
-  assert.equal(valheimPlayers("v1"), undefined);
-  watched.output(Buffer.from("nected\r\n"));
-  assert.equal(valheimPlayers("v1")?.online, 0);
-  watched.ended();
-  assert.equal(valheimPlayers("v1"), undefined);
+  assert.equal(gamePlayers(v1), undefined);
+  assert.equal(
+    watched.output(Buffer.from("nected\r\nhalf")).toString(),
+    "12/27/2026 14:23:02: Game server connected\r\n"
+  );
+  assert.equal(gamePlayers(v1)?.online, 0);
+  assert.equal(watched.ended().toString(), "half");
+  assert.equal(gamePlayers(v1), undefined);
 });
 
 test("Valheim gets its settings, and a name cannot add one", () => {
@@ -262,4 +268,91 @@ test("a Valheim server that could not sign in says so", () => {
   const log = "Failed to login server to PlayFab backend\nGame - OnApplicationQuit\n";
   assert.equal(readProblem(log), "online");
   assert.equal(readProblem("Game - OnApplicationQuit\n"), null);
+});
+
+test("a Terraria server is followed, and chat is not mistaken for it", () => {
+  const t1 = { id: "t1", game: "terraria" } as ServerEntry;
+  const watched = watchGame(terraria, "t1");
+  const kept = watched.output(Buffer.from("0.1% - Resetting - 5.0%\r\nServer started\r\n: Gergő has joined.\r\n"));
+  assert.equal(kept.toString(), "Server started\r\n: Gergő has joined.\r\n");
+  watched.output(Buffer.from("<Gergő> Béla has joined.\r\n: : Anna has joined.\r\n"));
+  assert.deepEqual(gamePlayers(t1)?.names, ["Gergő", "Anna"]);
+  watched.output(Buffer.from("Gergő has left.\r\n"));
+  assert.deepEqual([gamePlayers(t1)?.online, gamePlayers(t1)?.max], [1, 8]);
+  watched.ended();
+
+  const state = emptyState();
+  readTerraria(state, ": Saving before exit...");
+  assert.equal(state.quitting, true);
+});
+
+test("Terraria's settings stay one to a line", () => {
+  const text = settingsText("Őrség\r\npassword=", "C:\\Őrség", { preset: "master", port: 7778, password: "a=b#c" });
+  const lines = text.split("\r\n");
+  assert.equal(lines.filter((line) => line.startsWith("password=")).length, 1);
+  assert.ok(lines.includes("password=a=b#c"));
+  assert.ok(lines.includes("difficulty=2"));
+  assert.ok(lines.includes("port=7778"));
+  assert.ok(lines.includes("world=" + path.join("C:\\Őrség", "save", "world.wld")));
+});
+
+test("only a plain Terraria version number is believed", () => {
+  assert.equal(newestVersion(["terraria-server-1462.zip", "terraria-server-1449.zip"]), "1462");
+  assert.equal(newestVersion(["terraria-server-1462/../../x.zip"]), null);
+  assert.equal(newestVersion({ error: "x" }), null);
+});
+
+test("a Core Keeper server is followed, and its id is one the game takes", () => {
+  for (let i = 0; i < 50; i++) {
+    const gameId = newGameId();
+    assert.match(gameId, /^[^Yyx0O]{15,28}$/);
+    assert.doesNotThrow(() => coreKeeper.assertConfig("A", { preset: "normal", gameId }));
+  }
+  assert.notEqual(newGameId(), newGameId());
+  const state = emptyState();
+  readCoreKeeper(state, "Started session with info: ABCDEFGHJKLMNPQRS");
+  assert.equal(state.ready, true);
+  readCoreKeeper(state, "[userid:7656] player Anna connected Béla connected islocalplayer=False");
+  assert.deepEqual([...state.names.values()], ["Anna connected Béla"]);
+  readCoreKeeper(state, "Disconnected from userid:7656 with reason App_Min");
+  assert.equal(state.names.size, 0);
+});
+
+test("the other games' endings are told apart", () => {
+  const upTo = "Terraria Server v1.4.5\nListening on port 7777\nType 'help' for a list of commands.\n";
+  assert.equal(readProblem(upTo), "port");
+  assert.equal(readProblem(upTo + "\nServer started\nSaving before exit...\n"), null);
+  assert.equal(readProblem("Settling liquids\n\n[dashboard] leállítva\n"), null);
+  assert.equal(readProblem("Got quit request\nRunning quit handlers\n"), null);
+});
+
+test("a Valheim server from 4.1.0 keeps its settings, and its password stays here", (t) => {
+  if (fs.existsSync(paths.serversFile)) return t.skip("there is a real server list here");
+  const old = { id: "old", game: "valheim", name: "Régi", folder: dir, order: 0, rcon: {}, valheim: { port: 2456, password: "titok7", preset: "hard" } };
+  fs.mkdirSync(path.dirname(paths.serversFile), { recursive: true });
+  fs.writeFileSync(paths.serversFile, JSON.stringify([old]));
+  try {
+    const entry = serverRegistry.get("old")!;
+    assert.deepEqual(entry.hosted, { port: 2456, password: "titok7", preset: "hard" });
+    assert.ok(!JSON.stringify(toPublicEntry(entry)).includes("titok7"));
+  } finally {
+    fs.rmSync(paths.serversFile);
+  }
+});
+
+test("a backup without a finished world in it is not made", async () => {
+  const folder = path.join(dir, "vh");
+  const main = path.join(folder, "save", "worlds_local", "world");
+  await fsp.mkdir(main, { recursive: true });
+  await fsp.writeFile(path.join(main, "_main.0.fwl2"), "x");
+  const entry = { id: "backup-test", game: "valheim", folder } as ServerEntry;
+  await assert.rejects(createBackup(entry), /nincs elmentve/);
+  assert.deepEqual(await listBackups(entry), []);
+  await fsp.writeFile(path.join(main, "_main.1.ok"), "x");
+  try {
+    await createBackup(entry);
+    assert.equal((await listBackups(entry)).length, 1);
+  } finally {
+    await fsp.rm(backupsDir(entry), { recursive: true, force: true });
+  }
 });

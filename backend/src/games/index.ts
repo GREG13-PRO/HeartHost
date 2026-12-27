@@ -1,0 +1,66 @@
+import { coreKeeper } from "./core-keeper";
+import { emptyState, type GameState, type HostedGame } from "./game";
+import { terraria } from "./terraria";
+import { valheim } from "./valheim";
+import type { Game, ServerEntry } from "../types";
+
+/** Every game besides Minecraft, in the order they are offered. */
+export const HOSTED_GAMES: HostedGame[] = [valheim, terraria, coreKeeper];
+
+export const hostedGame = (id: Game | string): HostedGame | undefined => HOSTED_GAMES.find((game) => game.id === id);
+
+/**
+ * What the running servers have said about themselves. Kept in memory: a server
+ * is a child of this process and neither outlives the other.
+ */
+const states = new Map<string, GameState>();
+
+export interface Watcher {
+  /** Takes output as it comes, and gives back what is worth keeping of it. */
+  output: (chunk: Buffer) => Buffer;
+  /** Gives back what it had left without the end of its line. */
+  ended: () => Buffer;
+}
+
+/** Starts listening to a fresh run. */
+export function watchGame(game: HostedGame, serverId: string): Watcher {
+  const state = emptyState();
+  states.set(serverId, state);
+  // Bytes, not text: a chunk can end in the middle of an accented letter.
+  let rest: Buffer = Buffer.alloc(0);
+  return {
+    output: (chunk) => {
+      const all = Buffer.concat([rest, chunk]);
+      const end = all.lastIndexOf(10) + 1;
+      rest = Buffer.from(all.subarray(Math.max(end, all.length - 8192)));
+      const lines = all.subarray(0, end).toString("utf-8").split("\n");
+      lines.pop();
+      const kept = lines.filter((line) => {
+        const text = line.replace(/\r$/, "");
+        game.read(state, text);
+        return !game.isNoise?.(text);
+      });
+      return Buffer.from(kept.map((line) => line + "\n").join(""), "utf-8");
+    },
+    ended: () => {
+      if (states.get(serverId) === state) states.delete(serverId);
+      return rest;
+    },
+  };
+}
+
+export const gameState = (serverId: string): GameState | null => states.get(serverId) ?? null;
+
+/** The same shape RCON gives for Minecraft, and undefined until it has loaded. */
+export function gamePlayers(entry: ServerEntry | undefined) {
+  const game = entry && hostedGame(entry.game);
+  const state = entry && states.get(entry.id);
+  if (!game || !state?.ready) return undefined;
+  const names = [...state.names.values()];
+  return {
+    online: Math.max(names.length, state.players),
+    max: game.maxPlayers,
+    names,
+    fetchedAt: new Date().toISOString(),
+  };
+}

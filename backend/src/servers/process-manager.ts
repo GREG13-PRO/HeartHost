@@ -11,9 +11,9 @@ import {
   pidsDirect,
 } from "./process-direct";
 import { processTable, type ProcessRow } from "./host-info";
-import { pressCtrlC } from "../games/ctrl-c";
-import { launchValheim, updateValheim } from "../games/valheim";
-import { valheimState, watchValheim } from "../games/valheim-state";
+import { gameState, hostedGame, watchGame } from "../games/index";
+import type { HostedGame } from "../games/game";
+import type { ReportProgress } from "./install-progress";
 import type { ResourceUsage, ServerEntry } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -178,29 +178,33 @@ async function notify(event: string, message: string): Promise<void> {
   }
 }
 
-/** Valheim servers being brought up to date, which comes before they run. */
+/** Servers whose game is being brought up to date, which comes before they run. */
 const preparing = new Set<string>();
 
 /**
- * Updates the game, then starts the server.
+ * Fetches a game's server, or brings it up to date.
  *
- * Not while another one is running: its files are in use and cannot be
- * replaced. That one was updated when it started.
+ * Not while one is running: its files are in use and cannot be replaced. That
+ * one was updated when it started.
  */
-async function startValheim(entry: ServerEntry, logFile: string): Promise<void> {
+export async function prepareGame(game: HostedGame, report?: ReportProgress): Promise<void> {
+  const { serverRegistry } = await import("./registry");
+  const up = runningIdsDirect();
+  const inUse = serverRegistry.list().some((other) => other.game === game.id && up.has(other.id));
+  if (!inUse || !game.installed()) await game.update(report);
+}
+
+async function startHosted(entry: ServerEntry, game: HostedGame, logFile: string): Promise<void> {
   if (preparing.has(entry.id)) return;
   preparing.add(entry.id);
   try {
-    const { serverRegistry } = await import("./registry");
-    const up = runningIdsDirect();
-    if (!serverRegistry.list().some((other) => other.game === "valheim" && up.has(other.id))) {
-      await updateValheim();
-    }
-    if (shuttingDown) throw new Error("A program éppen leáll.");
+    await prepareGame(game);
     // The settings may have been changed while that went on.
-    const current = serverRegistry.get(entry.id);
+    const current = (await import("./registry")).serverRegistry.get(entry.id);
     if (!current) throw new Error("A szerver közben törölve lett.");
-    startDirect(current, logFile, { ...launchValheim(current), ...watchValheim(current.id) });
+    const launch = await game.launch(current);
+    if (shuttingDown) throw new Error("A program éppen leáll.");
+    startDirect(current, logFile, { ...launch, ...watchGame(game, current.id) });
   } finally {
     preparing.delete(entry.id);
   }
@@ -208,8 +212,9 @@ async function startValheim(entry: ServerEntry, logFile: string): Promise<void> 
 
 export async function startServer(entry: ServerEntry): Promise<void> {
   if (shuttingDown) throw new Error("A program éppen leáll.");
-  if (entry.game === "valheim" && (await hasScreen())) {
-    throw new Error("Valheim-szerver egyelőre csak Windowson indítható.");
+  const game = hostedGame(entry.game);
+  if (game && !game.supported()) {
+    throw new Error(`${game.label}-szerver egyelőre csak Windowson indítható.`);
   }
   const useScreen = await hasScreen();
   if (useScreen) await assertScreenInstalled();
@@ -240,7 +245,7 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   if (!useScreen) {
     // No screen means the dashboard owns the process itself - see
     // process-direct for what that costs and why it is right there.
-    if (entry.game === "valheim") await startValheim(entry, logFile);
+    if (game) await startHosted(entry, game, logFile);
     else startDirect(entry, logFile);
     void notify("server.started", `${entry.name} elindult.`);
     return;
@@ -264,7 +269,8 @@ export async function startServer(entry: ServerEntry): Promise<void> {
  * the console. Independent of whether a console-stream viewer is attached.
  */
 export async function sendCommand(entry: ServerEntry, command: string): Promise<void> {
-  if (entry.game === "valheim") throw new Error("A Valheim szervere nem fogad parancsokat.");
+  const game = hostedGame(entry.game);
+  if (game && !game.commands) throw new Error(`A ${game.label} szervere nem fogad parancsokat.`);
   if (!(await hasScreen())) {
     sendCommandDirect(entry, command);
     return;
@@ -272,27 +278,37 @@ export async function sendCommand(entry: ServerEntry, command: string): Promise<
   await execFileAsync("screen", ["-S", entry.screenName, "-X", "stuff", `${command}\n`]);
 }
 
-/** The longest a Valheim server gets to load, save and close. */
-const VALHEIM_STOP_MS = 120_000;
+/** The longest a server of another game gets to load, save and close. */
+const HOSTED_STOP_MS = 120_000;
 /** How long before that limit it is asked even if it never finished loading. */
-const VALHEIM_LAST_CHANCE_MS = 25_000;
+const HOSTED_LAST_CHANCE_MS = 25_000;
 
 /**
- * Asks a Valheim server to save and close, and waits until it has.
+ * Asks a server of another game to save and close, and waits until it has.
  *
- * One that is still loading is left to finish first. It does save when it is
- * interrupted there, but then crashes on the way out.
+ * One that is still loading is left to finish first, unless the game copes with
+ * being asked then.
  */
-async function stopValheim(entry: ServerEntry, timeoutMs: number): Promise<void> {
+async function stopHosted(entry: ServerEntry, game: HostedGame, timeoutMs: number): Promise<void> {
+  if (game.nothingToLose?.(entry)) {
+    await killDirect(entry);
+    // Otherwise the log would look like that of a server that broke off.
+    await fs.appendFile(consoleLogPath(entry), "\n[dashboard] leállítva\n").catch(() => undefined);
+    void notify("server.stopped", `${entry.name} leállt.`);
+    return;
+  }
   const start = Date.now();
   let lastAsked = 0;
   while (Date.now() - start < timeoutMs) {
-    const state = valheimState(entry.id);
+    const state = gameState(entry.id);
     const pid = pidsDirect().get(entry.id);
-    const lastChance = Date.now() - start > timeoutMs - VALHEIM_LAST_CHANCE_MS;
-    if (pid !== undefined && !state?.quitting && (state?.ready || lastChance) && Date.now() - lastAsked > 10_000) {
+    const lastChance = Date.now() - start > timeoutMs - HOSTED_LAST_CHANCE_MS;
+    const willListen = game.stopsWhileLoading || state?.ready || lastChance;
+    if (pid !== undefined && !state?.quitting && willListen && Date.now() - lastAsked > 10_000) {
       lastAsked = Date.now();
-      await pressCtrlC(pid).catch((err) => console.error(`[valheim] Could not ask "${entry.name}" to stop:`, err));
+      await game
+        .askToStop(pid, (command) => sendCommandDirect(entry, command))
+        .catch((err) => console.error(`[${game.id}] Could not ask "${entry.name}" to stop:`, err));
     }
     await new Promise((r) => setTimeout(r, 500));
     if (!isRunningDirect(entry)) {
@@ -309,13 +325,14 @@ const STOP_REPEAT_MS = 5_000;
 
 export async function stopServer(
   entry: ServerEntry,
-  timeoutMs = entry.game === "valheim" ? VALHEIM_STOP_MS : 60_000
+  timeoutMs = entry.game === "minecraft" ? 60_000 : HOSTED_STOP_MS
 ): Promise<void> {
   markIntentionalStop(entry.id);
   if (!(await isServerRunning(entry))) {
     return;
   }
-  if (entry.game === "valheim") return stopValheim(entry, timeoutMs);
+  const game = hostedGame(entry.game);
+  if (game) return stopHosted(entry, game, timeoutMs);
   await sendCommand(entry, entry.stopCommand);
 
   const start = Date.now();
@@ -540,10 +557,10 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
       if (seen.has(pid)) continue;
       seen.add(pid);
       const children = byPpid.get(pid) ?? [];
-      // A Valheim server is started directly, so it is the process itself.
+      // Other games' servers are started directly, so that is the process itself.
       const javaProc =
         children.find((c) => c.name.toLowerCase().includes("java")) ??
-        (entry.game === "valheim" ? rows.find((row) => row.pid === rootPid) : undefined);
+        (entry.game !== "minecraft" ? rows.find((row) => row.pid === rootPid) : undefined);
       if (javaProc) {
         livePids.add(javaProc.pid);
         result.set(entry.id, {

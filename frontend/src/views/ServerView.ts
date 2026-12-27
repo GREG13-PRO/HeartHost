@@ -24,11 +24,11 @@ import { renderPlayerProfiles } from "../components/PlayerProfiles";
 import { renderConnectionDoctor } from "../components/ConnectionDoctor";
 import { renderInvitePanel } from "../components/InvitePanel";
 import { renderSimpleHome } from "../components/SimpleHome";
-import { renderValheimInvite, renderValheimSettings } from "../components/ValheimPanels";
+import { renderGameSettings, renderInvite } from "../components/GamePanels";
 import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
 import { getSimpleMode, setSimpleMode } from "../lib/display";
-import { gameHasTab, gameOf } from "../lib/games";
+import { gameHasTab, gameOf, gameTakesCommands } from "../lib/games";
 import { flash, onJump, takeJump } from "../lib/navigate";
 import {
   ALL_TABS,
@@ -61,9 +61,10 @@ export function renderServerView(
   let tabDirection: "fwd" | "back" | null = null;
 
   const perms = permissionsFor(serverId);
-  const valheim = gameOf(serverId) === "valheim";
-  /** The full overview is about ticks and plugins, which Valheim has none of. */
-  const simpleHome = () => getSimpleMode() || valheim;
+  /** Of another game than Minecraft. */
+  const hosted = gameOf(serverId) !== "minecraft";
+  /** The full overview is about ticks and plugins, which only Minecraft has. */
+  const simpleHome = () => getSimpleMode() || hosted;
 
   /** What the sidebar needs to draw the same menu this view is showing. */
   const tabState = (): TabVisibility => ({ luckPermsInstalled, activeTab });
@@ -278,8 +279,8 @@ export function renderServerView(
           <div class="terminal-wrap" id="terminal-wrap"></div>
           <div class="console-input-row">
             ${
-              // Valheim prints to its console but does not read from it.
-              valheim
+              // Some only print to their console and never read from it.
+              !gameTakesCommands(serverId)
                 ? ""
                 : `<input id="console-input" placeholder="${t("parancs_a_szerver_konzoljaba")}" />
             <button class="btn btn-primary" id="console-send">${t("kuldes")}</button>`
@@ -312,8 +313,8 @@ export function renderServerView(
       void renderStats(content);
     } else if (activeTab === "schematics") {
       void renderSchematics(content);
-    } else if (activeTab === "connection" && valheim) {
-      disposeTab = renderValheimInvite(content, serverId);
+    } else if (activeTab === "connection" && hosted) {
+      disposeTab = renderInvite(content, serverId);
     } else if (activeTab === "connection") {
       // Two panels on one tab: how to get somebody in, then the checks for
       // when they still cannot.
@@ -2664,7 +2665,7 @@ export function renderServerView(
   function renderSettings(content: HTMLElement) {
     if (!server) return;
     const scriptFields = () => {
-      if (!server || valheim) return "";
+      if (!server || hosted) return "";
       return `
       <div class="field"><label>Start script</label><div>${server.startScript}</div></div>
       <div class="field"><label>${t("stop_parancs")}</label><div>${server.stopCommand}</div></div>
@@ -2680,11 +2681,11 @@ export function renderServerView(
       }</div></div>`;
     };
     content.innerHTML = `
-      ${valheim ? `<div id="vh-settings"></div>` : ""}
+      ${hosted ? `<div id="game-settings"></div>` : ""}
       <div class="field"><label>${t("mappa")}</label><div>${escapeHtml(server.folder)}</div></div>
       ${scriptFields()}
       <div style="display:flex;gap:0.5rem;margin-top:1rem;">
-        ${valheim ? "" : `<button class="btn" id="edit-btn">${t("szerkesztes")}</button>`}
+        ${hosted ? "" : `<button class="btn" id="edit-btn">${t("szerkesztes")}</button>`}
         ${
           isAdmin()
             ? `<button class="btn btn-danger" id="delete-btn" ${server.running ? t("disabled_title_allitsd_le_elobb") : ""}>${t("torles")}</button>`
@@ -2698,14 +2699,14 @@ export function renderServerView(
         </div>
         <div id="backups-list"><div class="empty-state" style="padding:0.5rem 0;">${t("betoltes")}</div></div>
       </div>
-      ${valheim ? "" : renderConfigHistorySection() + renderDnaSection() + renderMigrationSection()}
+      ${hosted ? "" : renderConfigHistorySection() + renderDnaSection() + renderMigrationSection()}
     `;
     const reload = async () => {
       await load();
       callbacks.onChanged();
     };
-    if (valheim) {
-      void renderValheimSettings(content.querySelector<HTMLElement>("#vh-settings")!, server, () => void reload());
+    if (hosted) {
+      void renderGameSettings(content.querySelector<HTMLElement>("#game-settings")!, server, () => void reload());
     } else {
       bindConfigHistory(content);
       bindDnaSection(content);

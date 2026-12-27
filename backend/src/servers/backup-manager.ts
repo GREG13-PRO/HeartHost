@@ -6,7 +6,9 @@ import { env } from "../config/env";
 import { resolveSafePath } from "../files/safe-path";
 import { isServerRunning, sendCommand } from "./process-manager";
 import { extractZip, isReadable } from "../files/zip";
-import { restoreValheimWorld, saveDir } from "../games/valheim";
+import { hostedGame } from "../games/index";
+import { GameError, saveDir, type HostedGame } from "../games/game";
+import { restoreWorld } from "../games/game-files";
 import type { BackupInfo, ServerEntry } from "../types";
 
 
@@ -38,6 +40,18 @@ export async function listBackups(entry: ServerEntry): Promise<BackupInfo[]> {
   return infos.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * The other games write their world out now and then, or only on closing, and a
+ * copy made before the first time would be one of nothing.
+ */
+async function assertWorldSaved(entry: ServerEntry, game: HostedGame): Promise<void> {
+  const files = await fsp.readdir(saveDir(entry), { recursive: true }).catch(() => [] as string[]);
+  if (files.some((file) => game.worldFile.test(file))) return;
+  throw new GameError(
+    "A világ még nincs elmentve, ezért nincs mit lemásolni. Állítsd le a szervert, az elmenti, és utána készíts másolatot."
+  );
+}
+
 export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
   const dir = backupsDir(entry);
   await fsp.mkdir(dir, { recursive: true });
@@ -45,9 +59,21 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
   const running = await isServerRunning(entry);
   // Pause world saving for a consistent snapshot rather than zipping files
   // mid-write - this goes through the console like any other command, no
-  // RCON needed. Valheim takes no commands and needs none: each save goes into
-  // new files, and the one before stays complete until they are.
+  // RCON needed. The other games write a new file and then swap it in, so what
+  // is there is always complete.
   const pausable = running && entry.game === "minecraft";
+  const game = hostedGame(entry.game);
+  if (running && game?.savesOnClose) {
+    throw new GameError(
+      `A ${game.label} a világot biztosan csak leállításkor menti el, ezért futás közben régi másolat készülne. Állítsd le a szervert, és utána készíts másolatot.`
+    );
+  }
+  if (running) {
+    await game
+      ?.saveNow?.(entry, (command) => void sendCommand(entry, command).catch(() => undefined))
+      .catch(() => undefined);
+  }
+  if (game) await assertWorldSaved(entry, game);
   if (pausable) await sendCommand(entry, "save-off").catch(() => undefined);
 
   const filename = backupFilename();
@@ -62,9 +88,9 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
       archive.on("error", reject);
       output.on("error", reject);
       archive.pipe(output);
-      const valheim = entry.game === "valheim";
-      const source = valheim ? saveDir(entry) : entry.folder;
-      archive.directory(source, valheim ? "save" : false, (item) => {
+      const hosted = entry.game !== "minecraft";
+      const source = hosted ? saveDir(entry) : entry.folder;
+      archive.directory(source, hosted ? "save" : false, (item) => {
         const file = path.join(source, item.name);
         // Belongs to the running process and means nothing in a copy.
         if (path.basename(item.name) === "session.lock") return false;
@@ -103,7 +129,7 @@ export async function restoreBackup(entry: ServerEntry, filename: string): Promi
   if (!fs.existsSync(zipPath)) {
     throw new Error("Backup not found");
   }
-  if (entry.game === "valheim") await restoreValheimWorld(entry, zipPath);
+  if (entry.game !== "minecraft") await restoreWorld(entry, zipPath);
   else await extractZip(zipPath, entry.folder);
 }
 

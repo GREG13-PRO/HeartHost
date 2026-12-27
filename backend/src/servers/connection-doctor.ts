@@ -56,7 +56,7 @@ export interface ConnectionReport {
 const VIRTUAL_RE = /vEthernet|VirtualBox|VMware|WSL|Docker|br-|veth|virbr|Tailscale|ZeroTier|Hamachi|Radmin|Loopback|^tun|^tap/i;
 
 /** The machine's address on the local network, as a player would type it. */
-function lanAddress(): string | null {
+export function lanAddress(): string | null {
   const found: { address: string; virtual: boolean }[] = [];
   for (const [name, addresses] of Object.entries(os.networkInterfaces())) {
     for (const { family, internal, address } of addresses ?? []) {

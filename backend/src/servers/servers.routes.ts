@@ -169,7 +169,7 @@ import {
 } from "./plugin-manager";
 import { filesRouter } from "../files/fs.routes";
 import { requireAdmin, requirePermission } from "../auth/auth.middleware";
-import { valheimRouter } from "../games/valheim.routes";
+import { gameRouter } from "../games/games.routes";
 import type { ServerEntryInput } from "../types";
 
 export const serversRouter = Router();
@@ -180,7 +180,7 @@ export const serversRouter = Router();
  * rather than given a server.properties it has no use for.
  */
 const ANY_GAME =
-  /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|valheim|(?:backups|schedules|console-logs|files)(?:\/.*)?)?\/?$/;
+  /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|game|(?:backups|schedules|console-logs|files|tunnel)(?:\/.*)?)?\/?$/;
 
 serversRouter.use("/:id", (req, res, next) => {
   const entry = serverRegistry.get(req.params.id);
@@ -191,7 +191,7 @@ serversRouter.use("/:id", (req, res, next) => {
   next();
 });
 
-serversRouter.use("/:id/valheim", valheimRouter);
+serversRouter.use("/:id/game", gameRouter);
 
 function hasAnyPermission(req: Request, serverId: string): boolean {
   if (req.user?.isAdmin) return true;

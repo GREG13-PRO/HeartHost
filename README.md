@@ -1,7 +1,8 @@
 # Hearthost
 
-Saját Minecraft- vagy Valheim-szerver pár kattintással, amin a barátaiddal játszhatsz. Windowson
-egy alkalmazás, Linuxon egy böngészőből kezelhető panel, egy vagy több szerverhez.
+Saját Minecraft-, Valheim-, Terraria- vagy Core Keeper-szerver pár kattintással,
+amin a barátaiddal játszhatsz. Windowson egy alkalmazás, Linuxon egy böngészőből
+kezelhető panel, egy vagy több szerverhez.
 
 *(A 3.x verziókig Minecraft Dashboard volt a neve.)*
 
@@ -20,15 +21,28 @@ megmutatja a címet, amit elküldhetsz a barátaidnak, és azt, hogy ki léphet 
 A telepítő nincs aláírva, ezért a Windows figyelmeztethet: **További információ** →
 **Futtatás mindenképp**.
 
-### Valheim
+### Más játékok
 
-Windowson a varázsló elején a Valheim is választható. Ehhez csak név és nehézség
-kell. A program a Steamről letölti a szervert (nagyjából 2 GB), és minden
-indításkor frissíti. A barátaid egy hatjegyű kóddal és egy jelszóval lépnek be,
-porttovábbítás nélkül. A kód indításkor változhat, a jelszó nem.
+Windowson a varázsló elején kiválaszthatod, melyik játékhoz készüljön a szerver.
+A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézség kell:
 
-A szerver nagyjából 1,5 GB memóriát használ. Ha ugyanazon a gépen játszol is,
-legalább 16 GB ajánlott. Modokat egyelőre nem kezel, és Linuxon még nem érhető el.
+| Játék | Így lépnek be a barátaid | Letöltés | Memória a szervernek |
+| --- | --- | --- | --- |
+| Valheim | hatjegyű kóddal és jelszóval | 2 GB | 1,5 GB |
+| Terraria | címmel, porttal és jelszóval | 60 MB | 0,6 GB |
+| Core Keeper | játékazonosítóval (Game ID) | 500 MB | 1,1 GB |
+
+- A program a szervert a játék hivatalos forrásából tölti le, és minden indításkor
+  frissíti.
+- A **Valheim** és a **Core Keeper** porttovábbítás nélkül működik. A Valheim kódja
+  indításkor változhat, a Core Keeper azonosítója mindig ugyanaz marad.
+- A **Terrariához** távolról ugyanúgy kérhető nyilvános cím, mint a Minecrafthoz.
+  Csak a számítógépes változattal lehet belépni.
+- A **Core Keeperhez** a Steames változat kell. A világot leállításkor menti el,
+  ezért másolatot is leállítva lehet készíteni róla. Hosszabb játéknál érdemes
+  napi újraindítást ütemezni.
+- Ha ugyanazon a gépen játszol is, a Valheimhez legalább 16 GB memória ajánlott.
+- Modokat ezeknél egyelőre nem kezel, és Linuxon még nem érhetők el.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —

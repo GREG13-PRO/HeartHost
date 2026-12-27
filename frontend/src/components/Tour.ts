@@ -12,12 +12,12 @@ import type { Game } from "../types";
 const WANTED_KEY = "mc-dashboard-tour";
 const GAP = 12;
 
-const STEPS: { target: string; title: LocaleKey; text: LocaleKey; valheim?: LocaleKey }[] = [
+const STEPS: { target: string; title: LocaleKey; text: LocaleKey; hosted?: LocaleKey }[] = [
   { target: "#sh-power", title: "tour_power", text: "tour_power_text" },
-  { target: "#sh-players", title: "sh_players", text: "tour_players_text", valheim: "tour_vh_players_text" },
-  { target: "#sh-invite", title: "sh_invite", text: "tour_invite_text", valheim: "tour_vh_invite_text" },
+  { target: "#sh-players", title: "sh_players", text: "tour_players_text" },
+  { target: "#sh-invite", title: "sh_invite", text: "tour_invite_text", hosted: "tour_game_invite_text" },
   { target: "#sh-backup", title: "sh_backup", text: "tour_backup_text" },
-  { target: "#sidebar-mode", title: "tour_full", text: "tour_full_text", valheim: "tour_vh_full_text" },
+  { target: "#sidebar-mode", title: "tour_full", text: "tour_full_text", hosted: "tour_game_full_text" },
 ];
 
 /**
@@ -78,10 +78,10 @@ export function startTour(game: Game): () => void {
   }
 
   function show() {
-    const { target, title, text, valheim } = STEPS[step];
+    const { target, title, text, hosted } = STEPS[step];
     document.querySelector(target)?.scrollIntoView({ block: "nearest" });
     overlay.querySelector("#tour-title")!.textContent = t(title);
-    overlay.querySelector("#tour-text")!.textContent = t((game === "valheim" && valheim) || text);
+    overlay.querySelector("#tour-text")!.textContent = t((game !== "minecraft" && hosted) || text);
     overlay.querySelector(".tour-count")!.textContent = `${step + 1} / ${STEPS.length}`;
     const last = step === STEPS.length - 1;
     next.textContent = t(last ? "tour_done" : "tour_next");

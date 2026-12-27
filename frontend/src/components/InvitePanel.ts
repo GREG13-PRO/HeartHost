@@ -1,6 +1,7 @@
 import { api, ApiError } from "../api";
 import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
+import { gameOf } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { showToast } from "./Toast";
@@ -80,7 +81,9 @@ export function copyOnClick(panel: HTMLElement): void {
   });
 }
 
+/** For the games people join by address: Minecraft, and Terraria with a password. */
 export function renderInvitePanel(root: HTMLElement, serverId: string): () => void {
+  const terraria = gameOf(serverId) === "terraria";
   const perms = permissionsFor(serverId);
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -88,10 +91,10 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   root.innerHTML = `
     <div class="inv">
       <section class="inv-card">
-        <h3>${escapeHtml(t("inv_address"))}</h3>
+        <h3>${escapeHtml(t(terraria ? "tr_invite" : "inv_address"))}</h3>
         <div id="inv-near"><p class="inv-note">${escapeHtml(t("betoltes"))}</p></div>
         <div id="inv-far"></div>
-        <p class="inv-note">${escapeHtml(t("inv_how"))}</p>
+        <p class="inv-note">${escapeHtml(t(terraria ? "tr_how" : "inv_how"))}</p>
       </section>
       <section class="inv-card" id="inv-who" hidden></section>
     </div>`;
@@ -106,16 +109,38 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   let port = 25565;
   let lan: string | null = null;
 
+  // "This computer" is only true when the page comes from the machine the
+  // server is on; from a phone it would be an address that leads nowhere.
+  const here = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+  /** Terraria asks for the address and the port one after the other. */
+  async function loadNearTerraria() {
+    const { address, password } = await api.getGame(serverId);
+    if (disposed || !address) return;
+    port = address.port;
+    lan = address.lan;
+    near.innerHTML =
+      (here ? addressRow(t("inv_here"), "localhost") : "") +
+      (lan ? addressRow(t("inv_lan"), lan) : "") +
+      addressRow(t("port"), String(port)) +
+      addressRow(t("jelszo"), password ?? "");
+  }
+
+  /** The public address, which has a port of its own. */
+  function farRows(address: string): string {
+    if (!terraria) return addressRow(t("inv_far"), address);
+    const [host, farPort = "7777"] = address.split(":");
+    return addressRow(t("inv_far"), host) + addressRow(t("port"), farPort);
+  }
+
   async function loadNear() {
     try {
+      if (terraria) return await loadNearTerraria();
       const report = await api.diagnoseConnection(serverId);
       if (disposed) return;
       port = report.port;
       lan = report.lanAddress;
       const suffix = port === 25565 ? "" : `:${port}`;
-      // "This computer" is only true when the page comes from the machine the
-      // server is on; from a phone it would be an address that leads nowhere.
-      const here = ["localhost", "127.0.0.1"].includes(location.hostname);
       near.innerHTML =
         (here ? addressRow(t("inv_here"), `localhost${suffix}`) : "") +
         (lan ? addressRow(t("inv_lan"), `${lan}${suffix}`) : "");
@@ -154,7 +179,7 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
     if (!supported) {
       far.innerHTML = `${heading}<p class="inv-note">${escapeHtml(t("alagut_nem_tamogatott"))}</p>${router}`;
     } else if (tunnel.address) {
-      far.innerHTML = addressRow(t("inv_far"), tunnel.address) + problem + controls;
+      far.innerHTML = farRows(tunnel.address) + problem + controls;
     } else if (tunnel.claimUrl) {
       far.innerHTML = `
         ${heading}
@@ -324,7 +349,8 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   void loadNear().then(() => {
     if (perms.settings) void pollFar();
   });
-  if (perms.players) void loadWho();
+  // Terraria's password is what keeps strangers out; it has no list of names.
+  if (perms.players && !terraria) void loadWho();
 
   return () => {
     disposed = true;

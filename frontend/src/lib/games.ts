@@ -1,4 +1,5 @@
 import type { Game } from "../types";
+import { getLanguage } from "./i18n";
 import type { Tab } from "./server-tabs";
 
 /**
@@ -17,7 +18,17 @@ export function rememberGame<T extends { id: string; game?: Game }>(server: T): 
 export const gameOf = (serverId: string): Game => games.get(serverId) ?? "minecraft";
 
 /** The rest are about plugins, worlds and files that only Minecraft has. */
-const VALHEIM_TABS: Tab[] = ["overview", "console", "connection", "files", "schedules", "settings"];
+const HOSTED_TABS: Tab[] = ["overview", "console", "connection", "files", "schedules", "settings"];
 
 export const gameHasTab = (serverId: string, tab: Tab): boolean =>
-  gameOf(serverId) === "minecraft" || VALHEIM_TABS.includes(tab);
+  gameOf(serverId) === "minecraft" || HOSTED_TABS.includes(tab);
+
+/** Whether its console can be typed into. The others only print. */
+export const gameTakesCommands = (serverId: string): boolean =>
+  ["minecraft", "terraria"].includes(gameOf(serverId));
+
+/** "2 GB" the way the reader's language writes it. */
+export function sizeText(mb: number): string {
+  const [value, unit] = mb >= 1000 ? [mb / 1000, "gigabyte"] : [mb, "megabyte"];
+  return new Intl.NumberFormat(getLanguage(), { style: "unit", unit, maximumFractionDigits: 1 }).format(value);
+}

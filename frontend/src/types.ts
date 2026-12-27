@@ -27,25 +27,33 @@ export interface TimelineSnapshot {
   addedBytes: number;
 }
 
-export type Game = "minecraft" | "valheim";
-export type ValheimPreset = "casual" | "easy" | "normal" | "hard" | "hardcore";
+export type HostedGame = "valheim" | "terraria" | "core-keeper";
+export type Game = "minecraft" | HostedGame;
 
-/** Whether this machine can have a Valheim server, asked before offering one. */
-export interface ValheimOffer {
-  supported: boolean;
-  presets: ValheimPreset[];
-  memoryMb: number;
+/** A game this machine can host a server of, besides Minecraft. */
+export interface GameOffer {
+  id: HostedGame;
+  label: string;
+  presets: string[];
+  defaultPreset: string;
+  downloadMb: number;
+  neededGb: number;
+  tightMemory: boolean;
   enoughDisk: boolean;
 }
 
-/** How to get into one that exists. The code is null until the game gives one. */
-export interface ValheimAccess {
+/** How to get into one that exists: by a code or an address, whichever it has. */
+export interface GameAccess {
   running: boolean;
   ready: boolean;
+  /** Null until the game gives one, where it is the game that does. */
   joinCode: string | null;
-  password: string;
-  preset: ValheimPreset;
-  presets: ValheimPreset[];
+  password: string | null;
+  address: { port: number; lan: string | null } | null;
+  preset: string;
+  presets: string[];
+  /** The world was made with it, so it cannot change any more. */
+  presetFixed: boolean;
 }
 
 export interface ServerEntry {

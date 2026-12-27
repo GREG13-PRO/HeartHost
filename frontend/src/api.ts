@@ -69,9 +69,9 @@ import type {
   InstallProgress,
   StartProblem,
   SecurityFixPreview,
-  ValheimAccess,
-  ValheimOffer,
-  ValheimPreset,
+  GameAccess,
+  GameOffer,
+  HostedGame,
 } from "./types";
 import { rememberGame } from "./lib/games";
 
@@ -252,29 +252,28 @@ export const api = {
     return server;
   },
 
-  async valheimOffer(): Promise<ValheimOffer> {
-    return request("/install-server/valheim");
+  /** Empty where only Minecraft can run. */
+  async gameOffers(): Promise<{ memoryMb: number; games: GameOffer[] }> {
+    return request("/install-server/games");
   },
-  async installValheim(input: {
-    name: string;
-    folder: string;
-    preset: ValheimPreset;
-    progressId: string;
-  }): Promise<ServerWithStatus> {
-    const { server } = await request<{ server: ServerWithStatus }>("/install-server/valheim", {
+  async installGame(
+    game: HostedGame,
+    input: { name: string; folder: string; preset: string; progressId: string }
+  ): Promise<ServerWithStatus> {
+    const { server } = await request<{ server: ServerWithStatus }>(`/install-server/games/${game}`, {
       method: "POST",
       body: JSON.stringify(input),
     });
     return server;
   },
-  async getValheim(serverId: string): Promise<ValheimAccess> {
-    return request(`/servers/${serverId}/valheim`);
+  async getGame(serverId: string): Promise<GameAccess> {
+    return request(`/servers/${serverId}/game`);
   },
-  async updateValheim(
+  async updateGame(
     serverId: string,
-    input: { name: string; password: string; preset: ValheimPreset }
+    input: { name: string; password?: string; preset?: string }
   ): Promise<void> {
-    await request(`/servers/${serverId}/valheim`, { method: "PUT", body: JSON.stringify(input) });
+    await request(`/servers/${serverId}/game`, { method: "PUT", body: JSON.stringify(input) });
   },
 
   /** Null once it has finished, or before it has begun. */

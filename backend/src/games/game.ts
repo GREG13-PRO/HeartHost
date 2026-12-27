@@ -1,0 +1,121 @@
+import crypto from "node:crypto";
+import path from "node:path";
+import type { ReportProgress } from "../servers/install-progress";
+import type { HostedConfig, HostedGameId, ServerEntry } from "../types";
+
+/**
+ * What a game other than Minecraft has to bring to be hosted here.
+ *
+ * Minecraft came first and has its own way through the program: start scripts,
+ * RCON, server.properties. These games have none of that. Their files are
+ * fetched once and shared by every server of the game, a server's folder holds
+ * only its world, and what is known about a running one is read off its output.
+ */
+export interface HostedGame {
+  id: HostedGameId;
+  label: string;
+  /** Difficulties, in the order they are offered. */
+  presets: string[];
+  defaultPreset: string;
+  /** Whether the difficulty belongs to the world and cannot change later. */
+  presetFixed: boolean;
+  maxPlayers: number;
+  /** How friends get in; the interface has its own words for each. */
+  joinBy: "code" | "address";
+  /** What playit.gg calls it, for games that need an address from there. */
+  tunnelType?: string;
+  /** Whether the server reads commands from its console. */
+  commands: boolean;
+  /** Roughly, to be told before anything is fetched. */
+  downloadMb: number;
+  /** For the download and unpacking it, with room for a world. */
+  neededBytes: number;
+  /** With less than this, playing on the same machine is worth a warning. */
+  roomyMemoryMb: number;
+
+  supported(): boolean;
+  installed(): boolean;
+  /** Fetches the server or brings it up to date; runs before every start. */
+  update(report?: ReportProgress): Promise<void>;
+  newConfig(name: string, preset: string, others: ServerEntry[]): Promise<HostedConfig>;
+  assertConfig(name: string, config: HostedConfig): void;
+  launch(entry: ServerEntry): Launch | Promise<Launch>;
+  /** Takes in one line of output. */
+  read(state: GameState, line: string): void;
+  /** Output nobody needs to see or keep, such as a thousand lines of progress. */
+  isNoise?(line: string): boolean;
+  /** Whether it can be asked to stop before it has loaded. */
+  stopsWhileLoading: boolean;
+  /** True while stopping it on the spot would lose nothing. */
+  nothingToLose?(entry: ServerEntry): boolean;
+  /** Its world is only sure to be written out when it closes. */
+  savesOnClose?: boolean;
+  /** Its world, among the files of the save folder. */
+  worldFile: RegExp;
+  /** Asks it to save and close. */
+  askToStop(pid: number, type: (command: string) => void): Promise<void>;
+  /** Has a running one write its world out, for a backup that is up to date. */
+  saveNow?(entry: ServerEntry, type: (command: string) => void): Promise<void>;
+}
+
+export interface Launch {
+  command: string;
+  args: string[];
+  cwd: string;
+  env: Record<string, string>;
+  /** How the server reads its console, when that is not UTF-8. */
+  inputEncoding?: BufferEncoding;
+}
+
+/** What a running server has said about itself. */
+export interface GameState {
+  /** It has loaded its world, and people can join. */
+  ready: boolean;
+  /** It is already closing, so asking again helps nobody. */
+  quitting: boolean;
+  /** Only for games that make up a code of their own. */
+  joinCode: string | null;
+  /** How many are in, where the game only says that. */
+  players: number;
+  /** Who is in, by the game's own key for them, where it says that. */
+  names: Map<string, string>;
+}
+
+export const emptyState = (): GameState => ({
+  ready: false,
+  quitting: false,
+  joinCode: null,
+  players: 0,
+  names: new Map(),
+});
+
+/** Something the person can act on, as opposed to a fault in the program. */
+export class GameError extends Error {}
+
+export const onWindows = () => process.platform === "win32" && process.arch === "x64";
+
+/** Everything a server owns. What a backup copies is this and nothing else. */
+export const saveDir = (entry: ServerEntry) => path.join(entry.folder, "save");
+
+/** Short enough to read out over a call, without letters that look alike. */
+export function newPassword(serverName = ""): string {
+  const letters = "abcdefghjkmnpqrstuvwxyz23456789";
+  for (;;) {
+    const password = Array.from({ length: 8 }, () => letters[crypto.randomInt(letters.length)]).join("");
+    if (!serverName.toLowerCase().includes(password)) return password;
+  }
+}
+
+/** The games refuse to start on these, with a message nobody would find. */
+export function assertPassword(password: unknown, serverName: string): asserts password is string {
+  if (typeof password !== "string" || !/^[!#-~]{5,32}$/.test(password) || password.startsWith("-")) {
+    throw new GameError("A jelszó 5-32 karakter legyen, ékezet, szóköz és idézőjel nélkül.");
+  }
+  if (serverName.toLowerCase().includes(password.toLowerCase())) {
+    throw new GameError("A jelszó nem szerepelhet a szerver nevében.");
+  }
+}
+
+/** A name that cannot turn into a switch or a second line of settings. */
+export const plainName = (name: string) =>
+  name.replace(/^[-\s]+/, "").replace(/["\\\p{Cc}]/gu, "").trim() || "Hearthost";

@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import { env } from "../config/env";
+import { hostedGame } from "../games/index";
 import { downloadFile } from "./http-download";
 import { serverPort } from "./connection-doctor";
 import { serverRegistry } from "./registry";
@@ -263,6 +264,14 @@ interface RunData {
   pending: { status_msg: string }[];
 }
 
+/** What playit has to know about a server, or null when its game needs none. */
+function wanted(entry: ServerEntry): { type: string; label: string; port: number } | null {
+  if (entry.game === "minecraft") return { type: "minecraft-java", label: "Minecraft Java", port: serverPort(entry) };
+  const game = hostedGame(entry.game);
+  if (!game?.tunnelType || !entry.hosted?.port) return null;
+  return { type: game.tunnelType, label: game.label, port: entry.hosted.port };
+}
+
 const CREATE_ERRORS: Record<string, string> = {
   RequiresVerifiedAccount: "email",
   RequiresPlayitPremium: "limit",
@@ -275,7 +284,9 @@ const CREATE_ERRORS: Record<string, string> = {
  * another server's on the same agent.
  */
 async function resolveAddress(entry: ServerEntry): Promise<void> {
-  const port = serverPort(entry);
+  const target = wanted(entry);
+  if (!target) return;
+  const { type, label, port } = target;
   let asked = false;
   for (let attempt = 0; attempt < 30 && child; attempt++) {
     const secret = readSecret();
@@ -289,7 +300,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
       if (answer.status === "success") {
         const mine = answer.data.tunnels.find((tunnel) => {
           const local = tunnel.agent_config?.fields?.find((field) => field.name === "local_port");
-          return tunnel.tunnel_type === "minecraft-java" && Number(local?.value ?? 25565) === port;
+          return tunnel.tunnel_type === type && Number(local?.value ?? (type === "terraria" ? 7777 : 25565)) === port;
         });
         if (mine) {
           problem = mine.disabled_reason;
@@ -302,8 +313,8 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
           const created = await playit<{ id: string }>(
             "/tunnels/create",
             {
-              name: `minecraft-${port}`,
-              tunnel_type: "minecraft-java",
+              name: `${type.split("-")[0]}-${port}`,
+              tunnel_type: type,
               port_type: "tcp",
               port_count: 1,
               origin: {
@@ -322,7 +333,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
             note(`az alagút nem jött létre: ${reason}`);
             problem =
               CREATE_ERRORS[reason] ??
-              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy Minecraft Java alagutat a ${port}-es portra.`;
+              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy ${label} alagutat a ${port}-es portra.`;
             return;
           }
           note("alagút létrehozva, várakozás a címre");
@@ -394,6 +405,7 @@ async function connect(entry: ServerEntry): Promise<void> {
 }
 
 export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
+  if (!wanted(entry)) throw new TunnelError("Ehhez a játékhoz nem kell nyilvános cím.");
   if (claim) throw new TunnelError("Már folyamatban van egy összekapcsolás.");
   problem = null;
   // Fetched and checked first, so a refusal comes back as this button's answer.

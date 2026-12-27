@@ -1,8 +1,9 @@
 # Your first Minecraft server, start to finish
 
-> **Want a Valheim server instead?** On Windows, pick Valheim at the top of the
-> wizard. It only asks for a name and a difficulty, then shows a join code and a
-> password to send your friends. The rest of this guide is about Minecraft.
+> **Want a server for another game?** On Windows, pick Valheim, Terraria or Core
+> Keeper at the top of the wizard. It only asks for a name and a difficulty, then
+> shows what to send your friends so they can join. The rest of this guide is
+> about Minecraft.
 
 This guide assumes you have never run a Minecraft server before. It does not
 assume you know what a JAR file is, what `server.properties` does, or what a

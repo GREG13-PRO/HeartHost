@@ -4613,7 +4613,7 @@ table.file-table tr.file-row:hover {
   font-size: 13px;
 }
 
-[data-only="valheim"] {
+[data-only="hosted"] {
   margin-bottom: 18px;
 }
 
@@ -4625,21 +4625,51 @@ table.file-table tr.file-row:hover {
   font-size: 13px;
 }
 
-.vh-settings {
+.game-settings {
   max-width: 420px;
   margin-bottom: 28px;
 }
 
-.vh-hint {
+.game-hint {
   margin: 5px 0 0;
 }
 
-.vh-hint:not(.error-text) {
+.game-hint:not(.error-text) {
   color: var(--text-dim);
 }
 
-#wz-games .segment.active {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.wz-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.wz-game {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wz-game:hover {
+  border-color: var(--text-dim);
+}
+
+.wz-game span {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.wz-game[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--bg-card);
 }
 
 .wz-more {
@@ -4938,7 +4968,7 @@ table.file-table tr.file-row:hover {
 
 #inv-near,
 #inv-far,
-.vh-access {
+#game-access {
   display: grid;
   gap: 12px;
 }
