@@ -4,8 +4,8 @@ This guide assumes you have never run a Minecraft server before. It does not
 assume you know what a JAR file is, what `server.properties` does, or what a
 port number is for. Where those come up, they are explained once and then used.
 
-Everything here is done by clicking. There is one command to type, at the very
-start, to install the dashboard itself.
+Almost everything here is done by clicking. There are a few commands to copy at
+the very start, to install the dashboard itself.
 
 **Contents**
 
@@ -37,15 +37,16 @@ instead of editing a text file. The world shows up as a map you can look at.
 
 - A computer running Linux that stays on. A cheap VPS, an old laptop, a
   Raspberry Pi 4 or better, a virtual machine — anything.
-  Windows and macOS can *open* the dashboard, but the server itself has to run
-  on Linux.
+  Any computer or phone can *open* the dashboard. It can also run servers on
+  Windows, but there they are tied to the dashboard instead of outliving it, and
+  a few features are missing, so this guide sticks to Linux.
 - About 2 GB of RAM free for a small survival server. 4 GB if you want plugins
   and a few friends.
 - Java. The installer checks for it and tells you if it is missing.
 
 **What you do not need:** a paid host, a domain name, port forwarding (not
 until [section 8](#8-letting-friends-in-from-the-internet)), or any knowledge of
-the command line beyond copying one line.
+the command line beyond copying a few lines.
 
 ---
 
@@ -55,23 +56,38 @@ On the Linux machine:
 
 ```bash
 sudo apt update
-sudo apt install -y screen nodejs npm openjdk-21-jre-headless
+sudo apt install -y git screen nodejs npm openjdk-21-jre-headless
 git clone https://github.com/GREG13-PRO/mc-dashboard.git
 cd mc-dashboard
 npm install
 npm run build
-npm start
 ```
 
-That is the one command block in this guide. What it does: installs the
-things the dashboard needs, downloads it, builds it, and runs it.
+That installs the things the dashboard needs, downloads it and builds it.
+
+Next, choose the admin password. Replace `your-password` at the end of this
+line, keeping the quotes, and run it in the same folder:
+
+```bash
+node -e 'require("fs").writeFileSync("backend/.env", `SESSION_SECRET=${require("crypto").randomBytes(32).toString("hex")}\nADMIN_PASSWORD_HASH=${require("bcryptjs").hashSync(process.argv[1], 10)}\n`, { mode: 0o600 })' 'your-password'
+```
+
+It writes the dashboard's settings file, with a scrambled form of the password
+rather than the password itself. Pick a real one: this account can start, stop
+and delete servers.
+
+Then start it:
+
+```bash
+npm start
+```
 
 Now open a browser and go to `http://<the machine's address>:3000`. On the
 machine itself that is `http://localhost:3000`. On another computer on the same
 network, use the machine's local address — something like `192.168.1.40`.
 
-The first screen asks you to make an admin account. Pick a real password: this
-account can start, stop and delete servers.
+Sign in with the username `admin` and the password you just chose. You can add
+accounts for other people later, under **Manage**.
 
 > **Keep it running after you close the terminal.** The commands above stop
 > when you shut the terminal window. To keep the dashboard running for good,
@@ -83,17 +99,16 @@ account can start, stop and delete servers.
 
 Press the **+** next to **Servers** in the left sidebar.
 
-The window that opens is in **Simple mode**, which asks four things:
+The window that opens is in **Simple mode**, which asks three things:
 
 | Field | What to put |
 |---|---|
-| **Name** | Anything. `My server` is fine. It is only a label. |
 | **Type** | **Paper**, unless you have a reason not to — see below. |
 | **Version** | The Minecraft version your friends will connect with. Pick the newest one you all have. |
-| **Memory** | 2048 MB for a small survival world. |
+| **Name** | Anything. `My server` is fine. It is only a label. |
 
-Everything else — the folder, the port, the start script, the JVM flags — is
-filled in for you and can be changed later.
+Everything else — the folder, a free port, the memory — is chosen for you and
+can be changed later. To set it yourself now, switch to **Advanced**.
 
 **Which type?**
 
@@ -108,7 +123,7 @@ filled in for you and can be changed later.
 - **BungeeCord / Velocity** — these join several servers into one network. They
   are not a server you can play on. Not for a first server.
 
-**Before Create there is one tick box: the EULA.** A Minecraft server refuses
+**Before you can add it there is one tick box: the EULA.** A Minecraft server refuses
 to run until you have accepted
 [Mojang's End User Licence Agreement](https://aka.ms/MinecraftEULA) — that is
 their rule, not this dashboard's. Ticking it is what writes `eula=true` into
@@ -116,7 +131,7 @@ the server folder. Nothing is created until you do, and it is worth reading
 once. (Servers that only route players between other servers — BungeeCord and
 Velocity — are not Minecraft servers and are not asked.)
 
-Press **Create**. The dashboard downloads the server and sets up the folder.
+Press **Add**. The dashboard downloads the server and sets up the folder.
 This takes a minute or two on a normal connection.
 
 ---
@@ -148,9 +163,9 @@ You should be in your own world.
 
 ## 5. The five screens
 
-A new installation starts in **Simple mode** — the pill at the right-hand end
-of the tab row. It shows five screens instead of twenty-one. Everything else
-still exists; it is one click away when you want it.
+A new installation starts in **Simple mode** — the button at the bottom of the
+server's menu in the left sidebar. It shows five sections and hides the rest.
+Everything else still exists; it is one click away when you want it.
 
 **Overview** — is it running, how much memory is it using, how many people are
 on, what version is it. The screen to look at when someone says "is the server
@@ -165,15 +180,16 @@ The two worth knowing:
   thing.)
 
 **Players** — who is online, and the buttons to kick, ban or op them without
-typing anything.
+typing anything. The chat is here too, and so is **Can they join?**, which works
+out why somebody cannot get in.
 
 **World** — a map of your world, generated from the actual world files. Drag to
 move, scroll to zoom, press **3D** to tilt it. Useful straight away for finding
 where somebody built something.
 
 **Settings** — the server's settings, as switches and dropdowns rather than a
-text file. In Simple mode this shows the twelve that a new server is actually
-set up with. The rest are still searchable — see the next section.
+text file. In Simple mode this shows only the ones a new server is actually set
+up with. The rest are still searchable — see the next section.
 
 ---
 
@@ -200,7 +216,7 @@ Type what you want. Not where it lives — *what it is*.
 Press **Enter** and you land on the actual control, with the row highlighted.
 Not the tab it lives on — the control.
 
-This works for all sixty-eight server properties, the common game rules, every
+This works for the server properties, the common game rules, every
 tab, and every server you have. It searches descriptions too, so you can find
 something by what it does when you cannot remember what it is called.
 
@@ -244,9 +260,18 @@ Everything so far works on your own network. For someone elsewhere to join,
 their connection has to reach your machine, and by default your router will not
 let it.
 
-**The easy way — Playit.gg or a similar tunnel.** A small program on your
-machine that gives you a public address. No router settings, works behind any
-connection including mobile broadband. This is what to recommend to a beginner.
+**The easy way — the built-in Playit.gg tunnel.** A small program on your
+machine that gives you a public address. No router settings, and it works behind
+connections where port forwarding is impossible. This is what to recommend to a
+beginner.
+
+1. Open **Players → Can they join?** and find **Public address**.
+2. Tick the box that says you want the server reachable from the internet, and
+   press **Start**.
+3. Open the link it shows and connect it to a playit.gg account, then press
+   **I have claimed it**.
+4. Your public address is on your playit.gg dashboard. That is what your friends
+   type into Minecraft.
 
 **The direct way — port forwarding.** In your router's settings, forward TCP
 port 25565 to your machine's local address. Your friends then connect to your
@@ -254,10 +279,10 @@ home's public IP.
 
 Two things to say out loud if you are making a video about this:
 
-- Port forwarding exposes that machine to the internet. Before you do it, open
+- Either way, strangers can now reach your server. Before you do it, open
   the **Security** tab (turn off Simple mode to see it) and deal with anything
   it flags. It checks for exactly the things that get servers attacked.
-- Your home IP usually changes every few days. A free dynamic-DNS name saves
+- With port forwarding, your home IP may change from time to time. A free dynamic-DNS name saves
   re-telling everyone the number.
 
 ---
@@ -289,11 +314,11 @@ short of memory pauses constantly.
 
 ## 10. When you outgrow simple mode
 
-Press the **Simple** pill in the tab row and everything appears. Briefly, what
+Press the **Simple** button at the bottom of the server's menu and everything appears. Briefly, what
 you have been missing:
 
-- **Plugins** — a browser that installs plugins from Spigot, Modrinth and
-  Hangar directly. Start with EssentialsX (homes, warps, `/tpa`), LuckPerms (ranks and
+- **Plugins** — a browser that installs plugins from Modrinth and Hangar
+  directly. Start with EssentialsX (homes, warps, `/tpa`), LuckPerms (ranks and
   permissions), and CoreProtect (undo any griefing).
 - **Schematics** — upload a build, place it on the 3D map, and see exactly where
   it will land before it is written into the world.

@@ -1,49 +1,99 @@
 # Minecraft Dashboard
 
-Webes felügyeleti panel BungeeCord + alszerverekhez: indítás/leállítás, élő konzol,
-fájlkezelő és RCON játékoslista, `screen` session-ökön keresztül.
+Webes felügyeleti panel Minecraft-szerverekhez: egy vagy több szerver, akár
+BungeeCord/Velocity proxy mögött, böngészőből kezelve.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —
 > an English guide that assumes no prior knowledge and gets you from nothing to
-> a world your friends can join, by clicking.
+> a world your friends can join.
 
-Ez a projekt **csak Linuxon futtatható és tesztelhető** — a dashboard a `screen`
-parancson keresztül indítja/kezeli a szervereket, ami Windows alatt nincs meg. A
-kódot írni bárhol lehet, de telepíteni/futtatni a Linux szerveren kell.
+## Mit tud
 
-## Előfeltételek a Linux szerveren
+- **Szerverek**: indítás, leállítás, újraindítás összeomlás után, élő konzol,
+  ütemezett feladatok, makrók. Telepítő Paper, Purpur, Vanilla, Fabric, Quilt,
+  Forge, NeoForge, BungeeCord és Velocity szerverhez.
+- **Játékosok**: chat, profilok, whitelist és tiltások, LuckPerms-szerkesztő,
+  és egy oldal, ami megmondja, miért nem tud valaki belépni.
+- **Világ**: 2D és 3D térkép a világ fájljaiból, schematicok, mentések, és
+  időgép, amivel a világ egy korábbi állapotára lehet visszaállni.
+- **Tartalom**: bővítménykereső (Modrinth és Hangar), resource packek,
+  datapackek, fájlkezelő.
+- **Beállítások**: `server.properties`, játékszabályok és MOTD űrlapon.
+- **Biztonság és felügyelet**: több felhasználó szerverenkénti jogokkal,
+  műveleti napló, biztonsági ellenőrzés, webhookok, teljesítmény és
+  statisztika.
+- **Nyilvános cím**: beépített playit.gg alagút, porttovábbítás nélkül (csak
+  Linuxon).
+
+A felület kilenc nyelven érhető el. A böngésző mellett van
+[asztali alkalmazás](desktop/README.md) és Android-app is; a telepítők a
+[kiadások](https://github.com/GREG13-PRO/mc-dashboard/releases) között vannak.
+
+## Hol fut
+
+**Linux az ajánlott környezet.** Itt a szerverek `screen` session-ökben futnak,
+ezért túlélik a dashboard leállását és újraindítását.
+
+Ahol nincs `screen` (például Windowson), a dashboard a saját
+gyermekfolyamataként indítja a szervereket. Ez saját gépen, kipróbáláshoz jó, de
+tudni kell róla:
+
+- A szerverek a dashboardhoz kötődnek, ezért előbb őket állítsd le, és csak
+  utána a dashboardot.
+- Néhány funkció linuxos eszközökre épül (`ps`, `/proc`), így például a
+  processzor- és memóriaadatok hiányozhatnak, a playit.gg alagút pedig nem
+  érhető el.
+
+## Előfeltételek
+
+- **Node.js 18 vagy újabb**
+- **Java**, a Minecraft-verziónak megfelelő: az 1.20.5–1.21.x verziókhoz Java 21
+  kell, újabbakhoz újabb is kellhet
+- **screen** (Linuxon)
 
 ```bash
 sudo apt update
-sudo apt install -y screen nodejs npm
+sudo apt install -y git screen nodejs npm openjdk-21-jre-headless
 node --version   # legyen >= 18
 ```
 
-A projektnek nincs natív (fordítást igénylő) függősége, így `build-essential`/
-`python3` nem szükséges — a konzol a `screen` logfájljának olvasásával működik,
-nem natív pty-vel.
+A projektnek nincs natív (fordítást igénylő) függősége, így `build-essential`
+és `python3` nem szükséges.
 
-**Fontos:** a dashboard-ot mindig ugyanazzal a Linux felhasználóval indítsd, mint
-amelyik a Minecraft mappákat birtokolja és a `screen` session-öket létrehozza —
+**Fontos:** a dashboardot mindig ugyanazzal a Linux-felhasználóval indítsd, mint
+amelyik a Minecraft-mappákat birtokolja és a `screen` session-öket létrehozza —
 a `screen -ls` csak az adott felhasználó saját session-jeit látja.
 
 ## Telepítés
 
 ```bash
-git clone <ez a repo> mc-dashboard
+git clone https://github.com/GREG13-PRO/mc-dashboard.git
 cd mc-dashboard
 npm install
-cp backend/.env.example backend/.env
 ```
 
-Szerkeszd a `backend/.env` fájlt:
-- `SESSION_SECRET`: hosszú random string
-- `ADMIN_PASSWORD_HASH`: generáld le:
-  ```bash
-  node -e "console.log(require('bcryptjs').hashSync('ide-a-jelszavad', 10))"
-  ```
-  (futtatható a `backend` mappából `npm install` után)
+Ezután hozd létre a `backend/.env` fájlt. Ez a parancs véletlen
+`SESSION_SECRET`-et generál, és a jelszavadnak csak a hash-ét írja bele (a
+meglévő `backend/.env`-et felülírja):
+
+```bash
+node -e 'require("fs").writeFileSync("backend/.env", `SESSION_SECRET=${require("crypto").randomBytes(32).toString("hex")}\nADMIN_PASSWORD_HASH=${require("bcryptjs").hashSync(process.argv[1], 10)}\n`, { mode: 0o600 })' 'ide-a-jelszavad'
+```
+
+Az első belépéshez a felhasználónév **`admin`**, a jelszó az itt megadott.
+További felhasználókat már a felületen lehet felvenni.
+
+| Beállítás | Mire való | Alapérték |
+|---|---|---|
+| `SESSION_SECRET` | a munkamenetek aláírása; mindig állítsd be | — |
+| `ADMIN_PASSWORD_HASH` | az első `admin` felhasználó jelszavának bcrypt hash-e | — |
+| `PORT` | a dashboard portja | `3000` |
+| `HOST` | melyik címen figyeljen; `127.0.0.1` esetén csak erről a gépről érhető el | minden cím |
+| `DATA_DIR` | a dashboard adatainak mappája | `backend/data` |
+
+Az `ADMIN_PASSWORD_HASH` csak az első indításkor számít, amikor a felhasználók
+fájlja (`auth.json`) létrejön. Utána a jelszót a felületen kell módosítani.
 
 ## Fejlesztői indítás
 
@@ -67,7 +117,8 @@ Alapértelmezett port: 3000 (`backend/.env`-ben állítható).
 
 ## Futtatás systemd service-ként (ajánlott)
 
-A `deploy/mc-dashboard.service` sablon telepíti a dashboardot systemd service-ként,
+Előtte legyen kész a `backend/.env` és az `npm run build`. A
+`deploy/mc-dashboard.service` sablon telepíti a dashboardot systemd service-ként,
 hogy szerver-újraindításkor automatikusan elinduljon és összeomlás esetén
 újrainduljon:
 
@@ -92,25 +143,30 @@ helyesen kezeli.
 
 ## Szerver hozzáadása
 
-A "+ Új szerver" gombbal add meg:
-- **Név**: bármi (pl. "BungeeCord Proxy", "Survival")
-- **Mappa**: a szerver abszolút útvonala a Linux gépen (pl. `/home/mc/proxy`)
-- **Start script**: a mappán belüli fájl neve (pl. `start.sh`) — nem kell futtathatónak
-  lennie, a dashboard `bash`-sel hívja meg
-- **Stop parancs**: amit a konzolba küld leállításkor (Spigot/Paper/vanilla: `stop`;
-  egyes BungeeCord verziók `end`-et várnak — ellenőrizd a saját verziódnál)
-- **RCON** (opcionális, a játékoslistához): a szerver `server.properties` fájljában
-  engedélyezd:
-  ```properties
-  enable-rcon=true
-  rcon.port=25575
-  rcon.password=valami-eros-jelszo
-  ```
-  BungeeCord proxy-hoz jellemzően nincs natív RCON, ott hagyd kikapcsolva.
+Az oldalsávban a **Szerverek** melletti **+** gombbal.
+
+**Új szerver**: az Egyszerű mód csak a típust, a verziót és a nevet kéri, a
+mappát, a szabad portot, a memóriát és az RCON-t kitalálja. A Haladó módban
+minden mező szerkeszthető. Minecraft-szervernél el kell fogadnod a Mojang
+EULA-ját.
+
+**Meglévő szerver**: a Haladó módban a telepítési módnál válaszd a meglévő
+mappát, és add meg:
+
+- **Név**: bármi (pl. "Survival")
+- **Mappa**: a szerver abszolút útvonala (pl. `/home/mc/survival`)
+- **Start script**: a mappán belüli fájl neve. Linuxon `.sh`, nem kell
+  futtathatónak lennie, a dashboard `bash`-sel hívja meg. `screen` nélkül `.bat`,
+  `.cmd` és `.jar` is lehet.
+- **Stop parancs**: amit a konzolba küld leállításkor (Spigot/Paper/vanilla:
+  `stop`; BungeeCordnál `end` — ellenőrizd a saját verziódnál)
+- **RCON** (opcionális, a játékoslistához): port és jelszó. A dashboard ezeket
+  beírja a szerver `server.properties` fájljába, és a következő indításkor lépnek
+  életbe. BungeeCord proxyhoz jellemzően nincs natív RCON, ott hagyd kikapcsolva.
 
 ## Biztonság
 
-- A jelszó bcrypt hash-ként van tárolva `.env`-ben, a bejelentkezés rate-limitelt.
+- A jelszavak bcrypt hash-ként vannak tárolva, a bejelentkezés rate-limitelt.
 - Ha a dashboard a helyi hálózaton kívülről is elérhető, tegyél elé egy
   reverse proxy-t (nginx/Caddy) HTTPS-sel — a jelszó plain HTTP felett
   lehallgatható. A proxy adja tovább az eredeti `Host` fejlécet (nginx:
@@ -128,7 +184,9 @@ A "+ Új szerver" gombbal add meg:
   de a wrapper script újraindíthatja. Ilyenkor a `screen -S <name> -X quit`
   (amit a dashboard 30 mp timeout után automatikusan megtesz) az egész
   session-t, és vele a wrapper scriptet is leállítja.
-- A dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
+- Az asztali alkalmazás 3.0.8-as kiadásában a beállító képernyő hibás, lásd a
+  [desktop/README.md](desktop/README.md) fájlt. Addig használd böngészőből.
+- Linuxon a dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
   `screen` session-ökben tovább futnak), de a konzol WebSocket kapcsolat
   automatikusan újracsatlakozik pár másodpercen belül.
 
