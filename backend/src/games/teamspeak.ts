@@ -209,7 +209,6 @@ export const teamspeak: HostedGame = {
   downloadMb: 20,
   neededBytes: 1024 ** 3,
   roomyMemoryMb: 0,
-  untested: true,
   licence: "https://github.com/teamspeak/teamspeak6-server/blob/main/LICENSE.md",
 
   supported: onWindows,

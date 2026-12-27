@@ -19,6 +19,7 @@ import { palworld, readPlayers as readPalworld, settingsOf, withSettings } from 
 import { launchArguments as rustArguments, rust } from "../src/games/rust";
 import { propertiesOf, readPlayers as readSevenDays, sevenDays, withProperties } from "../src/games/seven-days";
 import { launchArguments as teamspeakArguments, newestRelease, probe, teamspeak } from "../src/games/teamspeak";
+import { askHttp } from "../src/games/remote";
 import { CATALOG, gameSlug } from "../../frontend/src/lib/catalog";
 import { createBackup } from "../src/servers/backup-manager";
 import { followFile } from "../src/servers/process-direct";
@@ -577,6 +578,31 @@ test("TeamSpeak is named, locked and stopped over its WebQuery", async () => {
     assert.equal(asked.at(-1)![0], "/serverprocessstop");
     await assert.rejects(probe(entryWith("teamspeak", { controlPort: port, adminPassword: "rossz" }), emptyState()));
   });
+});
+
+// 10080 is where a TeamSpeak server made here is asked, and fetch refuses it
+// before anything is sent. Whichever of the refused ones is free will do.
+test("programs are asked on ports that fetch refuses", async () => {
+  const server = http.createServer(async (request, response) =>
+    response.end(JSON.stringify({ sent: await bodyOf(request) }))
+  );
+  for (const port of [10080, 6697, 6669, 6566, 5061]) {
+    const free = await new Promise<boolean>((resolve) => {
+      server.once("error", () => resolve(false));
+      server.listen(port, "127.0.0.1", () => resolve(true));
+    });
+    if (!free) continue;
+    try {
+      await assert.rejects(fetch(`http://127.0.0.1:${port}/`));
+      assert.deepEqual(await askHttp(`http://127.0.0.1:${port}/`, { method: "POST", body: { név: "ő" } }), {
+        sent: '{"név":"ő"}',
+      });
+    } finally {
+      server.close();
+    }
+    return;
+  }
+  assert.fail("none of the ports was free");
 });
 
 /** Answers like Palworld's REST API, and goes when it is told to. */

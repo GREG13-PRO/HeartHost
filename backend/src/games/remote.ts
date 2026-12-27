@@ -1,3 +1,4 @@
+import http from "node:http";
 import net from "node:net";
 import WebSocket from "ws";
 import { rconCommand } from "../servers/rcon";
@@ -81,21 +82,49 @@ export function telnet(port: number, commands: string[], until: RegExp, timeoutM
   });
 }
 
-export async function askHttp(
+/**
+ * Asks a program on this computer over HTTP. Not with fetch: that refuses a list
+ * of ports, and 10080, where TeamSpeak is asked, is one of them.
+ */
+export function askHttp(
   url: string,
   init: { method?: string; headers?: Record<string, string>; body?: unknown } = {}
 ): Promise<unknown> {
-  const answer = await fetch(url, {
-    method: init.method ?? "GET",
-    headers: { ...(init.body === undefined ? {} : { "Content-Type": "application/json" }), ...init.headers },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+  const body = init.body === undefined ? null : JSON.stringify(init.body);
+  return new Promise((resolve, reject) => {
+    const request = http.request(
+      url,
+      {
+        method: init.method ?? "GET",
+        headers: {
+          ...(body === null
+            ? {}
+            : { "Content-Type": "application/json", "Content-Length": String(Buffer.byteLength(body)) }),
+          ...init.headers,
+        },
+        // Some of these close the connection after every answer.
+        agent: false,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+      (answer) => {
+        const parts: Buffer[] = [];
+        answer.on("data", (part: Buffer) => parts.push(part));
+        answer.on("error", reject);
+        answer.on("end", () => {
+          const status = answer.statusCode ?? 0;
+          if (status < 200 || status >= 300) {
+            reject(new Error(`HTTP ${status}`));
+            return;
+          }
+          try {
+            resolve(JSON.parse(Buffer.concat(parts).toString("utf-8")));
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+    );
+    request.on("error", reject);
+    request.end(body ?? undefined);
   });
-  const text = await answer.text();
-  if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }

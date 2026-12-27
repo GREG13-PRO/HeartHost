@@ -2,10 +2,10 @@
 
 > **Want a server for another game?** On Windows, pick one at the top of the
 > wizard, or open **See all games**. Hearthost asks for little more than a name,
-> then shows what to send your friends so they can join. Valheim, Terraria and
-> Core Keeper have been tried. Palworld, ARK, Rust, 7 Days to Die, TeamSpeak and
-> Farming Simulator are new and have not been tried with a real server yet. The
-> rest of this guide is about Minecraft.
+> then shows what to send your friends so they can join. The servers of Valheim,
+> Terraria, Core Keeper and TeamSpeak have been tried. Palworld, ARK, Rust,
+> 7 Days to Die and Farming Simulator are new and have not been tried with a
+> real server yet. The rest of this guide is about Minecraft.
 
 This guide assumes you have never run a Minecraft server before. It does not
 assume you know what a JAR file is, what `server.properties` does, or what a

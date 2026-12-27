@@ -31,6 +31,7 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
 | Valheim | hatjegyű kóddal és jelszóval | 2 GB | 1,5 GB |
 | Terraria | címmel, porttal és jelszóval | 60 MB | 0,6 GB |
 | Core Keeper | játékazonosítóval (Game ID) | 500 MB | 1,1 GB |
+| TeamSpeak 6 (beszélgetés) | címmel és jelszóval | 20 MB | 0,1 GB |
 
 - A program a szervert a játék hivatalos forrásából tölti le, és minden indításkor
   frissíti.
@@ -41,6 +42,10 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
 - A **Core Keeperhez** a Steames változat kell. A világot leállításkor menti el,
   ezért másolatot is leállítva lehet készíteni róla. Hosszabb játéknál érdemes
   napi újraindítást ütemezni.
+- A **TeamSpeak** szerveréhez el kell fogadni a készítője licencét. Távoli
+  barátokhoz ingyenes nyilvános cím kérhető a playit.gg-től; ezen a beszélgetés
+  megy, a fájlküldés nem. A szervert kipróbáltuk, de a TeamSpeak programjával
+  belépni és a nyilvános címet használni még nem.
 - Ha ugyanazon a gépen játszol is, a Valheimhez legalább 16 GB memória ajánlott.
 - Modokat ezeknél egyelőre nem kezel, és Linuxon még nem érhetők el.
 
@@ -56,12 +61,11 @@ ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
 | ARK: Survival Ascended | a konzolba illesztett címmel | 14 GB | legalább 14 GB |
 | Rust | címmel, jelszó nélkül | 6 GB | legalább 12 GB |
 | 7 Days to Die | címmel, porttal és jelszóval | 16 GB | legalább 8 GB |
-| TeamSpeak 6 | címmel és jelszóval | 20 MB | kevés |
 | Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
 
 - A távoli barátokhoz mindegyiknél kérhető ingyenes nyilvános cím a playit.gg-től,
-  kivéve a Farming Simulatort. A TeamSpeaknél ezen a beszélgetés megy, a fájlküldés
-  nem. A Rustnál másoknak előfordult, hogy a barátaik így nem tudtak belépni.
+  kivéve a Farming Simulatort. A Rustnál másoknak előfordult, hogy a
+  barátaik így nem tudtak belépni.
 - A Hearthost a **routert is meg tudja kérni** (UPnP), hogy engedje be a barátokat; a
   Farming Simulatorhoz ez kell. Akkor működik, ha a routerben be van kapcsolva az
   UPnP, és a szolgáltató saját nyilvános IP-címet ad.
@@ -69,7 +73,6 @@ ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
 - A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A
   farmot a játék saját weboldalán kell beállítani, elindítani és leállítani, a
   mentéseit is a játék kezeli.
-- A **TeamSpeak** szerveréhez el kell fogadni a készítője licencét.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —
