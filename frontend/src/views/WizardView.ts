@@ -4,15 +4,16 @@ import { allowPlayer, PLAYER_NAME_RE } from "../components/InvitePanel";
 import { showToast } from "../components/Toast";
 import { requestTour } from "../components/Tour";
 import { escapeHtml } from "../lib/escape";
-import { gameArt } from "../lib/game-art";
+import { gameSlug } from "../lib/catalog";
+import { gameArt, gameName } from "../lib/game-art";
+import { gameText } from "../lib/game-texts";
 import { isFarming, sizeText } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
-import { logoMark } from "../lib/logo";
 import { openAddServerModal } from "./AddServerModal";
+import { renderCatalog, type Offers } from "./CatalogView";
 import type {
   Game,
-  GameOffer,
   InstallDefaults,
   InstallProgress,
   ServerInstallType,
@@ -29,7 +30,8 @@ import type {
  * The other games need even less: a name and a difficulty. They are only offered
  * where their servers can run.
  *
- * Three screens in one place: the questions, the work, and the invitation.
+ * Four screens in one place: all the games, the questions, the work, and the
+ * invitation.
  */
 
 const FIRST_START_TIMEOUT_MS = 8 * 60_000;
@@ -50,43 +52,46 @@ const STEPS: { id: Step; label: LocaleKey }[] = [
 const stepsOf = (game: Game) =>
   STEPS.filter((step) => (step.id === "java" ? game === "minecraft" : step.id !== "server" || !isFarming(game)));
 
-const GAME_TEXT: Record<Game, LocaleKey> = {
-  minecraft: "game_minecraft_text",
-  valheim: "game_valheim_text",
-  terraria: "game_terraria_text",
-  "core-keeper": "game_core_keeper_text",
-  palworld: "game_palworld_text",
-  "ark-se": "game_ark_text",
-  "ark-sa": "game_ark_text",
-  rust: "game_rust_text",
-  "7-days-to-die": "game_7dtd_text",
-  teamspeak: "game_ts_text",
-  "farming-17": "game_fs_text",
-  "farming-19": "game_fs_text",
-  "farming-22": "game_fs_text",
-  "farming-25": "game_fs_text",
-};
-
-/** Shown right away; the rest are one click away, on the page of all games. */
-const UP_FRONT: Game[] = ["minecraft", "valheim", "terraria", "core-keeper", "palworld", "teamspeak"];
-
 /** Chosen on the page of all games, for the wizard that opens next. */
-let wanted: Game | null = null;
+let wanted: { game: Game; offers: Offers } | null = null;
 
-export function openWizardWith(game: Game): void {
-  wanted = game;
+export function openWizardWith(game: Game, offers: Offers): void {
+  wanted = { game, offers };
   location.hash = "#/new";
 }
 
-export function renderWizard(
+interface WizardOptions {
+  first: boolean;
+  onCreated: () => void;
+}
+
+/** First all the games to choose from, then the few questions about that one. */
+export function renderWizard(root: HTMLElement, options: WizardOptions): () => void {
+  let dispose = () => {};
+  const show = (render: () => () => void) => {
+    dispose();
+    dispose = render();
+    root.closest("#main-content")?.scrollTo(0, 0);
+  };
+  const ask = (game: Game, offers: Offers) => show(() => renderQuestions(root, options, game, offers, choose));
+  const choose = () => show(() => renderCatalog(root, { making: { first: options.first }, choose: ask }));
+
+  const asked = wanted;
+  wanted = null;
+  if (asked) ask(asked.game, asked.offers);
+  else choose();
+  return () => dispose();
+}
+
+function renderQuestions(
   root: HTMLElement,
-  options: { first: boolean; onCreated: () => void }
+  options: WizardOptions,
+  game: Game,
+  offers: Offers,
+  chooseAnother: () => void
 ): () => void {
   let disposed = false;
   let disposeInvite: (() => void) | null = null;
-  let game: Game = "minecraft";
-  const asked = wanted;
-  wanted = null;
 
   const page = (body: string) => {
     root.innerHTML = `<div class="wz"><div class="wz-inner">${body}</div></div>`;
@@ -97,15 +102,17 @@ export function renderWizard(
 
   page(`
     <header class="wz-head">
-      ${options.first ? logoMark(52) : ""}
       <h2>${escapeHtml(t("wz_title"))}</h2>
       <p>${escapeHtml(t("wz_sub"))}</p>
     </header>
     <form class="wz-card" id="wz-form">
-      <div class="field" id="wz-games" hidden>
-        <label id="wz-game-label">${escapeHtml(t("wz_game"))}</label>
-        <div class="wz-games" role="group" aria-labelledby="wz-game-label"></div>
-        <p class="wz-hint"><a href="#/games">${escapeHtml(t("cat_all"))}</a></p>
+      <div class="wz-chosen" data-game="${game}">
+        ${gameArt(game, 60)}
+        <div>
+          <h3>${escapeHtml(gameName(game))}</h3>
+          <p>${escapeHtml(gameText(gameSlug(gameName(game))))}</p>
+        </div>
+        <button type="button" class="btn" id="wz-other">${escapeHtml(t("wz_other_game"))}</button>
       </div>
       <div class="field">
         <label for="wz-name">${escapeHtml(t("wz_name"))}</label>
@@ -182,6 +189,7 @@ export function renderWizard(
   const eulaBox = part<HTMLInputElement>("#wz-eula");
   const errorLine = part<HTMLElement>("#wz-error");
   nameInput.select();
+  part("#wz-other").onclick = chooseAnother;
 
   let types: ServerTypeOption[] = [];
   let defaults: InstallDefaults | null = null;
@@ -190,25 +198,20 @@ export function renderWizard(
   let ownFolder = false;
   folderInput.oninput = () => (ownFolder = folderInput.value.trim() !== "");
 
-  // ---- which game
+  // ---- what this game needs to be told
 
-  let offers: GameOffer[] = [];
-  let memoryMb = 0;
-  const offer = () => offers.find((found) => found.id === game);
+  const hosted = offers.games.find((found) => found.id === game);
 
   /** Shows the fields of the chosen game, and only those. */
   function showFields() {
     root.querySelectorAll<HTMLElement>("[data-only]").forEach((el) => (el.hidden = (el.dataset.only === "minecraft") !== (game === "minecraft")));
-    root.querySelectorAll<HTMLElement>("[data-game]").forEach((el) => {
-      el.setAttribute("aria-pressed", String(el.dataset.game === game));
-    });
     // A proxy runs no world: there is nobody to let in and no licence to it.
     const world = game === "minecraft" && !isProxy();
     part("#wz-player-field").hidden = !world;
     part("#wz-eula-row").hidden = !world;
     errorLine.textContent = "";
 
-    const chosen = offer();
+    const chosen = hosted;
     part("#wz-licence-row").hidden = !chosen?.licence;
     if (!chosen) return;
     if (chosen.licence) {
@@ -233,44 +236,12 @@ export function renderWizard(
         : tf("game_needs", { game: chosen.label, size: sizeText(chosen.downloadMb) });
     part("#wz-needs").textContent = [needs, note ? t(note) : ""].filter(Boolean).join(" ");
     const warning = part("#wz-memory-warning");
-    const have = Math.round(memoryMb / 1024);
+    const have = Math.round(offers.memoryMb / 1024);
     warning.hidden = !chosen.tightMemory && !chosen.memoryNeededMb;
     warning.textContent = chosen.memoryNeededMb
       ? tf("game_memory_short", { n: have, need: Math.round(chosen.memoryNeededMb / 1000) })
       : tf("game_memory_warning", { n: have });
   }
-
-  void api
-    .gameOffers()
-    .then((found) => {
-      if (disposed || found.games.length === 0 || !root.querySelector("#wz-games")) return;
-      offers = found.games;
-      memoryMb = found.memoryMb;
-      if (asked && offers.some((found) => found.id === asked)) game = asked;
-      part("#wz-games").hidden = false;
-      part(".wz-games").innerHTML = [{ id: "minecraft" as Game, label: "Minecraft" }, ...offers]
-        .filter(({ id }) => UP_FRONT.includes(id) || id === game)
-        .map(
-          ({ id, label }) => `
-          <button type="button" class="wz-game" data-game="${id}" aria-pressed="${id === game}">
-            ${gameArt(id, 44)}
-            <span>
-              <strong>${escapeHtml(label)}</strong>
-              <span class="wz-game-text">${escapeHtml(t(GAME_TEXT[id]))}</span>
-            </span>
-          </button>`
-        )
-        .join("");
-      root.querySelectorAll<HTMLButtonElement>("[data-game]").forEach((button) => {
-        button.onclick = () => {
-          game = button.dataset.game as Game;
-          showFields();
-        };
-      });
-      if (game !== "minecraft") showFields();
-    })
-    // Without an answer there is nothing to choose from, and Minecraft it is.
-    .catch(() => undefined);
 
   const isProxy = () => types.find((type) => type.id === typeSelect.value)?.kind === "proxy";
 
@@ -324,8 +295,9 @@ export function renderWizard(
       location.hash = "";
     });
 
+  if (game !== "minecraft") showFields();
   void loadDefaults().catch(reportDefaults);
-  void loadVersions();
+  if (game === "minecraft") void loadVersions();
   void api.listServerTypes().then((found) => {
     if (disposed) return;
     types = found;
@@ -342,7 +314,6 @@ export function renderWizard(
     };
     fail("");
     const name = nameInput.value.trim();
-    const hosted = offer();
     const player = hosted || isProxy() ? "" : playerInput.value.trim();
     if (!name) return fail(t("wz_name"), nameInput);
     if (hosted) {
@@ -443,6 +414,7 @@ export function renderWizard(
       </div>`);
     // Nothing was created, so the way on is the same questions again.
     root.querySelector<HTMLButtonElement>("#wz-again")?.addEventListener("click", () => {
+      wanted = { game, offers };
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
   }

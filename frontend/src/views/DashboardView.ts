@@ -3,7 +3,7 @@ import { t, tf, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n";
 import { showToast } from "../components/Toast";
 import { openModal } from "../components/Modal";
 import { renderCatalog } from "./CatalogView";
-import { renderWizard } from "./WizardView";
+import { openWizardWith, renderWizard } from "./WizardView";
 import { renderServerView } from "./ServerView";
 import { renderUsersView } from "./UsersView";
 import { renderAuditView } from "./AuditView";
@@ -698,7 +698,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
     }
 
     if (location.hash === "#/games") {
-      disposeServerView = renderCatalog(mainContent);
+      disposeServerView = renderCatalog(mainContent, { choose: openWizardWith });
       renderList();
       return;
     }

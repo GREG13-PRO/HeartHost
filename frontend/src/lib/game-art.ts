@@ -1,13 +1,13 @@
 import type { Game } from "../types";
-import { CATALOG, type CatalogGame, type Category } from "./catalog";
+import { CATALOG, gameSlug, type CatalogGame, type Category } from "./catalog";
 import { escapeHtml } from "./escape";
 
 /**
- * A picture for every game: two colours and a simple shape.
+ * A picture for every game: its own icon, over two colours and a simple shape.
  *
- * Drawn here rather than taken from the games: their logos and covers belong to
- * their makers, and these have to be there without internet anyway. The colours
- * are also what lights a server's own pages (--g1 and --g2 in style.css).
+ * The icon comes through the backend (games/icons.ts), which fetches it from the
+ * game's maker. What is drawn here is seen until then, and without internet. The
+ * colours are also what lights a server's own pages (--g1 and --g2 in style.css).
  */
 
 interface Art {
@@ -94,10 +94,42 @@ export const gameColours = (game: Game): string => `--g1:${ART[game].from};--g2:
 export const gameShape = (game: Game): string =>
   `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${ART[game].shape}</svg>`;
 
+/** The ones that have arrived, so that drawing a page again does not blink. */
+const arrived = new Set<string>();
+
+function ownIcon(name: string): { state: string; img: string } {
+  const slug = gameSlug(name);
+  return {
+    state: arrived.has(slug) ? " ga-real" : "",
+    img: `<img class="ga-icon" data-icon="${slug}" src="/api/game-icons/${slug}" alt="" loading="lazy" draggable="false" />`,
+  };
+}
+
+// These two do not bubble, so they are caught on their way down.
+document.addEventListener(
+  "load",
+  ({ target }) => {
+    if (!(target instanceof HTMLImageElement) || !target.dataset.icon) return;
+    arrived.add(target.dataset.icon);
+    target.parentElement?.classList.add("ga-real");
+  },
+  true
+);
+document.addEventListener(
+  "error",
+  ({ target }) => {
+    if (!(target instanceof HTMLImageElement) || !target.dataset.icon) return;
+    target.parentElement?.classList.remove("ga-real");
+    target.remove();
+  },
+  true
+);
+
 /** Always next to the game's or the server's name, so it needs none itself. */
 export function gameArt(game: Game, size = 40): string {
   const { tag } = ART[game];
-  return `<span class="ga" style="--ga:${size}px;${gameColours(game)}" aria-hidden="true">${gameShape(game)}${
+  const { state, img } = ownIcon(gameName(game));
+  return `<span class="ga${state}" style="--ga:${size}px;${gameColours(game)}" aria-hidden="true">${gameShape(game)}${img}${
     tag && size >= 36 ? `<span class="ga-tag">${tag}</span>` : ""
   }</span>`;
 }
@@ -112,11 +144,12 @@ const letters = (name: string) =>
     .join("");
 
 /** The ones that cannot be made yet get their initials. */
-export const catalogArt = (entry: CatalogGame, size = 46): string =>
-  entry.game
-    ? gameArt(entry.game, size)
-    : `<span class="ga ga-quiet" style="--ga:${size}px" aria-hidden="true"><span class="ga-text">${escapeHtml(
-        letters(entry.name)
-      )}</span></span>`;
+export function catalogArt(entry: CatalogGame, size = 46): string {
+  if (entry.game) return gameArt(entry.game, size);
+  const { state, img } = ownIcon(entry.name);
+  return `<span class="ga ga-quiet${state}" style="--ga:${size}px" aria-hidden="true"><span class="ga-text">${escapeHtml(
+    letters(entry.name)
+  )}</span>${img}</span>`;
+}
 
 export type { Category };

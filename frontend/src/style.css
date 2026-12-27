@@ -814,8 +814,8 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ---------------------------------------------------------- game pictures */
 
-/* Drawn, not downloaded: a colour pair and a simple shape per game, so that a
-   server is recognised before its name is read. */
+/* A colour pair and a simple shape per game, and the game's own icon over them
+   once it is there: a server is recognised before its name is read. */
 .ga {
   position: relative;
   display: grid;
@@ -853,8 +853,33 @@ input[type="range"]::-webkit-slider-thumb {
   line-height: 15px;
 }
 
+.ga-icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  opacity: 0;
+}
+
+/* Many of the icons are see-through, and drawn for a dark background. */
+.ga-real {
+  background: #1d1c22;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.ga-real .ga-icon {
+  opacity: 1;
+}
+
+.ga-real > svg,
+.ga-real > .ga-text {
+  visibility: hidden;
+}
+
 /* A game that cannot be made here yet stays in the background. */
-.ga-quiet {
+.ga-quiet:not(.ga-real) {
   background: var(--bg-inset);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text-dim);
@@ -4734,52 +4759,35 @@ table.file-table tr.file-row:hover {
   color: var(--text-dim);
 }
 
-.wz-games {
+.wz-chosen {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px;
-}
-
-.wz-game {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 13px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  gap: 6px 16px;
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
 }
 
-.wz-game:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
+.wz-chosen h3 {
+  font-size: 17px;
 }
 
-.wz-game strong,
-.wz-game-text {
-  display: block;
-}
-
-.wz-game strong {
-  font-size: 14.5px;
-  font-weight: 600;
-}
-
-.wz-game-text {
+.wz-chosen p {
+  margin: 2px 0 0;
   color: var(--text-dim);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
-.wz-game[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--accent-dim);
+@media (max-width: 620px) {
+  .wz-chosen {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .wz-chosen .btn {
+    grid-column: 1 / -1;
+  }
 }
 
 .wz-more {
@@ -5321,32 +5329,47 @@ table.file-table tr.file-row:hover {
   color: var(--bg);
 }
 
+.cat-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.cat-group span {
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+section + section > .cat-group {
+  margin-top: 34px;
+}
+
 .cat-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   gap: 14px;
 }
 
 .cat-card {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-rows: max-content;
   align-items: center;
-  align-content: start;
-  gap: 0 14px;
+  gap: 12px 14px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 
-.cat-card[data-status="ready"] {
-  align-content: space-between;
-  gap: 16px 14px;
-  box-shadow: var(--shadow-sm);
-}
-
-.cat-card h3 {
+.cat-card h4 {
+  margin: 0;
   font-size: 15px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
@@ -5356,8 +5379,18 @@ table.file-table tr.file-row:hover {
   font-size: 13px;
 }
 
+.cat-card .cat-kind {
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+.cat-card .cat-text,
 .cat-card .cat-status {
-  margin-top: 3px;
+  grid-column: 1 / -1;
+  line-height: 1.45;
+}
+
+.cat-card .cat-status {
   color: var(--text-faint);
   font-size: 12.5px;
 }
@@ -5366,9 +5399,39 @@ table.file-table tr.file-row:hover {
   color: var(--accent-text);
 }
 
+/* The one that can be made: its button is the whole card. */
+.cat-card:has([data-make]) {
+  grid-template-rows: max-content 1fr;
+  align-items: start;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.cat-card:has([data-make]) > .ga,
+.cat-card:has([data-make]) > div {
+  align-self: center;
+}
+
+.cat-card:has([data-make]):hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
 .cat-card .btn {
   grid-column: 1 / -1;
   min-height: 36px;
+}
+
+/* Any transform would pull the covering part back onto the button mid-click. */
+.cat-card .btn:active {
+  transform: none;
+}
+
+.cat-card .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .cat-none {

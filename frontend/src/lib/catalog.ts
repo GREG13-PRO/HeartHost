@@ -56,14 +56,14 @@ export const CATALOG: CatalogGame[] = [
   ...list(
     "survival",
     "planned",
-    "ATLAS|SCUM|Conan Exiles|Enshrouded|V Rising=vrising|Sons of the Forest|The Forest|Project Zomboid=pz zombi|Icarus|Abiotic Factor|The Isle|Soulmask|Myth of Empires|Last Oasis|Don't Starve Together=dst|Unturned|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
+    "ATLAS|SCUM|Conan Exiles=enhanced|Enshrouded|V Rising=vrising|Sons of the Forest|The Forest|Project Zomboid=pz zombi|Icarus|Abiotic Factor|The Isle|Soulmask|Myth of Empires|Last Oasis|Don't Starve Together=dst|Unturned|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
   ),
   ...list("survival", "account", "DayZ"),
   ...list("survival", "rent", "Rust Console Edition=playstation xbox ps5"),
   ...list(
     "survival",
     "unknown",
-    "ARK: Survival of the Fittest|Conan Exiles Enhanced|PixARK|Path of Titans|Subsistence|Dead Matter|Dysterra|Bellwright|Dark and Light|Citadel: Forged with Fire|Outpost Zero|Voyagers of Nera|StarRupture|Dune: Awakening|Windrose|Echoes of Elysium|Guardians of the Wild Sky|Aloft|Wardens of Avalon"
+    "ARK: Survival of the Fittest|PixARK|Path of Titans|Subsistence|Dead Matter|Dysterra|Bellwright|Dark and Light|Citadel: Forged with Fire|Outpost Zero|Voyagers of Nera|StarRupture|Dune: Awakening|Windrose|Echoes of Elysium|Guardians of the Wild Sky|Aloft|Wardens of Avalon"
   ),
   ...list(
     "building",
@@ -91,6 +91,15 @@ export const CATALOG: CatalogGame[] = [
   ),
   ...list("driving", "account", "Assetto Corsa Competizione=acc autó"),
 ];
+
+/** The name its icon and description are kept under. */
+export const gameSlug = (name: string): string =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 const ORDER: Status[] = ["ready", "planned", "account", "rent", "unknown"];
 

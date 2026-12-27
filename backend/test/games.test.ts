@@ -14,10 +14,12 @@ import { farming25, farmRuns, readPanel, steamLibraries } from "../src/games/far
 import { asciiName, assertSimplePassword, emptyState, portsText, type HostedGame } from "../src/games/game";
 import { folderName, freePort, linkFolder } from "../src/games/game-files";
 import { gamePlayers, gameState, HOSTED_GAMES } from "../src/games/index";
+import { gameIcon, ICONS, imageType } from "../src/games/icons";
 import { palworld, readPlayers as readPalworld, settingsOf, withSettings } from "../src/games/palworld";
 import { launchArguments as rustArguments, rust } from "../src/games/rust";
 import { propertiesOf, readPlayers as readSevenDays, sevenDays, withProperties } from "../src/games/seven-days";
 import { launchArguments as teamspeakArguments, newestRelease, probe, teamspeak } from "../src/games/teamspeak";
+import { CATALOG, gameSlug } from "../../frontend/src/lib/catalog";
 import { createBackup } from "../src/servers/backup-manager";
 import { followFile } from "../src/servers/process-direct";
 import { consoleLogPath, isServerRunning, startServer, stopServer } from "../src/servers/process-manager";
@@ -643,3 +645,39 @@ test(
     assert.equal(folderName(first.id).length, 15);
   }
 );
+
+test("every game in the catalogue has an icon, and nothing else can be asked for", async () => {
+  assert.deepEqual(CATALOG.map((entry) => gameSlug(entry.name)).sort(), Object.keys(ICONS).sort());
+  for (const url of Object.values(ICONS)) assert.match(url, /^https:\/\//);
+  for (const slug of ["../servers.json", "constructor", "__proto__", ""]) assert.equal(await gameIcon(slug), null);
+});
+
+test("an icon is fetched once, kept, and replaced when what is kept is no picture", async () => {
+  const png = Buffer.from("89504e470d0a1a0a0000", "hex");
+  const real = globalThis.fetch;
+  let asked = 0;
+  let answer = () => new Response(png);
+  globalThis.fetch = async () => (asked++, answer());
+  try {
+    const both = await Promise.all([gameIcon("valheim"), gameIcon("valheim")]);
+    assert.deepEqual(both.map((icon) => icon?.type), ["image/png", "image/png"]);
+    assert.equal(asked, 1);
+    assert.deepEqual((await gameIcon("valheim"))?.data, png);
+    assert.equal(asked, 1);
+
+    fs.writeFileSync(path.join(dataDir, "game-icons", "valheim"), "broken");
+    assert.equal((await gameIcon("valheim"))?.type, "image/png");
+    assert.equal(asked, 2);
+
+    // A sign-in page or an error is not an icon, and is not asked for again at once.
+    answer = () => new Response("<!doctype html><title>Hello</title>");
+    assert.equal(await gameIcon("rust"), null);
+    assert.equal(await gameIcon("rust"), null);
+    assert.equal(asked, 3);
+    assert.equal(fs.existsSync(path.join(dataDir, "game-icons", "rust")), false);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(imageType(Buffer.from("00000100010020200000", "hex")), "image/x-icon");
+  assert.equal(imageType(Buffer.from("<svg onload=x>")), null);
+});

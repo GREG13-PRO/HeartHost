@@ -14,6 +14,19 @@ import { serverRegistry, toPublicEntry } from "../servers/registry";
 import { gameState, HOSTED_GAMES, hostedGame } from "./index";
 import { GameError, portsText, type HostedGame } from "./game";
 import { gamesDrive } from "./game-files";
+import { gameIcon } from "./icons";
+
+/** The picture of any game in the catalogue, for whoever is signed in. */
+export const gameIconsRouter = Router();
+
+gameIconsRouter.get("/:slug", async (req, res) => {
+  const icon = await gameIcon(req.params.slug);
+  if (!icon) {
+    res.status(404).json({ error: "No icon" });
+    return;
+  }
+  res.set("Cache-Control", "private, max-age=604800").type(icon.type).send(icon.data);
+});
 
 /** Making one: which games this machine can host, and then doing it. */
 export const gamesInstallRouter = Router();
