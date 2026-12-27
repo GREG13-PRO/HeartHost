@@ -867,6 +867,7 @@ export const en = {
   game_password_hint: "5–32 characters, without accents, spaces or quotation marks. It cannot start with a hyphen or be part of the server's name.",
   vh_card_text: "The code and password that let them in.",
   sh_count: "Players on the server: {n}",
+  players_short: "{n}/{max} players",
   prob_online: "The server could not sign in to the Valheim network. Check your internet connection, then start it again.",
   tour_game_invite_text: "Come here for what your friends need to get in.",
   tour_game_full_text: "Schedules and the server's files are in the full view. The same button brings you back.",

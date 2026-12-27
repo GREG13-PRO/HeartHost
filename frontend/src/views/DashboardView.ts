@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n";
+import { t, tf, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n";
 import { showToast } from "../components/Toast";
 import { openModal } from "../components/Modal";
 import { renderCatalog } from "./CatalogView";
@@ -30,10 +30,11 @@ import { openCommandPalette } from "../components/CommandPalette";
 import { requestTour } from "../components/Tour";
 import { adoptSimpleForNewcomers, getSimpleMode, setSimpleMode } from "../lib/display";
 import { BEGINNER_TABS, groupsWithTabs, tabLabel, type Tab, type TabVisibility } from "../lib/server-tabs";
+import { gameArt, gameColours, gameName, gameShape } from "../lib/game-art";
 import { gameOf } from "../lib/games";
 import { jumpTo } from "../lib/navigate";
 import type { LocaleKey } from "../lib/i18n";
-import type { ServerWithStatus } from "../types";
+import type { Game, ServerWithStatus } from "../types";
 
 /**
  * Every screen in one table: what it is called, what it looks like, and what it
@@ -65,6 +66,13 @@ const ROUTES: Route[] = [
   { hash: "#/lab", label: "plugin_labor", icon: "flask", adminOnly: true, parent: "#/admin" },
   { hash: "#/webhooks", label: "webhookok", icon: "bell", adminOnly: true, parent: "#/admin" },
 ];
+
+/** The game's picture with the server's light on its corner. */
+const serverPic = (game: Game, running: boolean, size: number) =>
+  `<span class="server-pic">${gameArt(game, size)}<span class="status-dot ${running ? "running" : "stopped"}"></span></span>`;
+
+const stateText = (s: ServerWithStatus) =>
+  !s.running ? t("leallitva") : s.players ? tf("players_short", { n: s.players.online, max: s.players.max }) : t("fut");
 
 const NAV_ITEMS = ROUTES.filter((r) => r.inNav);
 
@@ -102,17 +110,23 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
 
   root.innerHTML = `
     <a href="#main-content" class="skip-link">${t("ugras_a_tartalomhoz")}</a>
-    <div class="app-shell">
+    <div class="app-shell" id="app-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          ${logoMark(26)}
+          <span class="brand-name">Hearthost</span>
+        </div>
+        <button class="rail-toggle" id="rail-toggle" aria-controls="sidebar">${icon("panel", 18)}</button>
+        <nav class="crumbs" id="crumbs" aria-label="${t("hol_vagyok")}"></nav>
+        <button class="topbar-search" id="open-palette" aria-label="${t("kereses")}">
+          ${icon("search", 15)}
+          <span>${t("kereses_hely")}</span>
+          <kbd>${navigator.platform.toLowerCase().includes("mac") ? "\u2318" : "Ctrl"} K</kbd>
+        </button>
+      </header>
       <button class="drawer-toggle" id="drawer-toggle" aria-label="${t("szerverek_menu")}" aria-expanded="false">☰</button>
       <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
       <nav class="sidebar" id="sidebar" aria-label="${t("navigacio")}">
-        <div class="sidebar-brand">
-          <span class="brand-mark">${logoMark(26)}</span>
-          <span class="brand-name">Hearthost</span>
-          <button class="rail-toggle" id="rail-toggle" aria-label="${t("oldalsav_osszecsukasa")}"
-                  aria-expanded="true">${icon("chevronLeft", 16)}</button>
-        </div>
-
         <div class="sidebar-scroll" id="sidebar-scroll">
           <!--
             Two panels, one shown at a time. The menu is where you are: the
@@ -128,7 +142,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
               .map(
                 (item) => `
               <a class="nav-item" href="${item.hash}" data-nav="${item.hash}" title="${t(item.label)}">
-                <span class="nav-icon">${icon(item.icon, 16)}</span>
+                <span class="nav-icon">${icon(item.icon, 18)}</span>
                 <span class="nav-text">${t(item.label)}</span>
               </a>`
               )
@@ -162,14 +176,6 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
         </div>
       </nav>
       <main class="main-content" id="main-content" tabindex="-1">
-        <header class="topbar">
-          <nav class="crumbs" id="crumbs" aria-label="${t("hol_vagyok")}"></nav>
-          <button class="topbar-search" id="open-palette" aria-label="${t("kereses")}">
-            ${icon("search", 15)}
-            <span>${t("kereses_hely")}</span>
-            <kbd>${navigator.platform.toLowerCase().includes("mac") ? "\u2318" : "Ctrl"} K</kbd>
-          </button>
-        </header>
         <div class="view-root" id="view-root">
           <div class="empty-state">${t("valassz_egy_szervert_a_bal_oldalon")}</div>
         </div>
@@ -210,12 +216,11 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
 
   function setRail(collapsed: boolean) {
     sidebar.classList.toggle("collapsed", collapsed);
-    railToggle.innerHTML = icon(collapsed ? "chevronRight" : "chevronLeft", 16);
+    root.querySelector("#app-shell")!.classList.toggle("rail", collapsed);
     railToggle.setAttribute("aria-expanded", String(!collapsed));
-    railToggle.setAttribute(
-      "aria-label",
-      collapsed ? t("oldalsav_kinyitasa") : t("oldalsav_osszecsukasa")
-    );
+    const label = collapsed ? t("oldalsav_kinyitasa") : t("oldalsav_osszecsukasa");
+    railToggle.setAttribute("aria-label", label);
+    railToggle.title = label;
     localStorage.setItem(RAIL_KEY, collapsed ? "1" : "0");
   }
   setRail(localStorage.getItem(RAIL_KEY) === "1");
@@ -355,11 +360,11 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
 
     panel.innerHTML = `
       <a class="nav-item sidebar-back" href="#">
-        <span class="nav-icon">${icon("chevronLeft", 16)}</span>
+        <span class="nav-icon">${icon("chevronLeft", 18)}</span>
         <span class="nav-text">${escapeHtml(t("vissza_a_szerverekhez"))}</span>
       </a>
       <div class="sidebar-server-name" title="${escapeHtml(server?.name ?? "")}">
-        <span class="status-dot ${server?.running ? "running" : "stopped"}"></span>
+        ${serverPic(gameOf(serverId), server?.running === true, 36)}
         <strong>${escapeHtml(server?.name ?? "")}</strong>
       </div>
       <div class="sidebar-tabs" role="tablist" aria-orientation="vertical">
@@ -374,7 +379,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
               <button class="sidebar-tab ${active && single ? "active" : ""} ${isOpen && !single ? "open" : ""}"
                       data-group="${group.id}" data-tab="${single ? tabs[0] : ""}"
                       role="tab" aria-selected="${active}" title="${escapeHtml(label)}">
-                <span class="nav-icon">${icon(group.icon, 16)}</span>
+                <span class="nav-icon">${icon(group.icon, 18)}</span>
                 <span class="nav-text">${escapeHtml(label)}</span>
                 ${single ? "" : `<span class="sidebar-caret">${icon("chevronDown", 13)}</span>`}
               </button>`;
@@ -545,16 +550,13 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
       <div class="server-card ${s.id === selectedId ? "active" : ""}" data-id="${s.id}"
            role="listitem" tabindex="0" title="${escapeHtml(s.name)}"
            aria-current="${s.id === selectedId ? "true" : "false"}">
-        <div class="server-card-top">
-          <span class="server-name">
-            <span class="status-dot ${s.running ? "running" : "stopped"}"></span>
-            <span class="server-initial">${escapeHtml(s.name.slice(0, 1))}</span>
-            <span class="server-card-name">${escapeHtml(s.name)}</span>
-          </span>
-        </div>
-        <div class="server-meta">${
-          s.players ? `${s.players.online}/${s.players.max} játékos` : s.running ? "fut" : t("leallitva")
-        }${s.running && s.resources ? ` · ${s.resources.cpuPercent.toFixed(0)}% CPU · ${s.resources.memoryMb} MB` : ""}</div>
+        ${serverPic(gameOf(s.id), s.running, 34)}
+        <span class="server-text">
+          <span class="server-card-name">${escapeHtml(s.name)}</span>
+          <span class="server-meta">${escapeHtml(stateText(s))}${
+            s.running && s.resources ? ` · ${s.resources.cpuPercent.toFixed(0)}% CPU` : ""
+          }</span>
+        </span>
       </div>`
       )
       .join("");
@@ -610,23 +612,16 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
       .map(
         (s) => `
       <button class="home-card" type="button" data-id="${s.id}" role="listitem"
-              title="${escapeHtml(s.name)}">
-        <div class="home-card-top">
-          <span class="home-card-icon">${icon("server", 20)}</span>
-          <span class="status-dot ${s.running ? "running" : "stopped"}"></span>
-        </div>
-        <strong class="home-card-name">${escapeHtml(s.name)}</strong>
-        <span class="home-card-meta">
-          ${
-            s.players
-              ? `${icon("users", 13)} ${s.players.online}/${s.players.max}`
-              : `<span>${s.running ? t("fut") : t("leallitva")}</span>`
-          }
-          ${
-            s.running && s.resources
-              ? `<span class="home-card-dot">·</span>${icon("gauge", 13)} ${s.resources.cpuPercent.toFixed(0)}%`
-              : ""
-          }
+              style="${gameColours(gameOf(s.id))}">
+        <span class="home-card-art">${gameShape(gameOf(s.id))}</span>
+        <span class="home-card-body">
+          <strong class="home-card-name">${escapeHtml(s.name)}</strong>
+          <span class="home-card-game">${escapeHtml(gameName(gameOf(s.id)))}</span>
+          <span class="home-card-meta">
+            <span class="status-dot ${s.running ? "running" : "stopped"}"></span>
+            <span class="home-card-state">${escapeHtml(stateText(s))}</span>
+            ${s.running && s.resources ? `${icon("gauge", 14)} ${s.resources.cpuPercent.toFixed(0)}%` : ""}
+          </span>
         </span>
       </button>`
       )
@@ -643,7 +638,14 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
     } else {
       mainContent.innerHTML = `
         <div class="home-grid-wrap">
-          <h2 class="home-grid-title">${t("szerverek")}</h2>
+          <header class="home-head">
+            <h2 class="home-grid-title">${t("szerverek")}</h2>
+            ${
+              isAdmin()
+                ? `<a class="btn btn-primary btn-big" href="#/new">${escapeHtml(t("plus_uj_szerver"))}</a>`
+                : ""
+            }
+          </header>
           <div class="home-grid" id="home-grid" role="list">${cardsHtml}</div>
         </div>`;
     }
@@ -664,6 +666,13 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
     // The breadcrumb bar is a sibling above this, so a view still owns
     // everything it can see and never has to account for the chrome.
     const mainContent = root.querySelector<HTMLDivElement>("#view-root")!;
+
+    // The sheet is lit in the colour of the game it is about, and starts at
+    // the top: it is the same scrolling box for every screen.
+    const sheet = root.querySelector<HTMLElement>("#main-content")!;
+    const shown = parseServerIdFromHash();
+    sheet.style.cssText = shown && servers.some((s) => s.id === shown) ? gameColours(gameOf(shown)) : "";
+    sheet.scrollTop = 0;
 
     if (location.hash === "#/admin") {
       if (!isAdmin()) {
@@ -754,6 +763,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
 
     if (!serverId) {
       renderHomeGrid(mainContent);
+      renderList();
       return;
     }
 

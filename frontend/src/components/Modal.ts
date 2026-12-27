@@ -106,13 +106,13 @@ export function confirmModal(message: string): Promise<boolean> {
  * DOM afterwards: the only thing this is used for so far is a repository token,
  * and a token left sitting in a form field is a token in a screen share.
  */
-export function promptModal(label: string, hint: string): Promise<string | null> {
+export function promptModal(label: string, hint = "", kind: "password" | "text" = "password"): Promise<string | null> {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     wrap.innerHTML = `
       <label class="field">
         <span>${label}</span>
-        <input type="password" id="prompt-value" autocomplete="off" />
+        <input type="${kind}" id="prompt-value" autocomplete="off" />
       </label>
       <p style="color:var(--text-dim);font-size:12px;margin:6px 0 0;">${hint}</p>
     `;

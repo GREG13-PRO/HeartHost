@@ -7,6 +7,11 @@
  */
 
 const en = {
+  menu: "Menu",
+  minimize: "Minimize",
+  maximize: "Maximize",
+  restore: "Restore",
+  close: "Close",
   choose_title: "Welcome to Hearthost",
   choose_sub: "Your own game server, ready to play with friends.",
   local_title: "Make a server on this computer",
@@ -60,7 +65,6 @@ const en = {
   server_down: "Server stopped",
   server_down_text: "{name} is no longer running.",
   joined: "Player joined",
-  update_title: "Update available",
   update_message: "A new version is available: {version}",
   update_detail: "You have {version}.",
   download: "Download",
@@ -70,6 +74,11 @@ const en = {
 };
 
 const hu = {
+  menu: "Menü",
+  minimize: "Kis méret",
+  maximize: "Teljes méret",
+  restore: "Előző méret",
+  close: "Bezárás",
   choose_title: "Üdv a Hearthostban!",
   choose_sub: "Saját játékszerver, amin a barátaiddal játszhatsz.",
   local_title: "Szervert készítek ezen a gépen",
@@ -123,7 +132,6 @@ const hu = {
   server_down: "Szerver leállt",
   server_down_text: "{name} már nem fut.",
   joined: "Játékos csatlakozott",
-  update_title: "Elérhető frissítés",
   update_message: "Új verzió érhető el: {version}",
   update_detail: "A mostani verziód: {version}.",
   download: "Letöltés",
@@ -133,6 +141,11 @@ const hu = {
 };
 
 const de = {
+  menu: "Menü",
+  minimize: "Minimieren",
+  maximize: "Maximieren",
+  restore: "Wiederherstellen",
+  close: "Schließen",
   choose_title: "Willkommen bei Hearthost",
   choose_sub: "Dein eigener Spielserver, bereit für deine Freunde.",
   local_title: "Server auf diesem Computer erstellen",
@@ -186,7 +199,6 @@ const de = {
   server_down: "Server gestoppt",
   server_down_text: "{name} läuft nicht mehr.",
   joined: "Spieler beigetreten",
-  update_title: "Update verfügbar",
   update_message: "Eine neue Version ist verfügbar: {version}",
   update_detail: "Du hast {version}.",
   download: "Herunterladen",
@@ -196,6 +208,11 @@ const de = {
 };
 
 const es = {
+  menu: "Menú",
+  minimize: "Minimizar",
+  maximize: "Maximizar",
+  restore: "Restaurar",
+  close: "Cerrar",
   choose_title: "Te damos la bienvenida a Hearthost",
   choose_sub: "Tu propio servidor de juego, listo para jugar con amigos.",
   local_title: "Crear un servidor en este ordenador",
@@ -249,7 +266,6 @@ const es = {
   server_down: "Servidor detenido",
   server_down_text: "{name} ya no está en marcha.",
   joined: "Se unió un jugador",
-  update_title: "Actualización disponible",
   update_message: "Hay una versión nueva: {version}",
   update_detail: "Tienes la {version}.",
   download: "Descargar",
@@ -259,6 +275,11 @@ const es = {
 };
 
 const fr = {
+  menu: "Menu",
+  minimize: "Réduire",
+  maximize: "Agrandir",
+  restore: "Restaurer",
+  close: "Fermer",
   choose_title: "Bienvenue dans Hearthost",
   choose_sub: "Votre propre serveur de jeu, prêt pour vos amis.",
   local_title: "Créer un serveur sur cet ordinateur",
@@ -312,7 +333,6 @@ const fr = {
   server_down: "Serveur arrêté",
   server_down_text: "{name} ne fonctionne plus.",
   joined: "Un joueur a rejoint",
-  update_title: "Mise à jour disponible",
   update_message: "Une nouvelle version est disponible : {version}",
   update_detail: "Vous avez la {version}.",
   download: "Télécharger",
@@ -322,6 +342,11 @@ const fr = {
 };
 
 const pl = {
+  menu: "Menu",
+  minimize: "Minimalizuj",
+  maximize: "Maksymalizuj",
+  restore: "Przywróć",
+  close: "Zamknij",
   choose_title: "Witaj w Hearthost",
   choose_sub: "Własny serwer gry, gotowy do zabawy ze znajomymi.",
   local_title: "Utwórz serwer na tym komputerze",
@@ -375,7 +400,6 @@ const pl = {
   server_down: "Serwer zatrzymany",
   server_down_text: "{name} już nie działa.",
   joined: "Gracz dołączył",
-  update_title: "Dostępna aktualizacja",
   update_message: "Dostępna jest nowa wersja: {version}",
   update_detail: "Masz wersję {version}.",
   download: "Pobierz",
@@ -385,6 +409,11 @@ const pl = {
 };
 
 const pt = {
+  menu: "Menu",
+  minimize: "Minimizar",
+  maximize: "Maximizar",
+  restore: "Restaurar",
+  close: "Fechar",
   choose_title: "Boas-vindas ao Hearthost",
   choose_sub: "Seu próprio servidor de jogo, pronto para jogar com amigos.",
   local_title: "Criar um servidor neste computador",
@@ -438,7 +467,6 @@ const pt = {
   server_down: "Servidor parado",
   server_down_text: "{name} não está mais rodando.",
   joined: "Um jogador entrou",
-  update_title: "Atualização disponível",
   update_message: "Há uma nova versão: {version}",
   update_detail: "Você tem a {version}.",
   download: "Baixar",
@@ -448,6 +476,11 @@ const pt = {
 };
 
 const ru = {
+  menu: "Меню",
+  minimize: "Свернуть",
+  maximize: "Развернуть",
+  restore: "Восстановить",
+  close: "Закрыть",
   choose_title: "Добро пожаловать в Hearthost",
   choose_sub: "Собственный игровой сервер, готовый к игре с друзьями.",
   local_title: "Создать сервер на этом компьютере",
@@ -501,7 +534,6 @@ const ru = {
   server_down: "Сервер остановлен",
   server_down_text: "{name} больше не работает.",
   joined: "Игрок присоединился",
-  update_title: "Доступно обновление",
   update_message: "Доступна новая версия: {version}",
   update_detail: "У вас версия {version}.",
   download: "Скачать",
@@ -511,6 +543,11 @@ const ru = {
 };
 
 const zh = {
+  menu: "菜单",
+  minimize: "最小化",
+  maximize: "最大化",
+  restore: "还原",
+  close: "关闭",
   choose_title: "欢迎使用 Hearthost",
   choose_sub: "属于你的游戏服务器，随时和朋友一起玩。",
   local_title: "在这台电脑上创建服务器",
@@ -564,7 +601,6 @@ const zh = {
   server_down: "服务器已停止",
   server_down_text: "{name} 已不再运行。",
   joined: "玩家加入",
-  update_title: "有可用更新",
   update_message: "有新版本可用：{version}",
   update_detail: "你当前的版本是 {version}。",
   download: "下载",

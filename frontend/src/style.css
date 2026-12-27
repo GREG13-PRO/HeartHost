@@ -1,10 +1,9 @@
-/* Dark-first dashboard skin: near-black with a violet cast, violet accent,
- * cards on a tinted field. The light theme is the same system inverted rather
- * than a different one, so a screen designed in either reads correctly in both.
+/* The look of Hearthost.
  *
- * Only token values changed from the previous macOS palette; every variable
- * name is the same, which is what lets the whole app re-skin without touching
- * a single component.
+ * One quiet frame - title bar and sidebar in a single tone - with the page lying
+ * on it as a rounded sheet. The surfaces are close to neutral on purpose: violet
+ * is kept for what can be pressed or is selected, and the colour on a screen
+ * comes from the game it is about (see lib/game-art.ts).
  *
  * Themes are driven two ways: prefers-color-scheme is the default so the app
  * follows the system live, and :root[data-theme] overrides it when the user
@@ -12,80 +11,107 @@
  * direction, hence the duplicated token blocks rather than one media query.
  */
 
+/* Shipped with the app, because it has to look the same without internet.
+   Chinese falls through to the system's own font. */
+@font-face {
+  font-family: "Onest";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest-cyrillic.woff2") format("woff2");
+  unicode-range: U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+
+@font-face {
+  font-family: "Onest";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest-latin-ext.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+20A0-20AB, U+20AD-20C0;
+}
+
+@font-face {
+  font-family: "Onest";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/onest-latin.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212;
+}
+
 :root {
   color-scheme: light dark;
 
   /* Layout constants, not colours, so they sit outside the theme blocks below.
      Both are read by more than one rule - the collapsed rail overrides the
-     first, and every sticky header under the breadcrumb bar offsets by the
-     second - which is why neither is a literal. */
-  --sidebar-w: 240px;
-  --topbar-h: 44px;
+     first, and the desktop app sizes its window buttons by the second. */
+  --sidebar-w: 256px;
+  --topbar-h: 48px;
 
-  /* Field, panels and insets. */
-  --bg: #f7f5fb;
-  --bg-elevated: rgba(255, 255, 255, 0.82);
+  /* The frame, the sheet on it, and what lies on the sheet. */
+  --frame: #e9e7ee;
+  --bg: #f9f8fb;
+  --bg-elevated: #ffffff;
   --bg-card: #ffffff;
-  --bg-hover: rgba(139, 61, 255, 0.06);
-  --bg-inset: #efeaf7;
+  --bg-hover: rgba(40, 25, 70, 0.055);
+  --bg-inset: #efedf3;
 
-  --border: rgba(70, 35, 115, 0.12);
-  --border-strong: rgba(70, 35, 115, 0.22);
+  --border: rgba(40, 25, 70, 0.1);
+  --border-strong: rgba(40, 25, 70, 0.2);
 
-  --text: #1d1526;
-  --text-dim: #6b5f7d;
-  --text-faint: #8d82a0;
+  --text: #1b1722;
+  --text-dim: #5f5a6b;
+  --text-faint: #686374;
 
   /* Violet accent. */
-  --accent: #8b3dff;
-  --accent-hover: #7a2ceb;
-  --accent-press: #6a1fd6;
-  --accent-dim: rgba(139, 61, 255, 0.1);
-  /* Accent tuned for text on --accent-dim, not for a button fill. Measured:
-     the plain accent on that tint is 3.9:1, which fails on the most-used
-     control in the app - the selected sidebar row. Icons keep the plain accent;
-     they are graphics and clear the 3:1 they need. */
-  --accent-text: #6b21a8;
-  --accent-glow: rgba(139, 61, 255, 0.3);
+  --accent: #7c35f0;
+  --accent-hover: #6d28dd;
+  --accent-press: #5f20c4;
+  --accent-dim: rgba(124, 53, 240, 0.1);
+  /* Accent tuned for text on --accent-dim, not for a button fill. */
+  --accent-text: #6420c8;
+  --accent-glow: rgba(124, 53, 240, 0.26);
   --on-accent: #ffffff;
 
-  --green: #16a34a;
-  --red: #dc2626;
-  --yellow: #d97706;
+  --green: #15803d;
+  --red: #cf2222;
+  --yellow: #b45309;
 
   /* Soft layered shadows rather than one hard drop. */
-  --shadow-sm: 0 1px 2px rgba(45, 20, 80, 0.06), 0 0 0 0.5px rgba(45, 20, 80, 0.04);
-  --shadow-md: 0 6px 20px rgba(45, 20, 80, 0.1), 0 0 0 0.5px rgba(45, 20, 80, 0.05);
-  --shadow-lg: 0 18px 56px rgba(45, 20, 80, 0.16), 0 0 0 0.5px rgba(45, 20, 80, 0.06);
+  --shadow-sm: 0 1px 2px rgba(30, 20, 50, 0.05);
+  --shadow-md: 0 2px 4px rgba(30, 20, 50, 0.04), 0 10px 24px rgba(30, 20, 50, 0.09);
+  --shadow-lg: 0 4px 10px rgba(30, 20, 50, 0.06), 0 28px 64px rgba(30, 20, 50, 0.2);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius: var(--radius-lg);
+  --gap: var(--gap-md);
 
-  /* 8-12px between elements, 16-20px between sections. */
+  /* 8-12px between elements, 16-24px between sections. */
   --gap-xs: 4px;
   --gap-sm: 8px;
   --gap-md: 12px;
   --gap-lg: 16px;
-  --gap-xl: 20px;
+  --gap-xl: 24px;
 
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-fast: 150ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
   --dur: 200ms;
-  --dur-slow: 250ms;
+  --dur-slow: 260ms;
 
-  /* Glass. One set per theme, because the highlight that reads as a lit edge on
-     a dark panel reads as a smear on a light one. Only floating surfaces use
-     these - see the note above .glass. */
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-border: rgba(70, 35, 115, 0.14);
+  /* Older names some screens still draw with. */
+  --surface-1: var(--bg-card);
+  --surface-2: var(--bg-inset);
+  --bg-panel: var(--bg-card);
+  --toolbar-tint: var(--bg);
+
+  /* Glass, for what floats over the page and nothing else - see .modal-panel. */
+  --glass-bg: rgba(255, 255, 255, 0.97);
+  --glass-border: rgba(40, 25, 70, 0.12);
   --glass-highlight: rgba(255, 255, 255, 0.9);
-  --glass-sheen: rgba(139, 61, 255, 0.06);
   --glass-blur: 28px;
-
-  --sidebar-tint: rgba(248, 245, 253, 0.78);
-  --toolbar-tint: rgba(248, 245, 253, 0.76);
 
   /* Console ANSI palette, darkened for a light background. */
   --ansi-0: #4b5058;
@@ -105,45 +131,42 @@
   --ansi-14: #23909e;
   --ansi-15: #1d1d1f;
 
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Inter, Roboto,
-    Helvetica, Arial, sans-serif;
-  font-size: 13px;
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "PingFang SC",
+    "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
+  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0a0710;
-    --bg-elevated: rgba(23, 18, 30, 0.78);
-    --bg-card: #14101b;
-    --bg-hover: rgba(168, 85, 247, 0.09);
-    --bg-inset: #0f0b16;
-    --border: rgba(168, 85, 247, 0.14);
-    --border-strong: rgba(168, 85, 247, 0.28);
-    --text: #f3effb;
-    --text-dim: #a89bbd;
-    --text-faint: #7b6f92;
-    --accent: #a855f7;
-    --accent-hover: #bb7bff;
-    --accent-press: #8b3dff;
-    --accent-dim: rgba(168, 85, 247, 0.16);
-    --accent-text: #d8b4fe;
-    --accent-glow: rgba(168, 85, 247, 0.42);
-    --green: #34d399;
-    --red: #f87171;
-    --yellow: #fbbf24;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.55);
-    --shadow-lg: 0 18px 56px rgba(0, 0, 0, 0.7);
-    --glass-bg: rgba(22, 16, 32, 0.58);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --glass-highlight: rgba(255, 255, 255, 0.14);
-    --glass-sheen: rgba(168, 85, 247, 0.1);
-    --glass-blur: 28px;
-    --sidebar-tint: rgba(12, 8, 17, 0.82);
-    --toolbar-tint: rgba(12, 8, 17, 0.72);
+  :root:not([data-theme="light"]) {
+    --frame: #0f0e12;
+    --bg: #17161b;
+    --bg-elevated: #232129;
+    --bg-card: #1f1d24;
+    --bg-hover: rgba(255, 255, 255, 0.055);
+    --bg-inset: #121115;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f3f1f6;
+    --text-dim: #aba7b5;
+    --text-faint: #918c9c;
+    --accent: #8a4bf5;
+    --accent-hover: #7d3eea;
+    --accent-press: #7736e6;
+    --accent-dim: rgba(150, 95, 250, 0.18);
+    --accent-text: #c9adff;
+    --accent-glow: rgba(138, 75, 245, 0.32);
+    --green: #45d18a;
+    --red: #ff7d78;
+    --yellow: #f6bd4a;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.38);
+    --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.3), 0 32px 72px rgba(0, 0, 0, 0.6);
+    --glass-bg: rgba(35, 33, 41, 0.95);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --glass-highlight: rgba(255, 255, 255, 0.08);
 
     /* Console ANSI palette (dark terminal tuning). */
     --ansi-0: #5c6370;
@@ -167,89 +190,36 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f5fb;
-  --bg-elevated: rgba(255, 255, 255, 0.82);
-  --bg-card: #ffffff;
-  --bg-hover: rgba(139, 61, 255, 0.06);
-  --bg-inset: #efeaf7;
-  --border: rgba(70, 35, 115, 0.12);
-  --border-strong: rgba(70, 35, 115, 0.22);
-  --text: #1d1526;
-  --text-dim: #6b5f7d;
-  --text-faint: #8d82a0;
-  --accent: #8b3dff;
-  --accent-hover: #7a2ceb;
-  --accent-press: #6a1fd6;
-  --accent-dim: rgba(139, 61, 255, 0.1);
-  --accent-text: #6b21a8;
-  --accent-glow: rgba(139, 61, 255, 0.3);
-  --green: #16a34a;
-  --red: #dc2626;
-  --yellow: #d97706;
-  --shadow-sm: 0 1px 2px rgba(45, 20, 80, 0.06), 0 0 0 0.5px rgba(45, 20, 80, 0.04);
-  --shadow-md: 0 6px 20px rgba(45, 20, 80, 0.1), 0 0 0 0.5px rgba(45, 20, 80, 0.05);
-  --shadow-lg: 0 18px 56px rgba(45, 20, 80, 0.16), 0 0 0 0.5px rgba(45, 20, 80, 0.06);
-  /* Glass. One set per theme, because the highlight that reads as a lit edge on
-     a dark panel reads as a smear on a light one. Only floating surfaces use
-     these - see the note above .glass. */
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-border: rgba(70, 35, 115, 0.14);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --glass-sheen: rgba(139, 61, 255, 0.06);
-  --glass-blur: 28px;
-  --sidebar-tint: rgba(248, 245, 253, 0.78);
-  --toolbar-tint: rgba(248, 245, 253, 0.76);
-
-  /* Console ANSI palette, darkened for a light background. */
-  --ansi-0: #4b5058;
-  --ansi-1: #c72c28;
-  --ansi-2: #2c7a2c;
-  --ansi-3: #96690a;
-  --ansi-4: #1a63c4;
-  --ansi-5: #8e3fb0;
-  --ansi-6: #1d7d8a;
-  --ansi-7: #3c4148;
-  --ansi-8: #6b7079;
-  --ansi-9: #d0342f;
-  --ansi-10: #35913a;
-  --ansi-11: #a97a12;
-  --ansi-12: #2470d6;
-  --ansi-13: #9c4cbe;
-  --ansi-14: #23909e;
-  --ansi-15: #1d1d1f;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0710;
-  --bg-elevated: rgba(23, 18, 30, 0.78);
-  --bg-card: #14101b;
-  --bg-hover: rgba(168, 85, 247, 0.09);
-  --bg-inset: #0f0b16;
-  --border: rgba(168, 85, 247, 0.14);
-  --border-strong: rgba(168, 85, 247, 0.28);
-  --text: #f3effb;
-  --text-dim: #a89bbd;
-  --text-faint: #7b6f92;
-  --accent: #a855f7;
-  --accent-hover: #bb7bff;
-  --accent-press: #8b3dff;
-  --accent-dim: rgba(168, 85, 247, 0.16);
-  --accent-text: #d8b4fe;
-  --accent-glow: rgba(168, 85, 247, 0.42);
-  --green: #34d399;
-  --red: #f87171;
-  --yellow: #fbbf24;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 18px 56px rgba(0, 0, 0, 0.7);
-  --glass-bg: rgba(22, 16, 32, 0.58);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-highlight: rgba(255, 255, 255, 0.14);
-  --glass-sheen: rgba(168, 85, 247, 0.1);
-  --glass-blur: 28px;
-  --sidebar-tint: rgba(12, 8, 17, 0.82);
-  --toolbar-tint: rgba(12, 8, 17, 0.72);
+  --frame: #0f0e12;
+  --bg: #17161b;
+  --bg-elevated: #232129;
+  --bg-card: #1f1d24;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-inset: #121115;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f3f1f6;
+  --text-dim: #aba7b5;
+  --text-faint: #918c9c;
+  --accent: #8a4bf5;
+  --accent-hover: #7d3eea;
+  --accent-press: #7736e6;
+  --accent-dim: rgba(150, 95, 250, 0.18);
+  --accent-text: #c9adff;
+  --accent-glow: rgba(138, 75, 245, 0.32);
+  --green: #45d18a;
+  --red: #ff7d78;
+  --yellow: #f6bd4a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.3), 0 32px 72px rgba(0, 0, 0, 0.6);
+  --glass-bg: rgba(35, 33, 41, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
 
   /* Console ANSI palette (dark terminal tuning). */
   --ansi-0: #5c6370;
@@ -276,7 +246,7 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--frame);
   color: var(--text);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
@@ -285,29 +255,29 @@ body {
   min-height: 100vh;
 }
 
-/* Weighted hierarchy: semibold headings 13-15px, regular body 11-13px. */
 h1,
 h2,
 h3,
 h4 {
   margin: 0;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 h1,
 h2 {
-  font-size: 15px;
+  font-size: 17px;
 }
 h3 {
-  font-size: 14px;
+  font-size: 15px;
 }
 h4 {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 ::selection {
-  background: var(--accent-dim);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 /* ---------------------------------------------------------------- controls */
@@ -326,20 +296,24 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--gap-xs);
-  padding: 5px 12px;
-  min-height: 28px;
-  border: 0.5px solid var(--border-strong);
+  gap: 7px;
+  padding: 6px 14px;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+label.btn {
+  margin: 0;
 }
 
 .btn:hover {
@@ -361,7 +335,7 @@ button {
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);
-  box-shadow: 0 1px 2px var(--accent-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .btn-primary:hover {
@@ -370,6 +344,18 @@ button {
 
 .btn-primary:active {
   background: var(--accent-press);
+}
+
+/* For the main button of each of many cards, where a filled one would shout. */
+.btn-soft {
+  border-color: transparent;
+  background: var(--accent-dim);
+  color: var(--accent-text);
+}
+
+.btn-soft:hover {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn-danger {
@@ -386,22 +372,21 @@ input,
 textarea,
 select {
   width: 100%;
-  padding: 5px 10px;
-  min-height: 28px;
-  border: 0.5px solid var(--border-strong);
+  padding: 6px 12px;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
-  box-shadow: var(--shadow-sm);
+  font-size: 13.5px;
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
 input:hover,
 textarea:hover,
 select:hover {
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 
 input:focus,
@@ -426,7 +411,7 @@ label {
   display: block;
   margin-bottom: var(--gap-xs);
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -452,8 +437,8 @@ label {
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: var(--bg-inset);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  background: var(--border-strong);
+  box-shadow: none;
   cursor: pointer;
   transition: background var(--dur) var(--ease);
 }
@@ -472,7 +457,7 @@ label {
 }
 
 .checkbox-row input[type="checkbox"]:checked {
-  background: var(--green);
+  background: var(--accent);
   box-shadow: none;
 }
 
@@ -526,13 +511,15 @@ input[type="range"]::-webkit-slider-thumb {
   justify-content: center;
   min-height: 100vh;
   padding: var(--gap-xl);
+  background: radial-gradient(70% 55% at 50% 0%, var(--accent-dim), transparent), var(--bg);
 }
 
 .login-card {
-  width: 320px;
-  padding: var(--gap-xl) var(--gap-xl) var(--gap-lg);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-xl);
+  width: 360px;
+  max-width: 100%;
+  padding: 32px 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
   background: var(--bg-card);
   box-shadow: var(--shadow-lg);
   animation: rise-in var(--dur-slow) var(--ease);
@@ -542,114 +529,81 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   justify-content: center;
   margin-bottom: var(--gap-md);
-  filter: drop-shadow(0 4px 16px var(--accent-glow));
 }
 
 .login-card h1 {
   margin-bottom: var(--gap-xl);
-  font-size: 17px;
+  font-size: 22px;
   text-align: center;
+}
+
+.login-card input,
+.login-card .btn {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+/* The desktop window has no title bar of its own, so where there is no top bar
+   either, this is what it can be moved by. */
+.frame-strip {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--topbar-h);
+  -webkit-app-region: drag;
 }
 
 /* ------------------------------------------------------------------ shell */
 
 .app-shell {
-  display: flex;
-  min-height: 100vh;
+  display: grid;
+  grid-template: var(--topbar-h) minmax(0, 1fr) / var(--sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  background: var(--frame);
+  transition: grid-template-columns var(--dur-slow) var(--ease);
 }
 
-/* Translucent sidebar over the window background - macOS vibrancy. */
 .sidebar {
   display: flex;
   flex-direction: column;
-  flex: 0 0 var(--sidebar-w);
-  width: var(--sidebar-w);
-  padding: var(--gap-sm);
-  border-right: 0.5px solid var(--border);
-  background: var(--sidebar-tint);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  /* Animating `width` on a flex item reflows the whole content column every
-     frame; the column itself is cheap to animate because nothing inside it
-     changes size, only where it ends. */
-  transition: flex-basis var(--dur-slow) var(--ease), width var(--dur-slow) var(--ease);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-sm);
-  padding: var(--gap-sm) 6px var(--gap-md);
-}
-
-/* The one solid violet shape in the chrome, so the eye has somewhere to land.
-   The mark brings its own colour, so it sits on nothing rather than on a tinted
-   chip - a violet badge behind a violet logo only flattens it. The glow does
-   the separating instead, and it works on both themes. */
-.brand-mark {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  filter: drop-shadow(0 2px 8px var(--accent-glow));
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 10px 10px;
 }
 
 .logo-mark {
   display: block;
 }
 
-.brand-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.rail-toggle {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-
-.rail-toggle:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
 /* Square button for a glyph-only control, so it does not carry label padding. */
 .icon-btn {
-  width: 28px;
+  width: 32px;
   padding: 0;
   flex: 0 0 auto;
   font-size: 14px;
 }
 
-/* Everything between the brand and the account row scrolls as one, so a long
-   server list never pushes the account button off the bottom. */
+/* Everything above the account row scrolls as one, so a long server list never
+   pushes the account button off the bottom. */
 .sidebar-scroll {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: var(--gap-md);
-  overflow-y: auto;
-  scrollbar-width: thin;
+  gap: var(--gap-lg);
+  /* The selected row's outline would be cut off without it. */
+  padding: 1px;
+  overflow: hidden auto;
+}
+
+#sidebar-home {
+  display: grid;
+  gap: 18px;
 }
 
 .nav-group {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -657,19 +611,18 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px var(--gap-xs);
+  min-height: 26px;
+  padding: 0 4px 4px 10px;
   color: var(--text-faint);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .nav-add {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -685,15 +638,16 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .nav-item {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 8px;
-  margin-bottom: 1px;
-  border-radius: var(--radius-sm);
+  gap: 12px;
+  min-height: 38px;
+  padding: 7px 10px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-md);
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -705,31 +659,22 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--text);
 }
 
+/* Lifted onto the same tone as the page it opened. */
 .nav-item.active {
-  background: var(--accent-dim);
-  color: var(--accent-text);
-  font-weight: 500;
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+  color: var(--text);
 }
 
-/* A bar on the selected row, drawn inside the padding so it lines up with the
-   rail's edge whether the sidebar is expanded or collapsed. */
-.nav-item.active::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 50%;
-  width: 3px;
-  height: 16px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
-  transform: translateY(-50%);
+.nav-item.active .nav-icon {
+  color: var(--accent-text);
 }
 
 .nav-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 18px;
+  width: 20px;
 }
 
 .nav-text {
@@ -739,10 +684,14 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .server-list {
-  flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
+}
+
+.server-list .empty-state {
+  padding: 4px 10px !important;
+  justify-content: flex-start;
+  color: var(--text-faint);
+  font-size: 13px;
 }
 
 /* ------------------------------------------------------------ account row */
@@ -750,16 +699,14 @@ input[type="range"]::-webkit-slider-thumb {
 .sidebar-foot {
   flex: 0 0 auto;
   margin-top: var(--gap-sm);
-  padding-top: var(--gap-sm);
-  border-top: 0.5px solid var(--border);
 }
 
 .user-btn {
   display: flex;
   align-items: center;
-  gap: var(--gap-sm);
+  gap: 11px;
   width: 100%;
-  padding: 6px;
+  padding: 8px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -777,12 +724,12 @@ input[type="range"]::-webkit-slider-thumb {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--bg-inset);
-  color: var(--accent);
-  font-size: 12px;
+  background: var(--accent-dim);
+  color: var(--accent-text);
+  font-size: 14px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -792,11 +739,11 @@ input[type="range"]::-webkit-slider-thumb {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .user-meta strong {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -805,7 +752,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .user-meta span {
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -816,32 +763,46 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--text-faint);
 }
 
-/* ---------------------------------------------------------- collapsed rail */
-
-/* One variable drives the whole collapse: every child that has to disappear is
-   hidden by its own rule below, rather than each one knowing the width. */
-.sidebar.collapsed {
-  --sidebar-w: 60px;
+/* The same people, listed for whoever looks after them. */
+.user-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
 }
 
-.sidebar.collapsed .brand-name,
+.user-row-text {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.user-row-text span {
+  color: var(--text-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------- collapsed rail */
+
+.app-shell.rail {
+  --sidebar-w: 68px;
+}
+
 .sidebar.collapsed .nav-text,
 .sidebar.collapsed .nav-label span,
 .sidebar.collapsed .user-meta,
 .sidebar.collapsed .user-caret,
-.sidebar.collapsed .server-card-name,
-.sidebar.collapsed .server-meta {
+.sidebar.collapsed .server-text,
+.sidebar.collapsed .server-list .empty-state {
   display: none;
 }
 
-/* All that is left of a server row is its status light, so it gets the whole
-   row rather than sitting where the name used to start. */
-.sidebar.collapsed .server-name {
-  justify-content: center;
-  gap: 0;
-}
-
-.sidebar.collapsed .sidebar-brand,
 .sidebar.collapsed .nav-item,
 .sidebar.collapsed .user-btn,
 .sidebar.collapsed .nav-label,
@@ -851,57 +812,63 @@ input[type="range"]::-webkit-slider-thumb {
   padding-right: 0;
 }
 
-/* 60px cannot hold the mark and the toggle side by side, so they stack. The
-   mark stays: a rail with nothing at the top reads as a broken sidebar rather
-   than a deliberate one. */
-.sidebar.collapsed .sidebar-brand {
-  flex-direction: column;
-  gap: 6px;
+/* ---------------------------------------------------------- game pictures */
+
+/* Drawn, not downloaded: a colour pair and a simple shape per game, so that a
+   server is recognised before its name is read. */
+.ga {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--ga, 40px);
+  height: var(--ga, 40px);
+  border-radius: 28%;
+  background: linear-gradient(150deg, var(--g1), var(--g2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: #fff;
 }
 
-.sidebar.collapsed .rail-toggle {
-  width: 32px;
-  height: 24px;
+.ga svg {
+  width: 62%;
+  height: 62%;
 }
 
-.sidebar.collapsed .server-card {
+.ga-text {
+  font-size: calc(var(--ga, 40px) * 0.36);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.ga-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+}
+
+/* A game that cannot be made here yet stays in the background. */
+.ga-quiet {
+  background: var(--bg-inset);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------- servers, sidebar */
+
+.server-card {
   display: flex;
   align-items: center;
-}
-
-/* With the name hidden, a column of identical dots says four servers exist and
-   nothing about which is which. The initial is what makes the rail usable
-   without hovering every row to read a tooltip. */
-.server-initial {
-  display: none;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.sidebar.collapsed .server-initial {
-  display: inline;
-}
-
-.sidebar.collapsed .server-name {
-  gap: 5px;
-}
-
-/* Only the light stays a light; the dot shrinks to make room for the letter. */
-.sidebar.collapsed .status-dot {
-  width: 6px;
-  height: 6px;
-}
-
-.sidebar.collapsed .status-dot.running::after {
-  inset: -2px;
-}
-
-/* Rounded selection, as in a macOS source list. */
-.server-card {
-  padding: 7px 10px;
+  gap: 11px;
+  padding: 8px 10px;
   margin-bottom: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease);
 }
@@ -911,33 +878,54 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .server-card.active {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
 }
 
-.server-card.active .server-meta,
-.server-card.active .server-name {
-  color: var(--on-accent);
+.server-pic {
+  position: relative;
+  flex: 0 0 auto;
 }
 
-.server-card-top {
+/* On the corner of the picture, cut out of it by a ring in the frame's tone. */
+.server-pic .status-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--frame);
+}
+
+.server-pic .status-dot.running::after {
+  inset: -4px;
+}
+
+.server-text {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
 }
 
-.server-name {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-sm);
-  font-size: 13px;
+.server-card-name {
+  font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .server-meta {
-  margin-top: 1px;
-  padding-left: 16px;
-  color: var(--text-dim);
-  font-size: 11px;
+  color: var(--text-faint);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-meta::first-letter {
+  text-transform: uppercase;
 }
 
 .status-dot {
@@ -959,36 +947,39 @@ input[type="range"]::-webkit-slider-thumb {
   inset: -3px;
   border: 1.5px solid var(--green);
   border-radius: 50%;
-  animation: pulse-ring 2s var(--ease) infinite;
+  animation: pulse-ring 2.4s var(--ease) infinite;
 }
 
-.status-dot.stopped {
-  background: var(--text-faint);
-}
+/* ------------------------------------------------------------- the sheet */
 
 .main-content {
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-width: 0;
-  /* A violet wash bleeding down from the top edge. Fixed attachment so it
-     stays put while a long page scrolls under it - a gradient that scrolls
-     away reads as a banner rather than as lighting. */
-  background-image: radial-gradient(
-    120% 60% at 50% -10%,
-    var(--accent-dim) 0%,
-    transparent 60%
-  );
-  background-attachment: fixed;
+  min-height: 0;
+  margin: 0 8px 8px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  /* Lit from above, in the colour of the game being looked at. */
+  background: radial-gradient(
+      85% 340px at 50% 0,
+      color-mix(in srgb, var(--g1, var(--accent)) 11%, transparent),
+      transparent
+    ),
+    var(--bg);
+  overflow: auto;
 }
 
-/* Holds whatever view the route resolved to. The breadcrumb bar is a sibling
-   above it, so a view never has to know it is not at the top of the window. */
+.main-content:focus {
+  outline: none;
+}
+
+/* Holds whatever view the route resolved to. */
 .view-root {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 0 auto;
   min-width: 0;
 }
 
@@ -999,85 +990,124 @@ input[type="range"]::-webkit-slider-thumb {
   justify-content: center;
   padding: var(--gap-xl);
   color: var(--text-dim);
-  font-size: 13px;
 }
 
 /* ------------------------------------------------------------- home grid */
 
-/* The landing page: a card per server, in the space that used to hold one
-   line of placeholder text. */
 .home-grid-wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 36px 32px;
+}
+
+.home-head {
   display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  padding: var(--gap-xl);
-  overflow: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-lg);
+  margin-bottom: 24px;
 }
 
 .home-grid-title {
-  margin: 0 0 var(--gap-md);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 
 .home-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--gap-md);
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
 }
 
-/* A <button> rather than a styled div: Enter, Space and focus all come free,
-   the same way the sidebar's server rows have to build by hand. */
+/* A <button> rather than a styled div: Enter, Space and focus all come free. */
 .home-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: var(--gap-lg);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
   color: inherit;
   font: inherit;
   text-align: left;
+  overflow: hidden;
   cursor: pointer;
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
 .home-card:hover,
 .home-card:focus-visible {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-md);
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
-.home-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  color: var(--text-dim);
+.home-card-art {
+  display: block;
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: 116px;
+  background: linear-gradient(140deg, var(--g1), var(--g2));
+  color: #fff;
+  overflow: hidden;
+}
+
+.home-card-art svg {
+  position: absolute;
+  right: -14px;
+  bottom: -34px;
+  width: 168px;
+  height: 168px;
+  opacity: 0.32;
+  transform: rotate(-8deg);
+  transition: transform 420ms var(--ease);
+}
+
+.home-card:hover .home-card-art svg {
+  transform: rotate(-3deg) scale(1.06);
+}
+
+.home-card-body {
+  display: grid;
+  gap: 3px;
+  padding: 14px 18px 16px;
 }
 
 .home-card-name {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.home-card-game {
+  color: var(--text-dim);
+  font-size: 13px;
 }
 
 .home-card-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+  margin-top: 10px;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: 13px;
 }
 
-.home-card-dot {
-  margin: 0 1px;
+.home-card-meta .icon {
+  margin-left: 6px;
+}
+
+.home-card-state {
+  display: inline-block;
+}
+
+.home-card-state::first-letter {
+  text-transform: uppercase;
 }
 
 .home-empty {
@@ -1098,38 +1128,92 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ---------------------------------------------------------------- topbar */
 
-/* Says where you are, above everything a view draws. It stays put while the
-   page scrolls, which is what makes it worth the 44px: on the deeper screens
-   the crumb is the only thing naming the server you are looking at. */
+/* The top of the window: in the desktop app this is the title bar too, and the
+   window's own buttons sit at its end (see desktop/preload.js). */
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--gap-md);
-  height: var(--topbar-h);
+  min-width: 0;
+  padding: 0 12px 0 18px;
+  -webkit-app-region: drag;
+}
+
+.topbar a,
+.topbar button,
+.modal-panel,
+.palette,
+.tour-box,
+.toast,
+.file-editor-panel,
+.lp-panel {
+  -webkit-app-region: no-drag;
+}
+
+:root[data-frame="own"] .topbar {
+  padding-right: 176px;
+}
+
+:root[data-frame="mac"] .topbar {
+  padding-left: 88px;
+}
+
+/* As wide as the sidebar, so that what follows starts where the page does. */
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: 0 0 auto;
-  padding: 0 var(--gap-xl);
-  border-bottom: 0.5px solid var(--border);
-  background: var(--toolbar-tint);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  min-width: calc(var(--sidebar-w) - 18px - var(--gap-md));
+  transition: min-width var(--dur-slow) var(--ease);
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.app-shell.rail .brand-name {
+  display: none;
+}
+
+.rail-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.rail-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 13.5px;
 }
 
 .crumb {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
+  gap: 7px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   color: var(--text-dim);
   text-decoration: none;
@@ -1144,8 +1228,12 @@ a.crumb:hover {
 
 /* The last crumb is where you are, so it is text rather than a link. */
 .crumb.current {
+  min-width: 0;
   color: var(--text);
   font-weight: 500;
+}
+
+.crumb.current span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1154,6 +1242,15 @@ a.crumb:hover {
   flex: 0 0 auto;
   color: var(--text-faint);
   line-height: 0;
+}
+
+/* A small window has room for where you are, but not for the way there. */
+@media (max-width: 1080px) {
+  .crumb:not(.current),
+  .crumb-sep,
+  .resource-usage {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------ segmented control */
@@ -1165,13 +1262,14 @@ a.crumb:hover {
   display: flex;
   gap: 2px;
   padding: 2px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-inset);
 }
 
 .segment {
   flex: 1;
-  padding: 5px 8px;
+  padding: 6px 10px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1186,7 +1284,7 @@ a.crumb:hover {
 }
 
 .segment.active {
-  background: var(--bg-card);
+  background: var(--bg-elevated);
   color: var(--text);
   font-weight: 500;
   box-shadow: var(--shadow-sm);
@@ -1194,31 +1292,25 @@ a.crumb:hover {
 
 /* ------------------------------------------------------------- page head */
 
-/* Card-style screen introduction: what this screen is, in one line, with its
-   primary action on the right. Used by the screens you visit deliberately; the
-   server view keeps a toolbar instead, because its controls are not one
-   action but a running/stopped state. */
+/* What this screen is, in one line, with its main action on the right. Used by
+   the screens you visit deliberately; the server view keeps a toolbar instead,
+   because its controls are not one action but a running/stopped state. */
 .page-head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--gap-md);
-  margin: var(--gap-xl) var(--gap-xl) 0;
-  padding: var(--gap-lg);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  align-items: center;
+  gap: var(--gap-lg);
+  padding: 32px 32px 12px;
 }
 
 .page-head-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .page-head-text {
@@ -1227,15 +1319,17 @@ a.crumb:hover {
 }
 
 .page-head-text h2 {
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .page-head-text p {
-  margin-top: 2px;
+  max-width: 70ch;
+  margin: 3px 0 0;
   color: var(--text-dim);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 14px;
 }
 
 .page-head-actions {
@@ -1243,6 +1337,17 @@ a.crumb:hover {
   align-items: center;
   gap: var(--gap-sm);
   flex-shrink: 0;
+}
+
+/* Whatever follows starts on the same line as the title. */
+.page-head ~ * {
+  padding-inline: 32px !important;
+}
+
+@media (max-width: 760px) {
+  .page-head ~ * {
+    padding-inline: var(--gap-lg) !important;
+  }
 }
 
 @media (max-width: 620px) {
@@ -1255,30 +1360,28 @@ a.crumb:hover {
   }
 }
 
-/* Unified toolbar: same tint as the sidebar. */
+/* Stays in view while the page moves under it. */
 .server-view-header {
   position: sticky;
-  /* Under the breadcrumb bar rather than at the window edge, so the two stack
-     instead of overlapping when a long page scrolls. */
-  top: var(--topbar-h);
+  top: 0;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-lg);
-  padding: var(--gap-md) var(--gap-xl);
-  border-bottom: 0.5px solid var(--border);
-  background: var(--toolbar-tint);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  padding: 14px var(--gap-xl);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .server-view-header h2 {
   display: flex;
   align-items: center;
-  gap: var(--gap-sm);
+  gap: 12px;
   min-width: 0;
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .server-actions {
@@ -1289,12 +1392,13 @@ a.crumb:hover {
 }
 
 .resource-usage {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--bg-inset);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
+  letter-spacing: 0;
 }
 
 .tab-content {
@@ -1306,7 +1410,26 @@ a.crumb:hover {
   overflow: auto;
 }
 
+/* Facts about a server: what it is on the left, what it says on the right. */
+.tab-content > .field:has(> div) {
+  display: grid;
+  grid-template-columns: minmax(120px, 260px) minmax(0, 1fr);
+  gap: var(--gap-lg);
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
 /* ---------------------------------------------------------------- console */
+
+/* The log scrolls inside its own box, with the command line always in view. */
+@media (min-width: 761px) {
+  .view-root:has(.console-container) {
+    flex: 1 1 0;
+    min-height: 440px;
+  }
+}
 
 .console-container {
   display: flex;
@@ -1324,7 +1447,7 @@ a.crumb:hover {
 .console-log-outer {
   position: relative;
   height: 100%;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-inset);
   overflow: hidden;
@@ -1349,7 +1472,7 @@ a.crumb:hover {
   right: var(--gap-md);
   bottom: var(--gap-md);
   padding: 4px 10px;
-  border: 0.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--bg-card);
   color: var(--text);
@@ -1398,7 +1521,7 @@ a.crumb:hover {
 }
 
 .breadcrumbs span {
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
 }
 
@@ -1414,7 +1537,7 @@ table.file-table {
 
 table.file-table th {
   padding: 6px 10px;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
   color: var(--text-dim);
   font-size: 11px;
   font-weight: 500;
@@ -1423,7 +1546,7 @@ table.file-table th {
 
 table.file-table td {
   padding: 7px 10px;
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 table.file-table tr.file-row {
@@ -1436,6 +1559,9 @@ table.file-table tr.file-row:hover {
 }
 
 .file-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  color: var(--text-dim);
   margin-right: var(--gap-sm);
 }
 
@@ -1448,9 +1574,7 @@ table.file-table tr.file-row:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(10, 8, 14, 0.5);
   animation: fade-in var(--dur) var(--ease);
 }
 
@@ -1460,7 +1584,7 @@ table.file-table tr.file-row:hover {
   width: 90vw;
   max-width: 900px;
   height: 80vh;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-lg);
@@ -1474,7 +1598,7 @@ table.file-table tr.file-row:hover {
   justify-content: space-between;
   gap: var(--gap-md);
   padding: var(--gap-md) var(--gap-lg);
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
   background: var(--toolbar-tint);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -1496,7 +1620,7 @@ table.file-table tr.file-row:hover {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-card);
   font-size: 12px;
@@ -1511,19 +1635,17 @@ table.file-table tr.file-row:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(10, 8, 14, 0.5);
   animation: fade-in var(--dur) var(--ease);
 }
 
 .modal-panel {
-  width: 420px;
+  width: 440px;
   max-width: 92vw;
   max-height: 90vh;
   padding: var(--gap-xl);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background: var(--bg-card);
   box-shadow: var(--shadow-lg);
   overflow-y: auto;
@@ -1532,7 +1654,7 @@ table.file-table tr.file-row:hover {
 
 .modal-panel h3 {
   margin-bottom: var(--gap-lg);
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .modal-actions {
@@ -1558,7 +1680,7 @@ table.file-table tr.file-row:hover {
   min-width: 220px;
   max-width: 340px;
   padding: 10px 14px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text);
@@ -1636,22 +1758,31 @@ table.file-table tr.file-row:hover {
 
 /* -------------------------------------------------------------- scrollbar */
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+/* The standard properties switch the ones below off, and with them come the
+   system's own arrows. They are only for browsers that know nothing else. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
 }
 
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* Kept clear of the sheet's round corners. */
+.main-content::-webkit-scrollbar-track {
+  margin-block: 14px;
+}
+
 *::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
   background-color: var(--border-strong);
@@ -1699,7 +1830,7 @@ table.file-table tr.file-row:hover {
 .pb-chip {
   flex: 0 0 auto;
   padding: 4px 12px;
-  border: 0.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--bg-card);
   color: var(--text-dim);
@@ -1746,7 +1877,7 @@ table.file-table tr.file-row:hover {
   gap: var(--gap-sm);
   min-height: 220px;
   padding: var(--gap-lg) var(--gap-md) var(--gap-md);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
@@ -1765,7 +1896,7 @@ table.file-table tr.file-row:hover {
   justify-content: center;
   width: 56px;
   height: 56px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-inset);
   overflow: hidden;
@@ -1870,7 +2001,7 @@ table.file-table tr.file-row:hover {
 
 .pb-gallery img {
   height: 130px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
@@ -1905,80 +2036,65 @@ table.file-table tr.file-row:hover {
   min-height: 2.2em;
 }
 
-/* High contrast drops the translucency and the low-opacity borders that make
- * the macOS look, because those are exactly what is hard to see. */
+/* High contrast drops the see-through layers and the faint borders, because
+ * those are exactly what is hard to see. */
 :root[data-contrast="high"] {
-  --bg: #0a0710;
-  --bg-elevated: rgba(23, 18, 30, 0.78);
-  --bg-card: #14101b;
-  --bg-hover: rgba(168, 85, 247, 0.09);
-  --bg-inset: #0f0b16;
-  --border: rgba(168, 85, 247, 0.14);
-  --border-strong: rgba(168, 85, 247, 0.28);
-  --text: #f3effb;
-  --text-dim: #a89bbd;
-  --text-faint: #7b6f92;
-  --accent: #a855f7;
-  --accent-hover: #bb7bff;
-  --accent-press: #8b3dff;
-  --accent-dim: rgba(168, 85, 247, 0.16);
-  --green: #34d399;
-  --red: #f87171;
-  --yellow: #fbbf24;
-  --sidebar-tint: rgba(12, 8, 17, 0.82);
-  --toolbar-tint: rgba(12, 8, 17, 0.72);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 18px 56px rgba(0, 0, 0, 0.7);
+  --frame: #ffffff;
+  --bg: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.1);
+  --bg-inset: #f0eef4;
+  --border: rgba(0, 0, 0, 0.55);
+  --border-strong: rgba(0, 0, 0, 0.8);
+  --text: #000000;
+  --text-dim: #2e2a36;
+  --text-faint: #3d3846;
+  --accent: #5b17bf;
+  --accent-text: #4a0fa3;
+  --green: #0b5f2a;
+  --red: #a30f0f;
+  --yellow: #7a3700;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-contrast="high"]:not([data-theme="light"]) {
-    --bg: #0a0710;
-    --bg-elevated: rgba(23, 18, 30, 0.78);
-    --bg-card: #14101b;
-    --bg-hover: rgba(168, 85, 247, 0.09);
-    --bg-inset: #0f0b16;
-    --border: rgba(168, 85, 247, 0.14);
-    --border-strong: rgba(168, 85, 247, 0.28);
-    --text: #f3effb;
-    --text-dim: #a89bbd;
-    --text-faint: #7b6f92;
-    --accent: #a855f7;
-    --accent-hover: #bb7bff;
-    --accent-dim: rgba(168, 85, 247, 0.16);
-    --green: #34d399;
-    --red: #f87171;
-    --yellow: #fbbf24;
-    --sidebar-tint: rgba(12, 8, 17, 0.82);
-    --toolbar-tint: rgba(12, 8, 17, 0.72);
+    --frame: #000000;
+    --bg: #000000;
+    --bg-card: #0d0c10;
+    --bg-hover: rgba(255, 255, 255, 0.16);
+    --bg-inset: #000000;
+    --border: rgba(255, 255, 255, 0.55);
+    --border-strong: rgba(255, 255, 255, 0.8);
+    --text: #ffffff;
+    --text-dim: #e0dde6;
+    --text-faint: #cfcbd8;
+    --accent: #7a35f0;
+    --accent-text: #dcc8ff;
+    --green: #6df0ab;
+    --red: #ffa5a1;
+    --yellow: #ffd27a;
   }
 }
 
 :root[data-contrast="high"][data-theme="dark"] {
-  --bg: #0a0710;
-  --bg-elevated: rgba(23, 18, 30, 0.78);
-  --bg-card: #14101b;
-  --bg-hover: rgba(168, 85, 247, 0.09);
-  --bg-inset: #0f0b16;
-  --border: rgba(168, 85, 247, 0.14);
-  --border-strong: rgba(168, 85, 247, 0.28);
-  --text: #f3effb;
-  --text-dim: #a89bbd;
-  --text-faint: #7b6f92;
-  --accent: #a855f7;
-  --accent-hover: #bb7bff;
-  --accent-dim: rgba(168, 85, 247, 0.16);
-  --green: #34d399;
-  --red: #f87171;
-  --yellow: #fbbf24;
-  --sidebar-tint: rgba(12, 8, 17, 0.82);
-  --toolbar-tint: rgba(12, 8, 17, 0.72);
+  --frame: #000000;
+  --bg: #000000;
+  --bg-card: #0d0c10;
+  --bg-hover: rgba(255, 255, 255, 0.16);
+  --bg-inset: #000000;
+  --border: rgba(255, 255, 255, 0.55);
+  --border-strong: rgba(255, 255, 255, 0.8);
+  --text: #ffffff;
+  --text-dim: #e0dde6;
+  --text-faint: #cfcbd8;
+  --accent: #7a35f0;
+  --accent-text: #dcc8ff;
+  --green: #6df0ab;
+  --red: #ffa5a1;
+  --yellow: #ffd27a;
 }
 
 /* Blur over a solid background is just a blur - drop it so the contrast the
  * mode promises actually holds. */
-:root[data-contrast="high"] .sidebar,
 :root[data-contrast="high"] .server-view-header,
 :root[data-contrast="high"] .file-editor-header,
 :root[data-contrast="high"] .modal-overlay,
@@ -2028,22 +2144,6 @@ table.file-table tr.file-row:hover {
 .skip-link:focus {
   left: 8px;
   top: 8px;
-}
-
-/* At larger text sizes the name no longer fits beside the mark and the toggle,
- * and the ellipsis used to truncate it to a single letter - the enlargement
- * making the interface less readable, which is backwards. It wraps instead. */
-:root[data-text-size="large"] .sidebar-brand,
-:root[data-text-size="xlarge"] .sidebar-brand {
-  flex-wrap: wrap;
-}
-
-:root[data-text-size="large"] .brand-name,
-:root[data-text-size="xlarge"] .brand-name {
-  flex: 1 0 100%;
-  order: 3;
-  overflow: visible;
-  white-space: normal;
 }
 
 /* --------------------------------------------------------------- world map */
@@ -2136,7 +2236,7 @@ table.file-table tr.file-row:hover {
   position: relative;
   flex: 1;
   min-height: 320px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   /* A fixed dark field in both themes: ungenerated world has to read as empty
      space, and on a light background transparent tiles just look like a gap in
@@ -2252,7 +2352,7 @@ table.file-table tr.file-row:hover {
 }
 
 .finding {
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-left: 3px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
@@ -2334,10 +2434,9 @@ table.file-table tr.file-row:hover {
   height: 40px;
   align-items: center;
   justify-content: center;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--toolbar-tint);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--bg-card);
   color: var(--text);
   font-size: 17px;
   cursor: pointer;
@@ -2360,36 +2459,44 @@ table.file-table tr.file-row:hover {
     display: block;
   }
 
+  /* One column that scrolls as a page, so the browser can hide its own bars. */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    background: var(--bg);
+  }
+
+  .main-content {
+    flex: 1;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
   .sidebar {
     position: fixed;
     top: 0;
     bottom: 0;
     left: 0;
     z-index: 30;
-    width: 82vw;
-    max-width: 300px;
-    flex-basis: auto;
-    transform: translateX(-100%);
+    width: 84vw;
+    max-width: 320px;
+    padding: 60px 10px 10px;
+    background: var(--frame);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-105%);
     transition: transform var(--dur) var(--ease);
-    overflow-y: auto;
   }
 
   .sidebar.open {
     transform: none;
   }
 
-  /* Room for the fixed drawer button, which sits over the open drawer. The
-     brand goes: with the button taking its place there is only enough width
-     left for "Dash...", and the drawer needs no label to be understood. */
-  .sidebar-brand {
-    padding-left: 52px;
-  }
-
-  .sidebar-brand .brand-mark,
-  .sidebar-brand .brand-name,
-  /* Collapsing is a desktop affordance: here the sidebar is already hidden by
-     default, and a rail inside an overlay drawer would be a control that does
-     nothing anyone can see. */
+  /* The drawer button takes their place. */
+  .topbar-brand,
   .rail-toggle {
     display: none;
   }
@@ -2400,63 +2507,65 @@ table.file-table tr.file-row:hover {
   .sidebar.collapsed .nav-label span,
   .sidebar.collapsed .user-meta,
   .sidebar.collapsed .user-caret,
-  .sidebar.collapsed .server-card-name,
-  .sidebar.collapsed .server-meta {
+  .sidebar.collapsed .server-text {
     display: revert;
   }
 
-  .sidebar.collapsed .server-name {
-    justify-content: flex-start;
-    gap: var(--gap-sm);
+  .sidebar.collapsed .server-text,
+  .sidebar.collapsed .user-meta {
+    display: flex;
   }
 
-  .sidebar.collapsed .server-initial {
-    display: none;
-  }
-
-  .sidebar.collapsed .sidebar-brand {
-    flex-direction: row;
-  }
-
-  .sidebar.collapsed .sidebar-brand,
   .sidebar.collapsed .nav-item,
   .sidebar.collapsed .user-btn,
   .sidebar.collapsed .nav-label,
   .sidebar.collapsed .server-card {
     justify-content: flex-start;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
   }
 
-  /* Leaves room for the fixed drawer button, which now overlaps the breadcrumb
-     bar rather than whatever the view drew first. */
   .topbar {
-    padding-left: 56px;
-    padding-right: var(--gap-md);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 56px;
+    padding-left: 60px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .home-grid-wrap {
+    padding: 22px var(--gap-lg);
+  }
+
+  .home-grid-title {
+    font-size: 24px;
   }
 
   .server-view-header {
-    padding: var(--gap-sm) var(--gap-md);
+    top: 56px;
+    padding: var(--gap-md) var(--gap-lg);
     flex-wrap: wrap;
   }
 
   .server-view-header h2 {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .page-head {
-    margin: var(--gap-md) var(--gap-md) 0;
-    padding: var(--gap-md);
+    padding: 22px var(--gap-lg) 8px;
   }
 
   .section,
+  .tab-content,
   .tab-content > .section {
-    padding-left: var(--gap-md);
-    padding-right: var(--gap-md);
+    padding-left: var(--gap-lg);
+    padding-right: var(--gap-lg);
   }
 
   .btn {
-    min-height: 34px;
+    min-height: 38px;
   }
 
   /* Wide content scrolls inside itself instead of pushing the page sideways. */
@@ -2518,7 +2627,7 @@ table.file-table tr.file-row:hover {
 .lab-editor {
   height: 380px;
   overflow: hidden;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
@@ -2556,7 +2665,7 @@ table.file-table tr.file-row:hover {
   flex-direction: column;
   gap: 4px;
   padding: 14px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: var(--text);
@@ -2585,7 +2694,7 @@ table.file-table tr.file-row:hover {
   margin-bottom: var(--gap-xs);
   border-radius: var(--radius-md);
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .hub-card:hover .hub-icon {
@@ -2659,7 +2768,7 @@ table.file-table tr.file-row:hover {
 
 .prop-group {
   margin-bottom: var(--gap-sm);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   overflow: hidden;
@@ -2693,7 +2802,7 @@ table.file-table tr.file-row:hover {
   height: 26px;
   border-radius: var(--radius-sm);
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .prop-group-title {
@@ -2727,7 +2836,7 @@ table.file-table tr.file-row:hover {
    redraw and the scroll position does not jump. */
 .prop-rows {
   display: none;
-  border-top: 0.5px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .prop-group.open .prop-rows {
@@ -2742,7 +2851,7 @@ table.file-table tr.file-row:hover {
 }
 
 .prop-row + .prop-row {
-  border-top: 0.5px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .prop-label {
@@ -2913,7 +3022,7 @@ table.file-table tr.file-row:hover {
 .motd-swatch {
   width: 26px;
   height: 26px;
-  border: 0.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
@@ -3050,7 +3159,7 @@ table.file-table tr.file-row:hover {
 
 .gr-group {
   margin-bottom: var(--gap-lg);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   overflow: hidden;
@@ -3058,7 +3167,7 @@ table.file-table tr.file-row:hover {
 
 .gr-group h4 {
   padding: 9px var(--gap-md);
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
   background: var(--bg-inset);
   color: var(--text-dim);
   font-size: 11px;
@@ -3075,7 +3184,7 @@ table.file-table tr.file-row:hover {
 }
 
 .gr-row + .gr-row {
-  border-top: 0.5px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 /* A rule that is mid-flight is not a rule you should click again. */
@@ -3110,7 +3219,7 @@ table.file-table tr.file-row:hover {
 }
 
 .gr-wiki:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .gr-control {
@@ -3131,7 +3240,7 @@ table.file-table tr.file-row:hover {
   gap: var(--gap-md);
   padding: var(--gap-md);
   margin-bottom: var(--gap-sm);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
@@ -3151,7 +3260,7 @@ table.file-table tr.file-row:hover {
   height: 34px;
   border-radius: var(--radius-md);
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .sc-body {
@@ -3192,7 +3301,7 @@ table.file-table tr.file-row:hover {
 .sc-day {
   min-width: 34px;
   padding: 5px 8px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-inset);
   color: var(--text-dim);
@@ -3227,13 +3336,12 @@ table.file-table tr.file-row:hover {
 .ov-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--gap-md);
-  padding: var(--gap-lg) var(--gap-xl) var(--gap-xl);
+  gap: 14px;
 }
 
 .ov-card {
-  padding: var(--gap-md);
-  border: 0.5px solid var(--border);
+  padding: 18px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
@@ -3253,24 +3361,24 @@ table.file-table tr.file-row:hover {
   height: 26px;
   border-radius: var(--radius-sm);
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ov-head h4 {
   color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 /* The number the card exists for, big enough to read across the room. */
 .ov-big {
   margin-bottom: 4px;
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .ov-note {
@@ -3289,7 +3397,7 @@ table.file-table tr.file-row:hover {
 }
 
 .ov-row + .ov-row {
-  border-top: 0.5px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .ov-row span {
@@ -3306,11 +3414,6 @@ table.file-table tr.file-row:hover {
   word-break: break-word;
 }
 
-@media (max-width: 620px) {
-  .ov-grid {
-    padding: var(--gap-md);
-  }
-}
 
 /* --------------------------------------------------- LuckPerms editor */
 
@@ -3323,9 +3426,7 @@ table.file-table tr.file-row:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(10, 8, 14, 0.5);
   animation: fade-in var(--dur) var(--ease);
 }
 
@@ -3335,7 +3436,7 @@ table.file-table tr.file-row:hover {
   width: 94vw;
   max-width: 1200px;
   height: 88vh;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-lg);
@@ -3349,7 +3450,7 @@ table.file-table tr.file-row:hover {
   justify-content: space-between;
   gap: var(--gap-md);
   padding: 10px var(--gap-md);
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .lp-header-actions {
@@ -3395,7 +3496,7 @@ table.file-table tr.file-row:hover {
 .lp-apply {
   flex: 0 0 auto;
   padding: var(--gap-md);
-  border-top: 0.5px solid var(--border);
+  border-top: 1px solid var(--border);
   background: var(--bg-inset);
 }
 
@@ -3517,54 +3618,23 @@ table.file-table tr.file-row:hover {
   line-height: 1.45;
 }
 
-/* ============================================================ liquid glass */
+/* ================================================================== glass */
 
 /*
- * Real glass on the surfaces that float, and nowhere else.
- *
- * Four things together make it read as glass rather than as "a see-through
- * box": a strong blur, saturation so colour bleeds through instead of grey, a
- * one-pixel lit edge along the top, and a faint diagonal sheen that catches the
- * eye when the surface moves. Any one of them alone looks like a mistake.
- *
- * The sheen is a layered background-image rather than a ::before, because a
- * positioned pseudo-element on a container paints above its non-positioned
- * children - it would have needed a z-index on everything inside these panels.
- * A second background layer is painted behind content by definition.
- *
- * Content cards - .ov-card, .prop-group, .gr-group, .sc-card, .finding - are
- * deliberately left solid. They hold long text and log output, and the whole
- * measured contrast of this palette exists to keep that readable.
+ * On what floats over the page, and nowhere else: a strong blur with a lit top
+ * edge. The frame and the cards are solid. They hold the text people read, and
+ * the contrast of the palette exists to keep that readable.
  *
  * Declared after the rules it overrides, so no !important is needed.
  */
-.sidebar,
-.topbar,
-.server-view-header,
-.page-head,
 .modal-panel,
 .toast,
 .file-editor-panel,
 .lp-panel {
   background-color: var(--glass-bg);
-  background-image: linear-gradient(
-    135deg,
-    var(--glass-sheen) 0%,
-    transparent 42%,
-    transparent 58%,
-    var(--glass-sheen) 100%
-  );
   border-color: var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(185%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-md);
-}
-
-/* The two full-screen panels keep their deeper shadow: they sit over the whole
-   page and need to separate from it further than a header does. */
-.file-editor-panel,
-.lp-panel,
-.modal-panel {
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
   box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
 }
 
@@ -3576,45 +3646,25 @@ table.file-table tr.file-row:hover {
  * contrast, or the system says reduce transparency. The blur is also the most
  * expensive thing on the page, so a phone that struggles has a way out.
  */
-:root[data-glass="off"] .sidebar,
-:root[data-glass="off"] .topbar,
-:root[data-glass="off"] .server-view-header,
-:root[data-glass="off"] .page-head,
-:root[data-glass="off"] .modal-panel,
-:root[data-glass="off"] .toast,
-:root[data-glass="off"] .file-editor-panel,
-:root[data-glass="off"] .lp-panel,
-:root[data-contrast="high"] .sidebar,
-:root[data-contrast="high"] .topbar,
-:root[data-contrast="high"] .server-view-header,
-:root[data-contrast="high"] .page-head,
-:root[data-contrast="high"] .modal-panel,
-:root[data-contrast="high"] .toast,
-:root[data-contrast="high"] .file-editor-panel,
-:root[data-contrast="high"] .lp-panel {
-  background-color: var(--bg-card);
-  background-image: none;
+:root[data-glass="off"] :is(.server-view-header, .modal-panel, .toast, .file-editor-panel, .lp-panel, .palette),
+:root[data-contrast="high"] :is(.server-view-header, .modal-panel, .toast, .file-editor-panel, .lp-panel, .palette) {
+  background-color: var(--bg-elevated);
   border-color: var(--border);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: var(--shadow-md);
+}
+
+:root[data-glass="off"] .server-view-header,
+:root[data-contrast="high"] .server-view-header {
+  background-color: var(--bg);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar,
-  .topbar,
-  .server-view-header,
-  .page-head,
-  .modal-panel,
-  .toast,
-  .file-editor-panel,
-  .lp-panel {
-    background-color: var(--bg-card);
-    background-image: none;
+  :is(.server-view-header, .modal-panel, .toast, .file-editor-panel, .lp-panel, .palette) {
+    background-color: var(--bg-elevated);
     border-color: var(--border);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: var(--shadow-md);
   }
 }
 
@@ -3765,7 +3815,7 @@ table.file-table tr.file-row:hover {
   justify-content: center;
   align-items: flex-start;
   padding: 12vh 16px 16px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(10, 8, 14, 0.5);
   animation: palette-fade 120ms ease-out;
 }
 
@@ -3899,24 +3949,33 @@ table.file-table tr.file-row:hover {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
+  min-width: 250px;
+  min-height: 32px;
   margin-left: auto;
-  padding: 5px 10px;
+  padding: 4px 8px 4px 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.topbar-search kbd {
+  margin-left: auto;
 }
 
 .topbar-search:hover {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
 /* On a phone the placeholder is the first thing to go; the icon still says
  * what the button is. */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
+  .topbar-search { min-width: 0; padding: 4px 9px; }
   .topbar-search span { display: none; }
   .topbar-search kbd { display: none; }
 }
@@ -3958,30 +4017,26 @@ table.file-table tr.file-row:hover {
 }
 
 .eula-row a {
-  color: var(--accent);
+  color: var(--accent-text);
   margin-left: 4px;
 }
 
 /* ---- The server menu, in the sidebar (3.0) --------------------------------
- * Replaces the two horizontal strips that used to sit above the content. The
- * left column was already there and mostly empty below the server list; the
- * ~74px those strips cost is now the content's.
+ * Replaces the two horizontal strips that used to sit above the content.
  */
-.sidebar-back {
-  margin-bottom: 2px;
-}
-
 .sidebar-server-name {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px 10px;
-  font-size: 13px;
+  gap: 12px;
+  margin: 8px 0 14px;
+  padding: 0 10px;
   min-width: 0;
 }
 
 .sidebar-server-name strong {
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.015em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3990,28 +4045,31 @@ table.file-table tr.file-row:hover {
 .sidebar-tabs {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .sidebar-tab,
 .sidebar-subtab {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
+  min-height: 38px;
   padding: 7px 10px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .sidebar-tab:hover,
 .sidebar-subtab:hover {
-  background: var(--surface-2);
+  background: var(--bg-hover);
   color: var(--text);
 }
 
@@ -4021,9 +4079,13 @@ table.file-table tr.file-row:hover {
 
 .sidebar-tab.active,
 .sidebar-subtab.active {
-  background: var(--accent-dim);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+  color: var(--text);
+}
+
+.sidebar-tab.active .nav-icon {
   color: var(--accent-text);
-  font-weight: 500;
 }
 
 /* Indented under their group, with a rule tying them to it - without the line
@@ -4031,21 +4093,24 @@ table.file-table tr.file-row:hover {
 .sidebar-subtabs {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 1px 0 3px 19px;
-  padding-left: 9px;
-  border-left: 1px solid var(--border);
+  gap: 2px;
+  margin: 1px 0 6px 19px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-strong);
 }
 
 .sidebar-subtab {
+  min-height: 32px;
   padding: 5px 10px;
-  font-size: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .sidebar-caret {
   margin-left: auto;
   display: flex;
-  color: var(--text-dim);
+  color: var(--text-faint);
   transform: rotate(-90deg);
   transition: transform 160ms ease;
 }
@@ -4056,34 +4121,38 @@ table.file-table tr.file-row:hover {
 
 .sidebar-mode {
   width: 100%;
-  margin-top: 10px;
-  padding: 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  min-height: 34px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-.sidebar-mode.simple {
-  border-color: color-mix(in srgb, var(--accent) 88%, black);
-  background: color-mix(in srgb, var(--accent) 88%, black);
-  color: var(--on-accent);
+.sidebar-mode:hover {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
-/* Collapsed to the 60px rail: icons only, and the sub-items would have no icon
-   to show, so the group carries the whole thing and its title says the rest. */
-.sidebar.collapsed .sidebar-server-name,
+/* Collapsed to the rail: icons only, and the sub-items would have no icon to
+   show, so the group carries the whole thing and its title says the rest. */
+.sidebar.collapsed .sidebar-server-name strong,
 .sidebar.collapsed .sidebar-subtabs,
 .sidebar.collapsed .sidebar-caret,
 .sidebar.collapsed .sidebar-mode {
   display: none;
 }
 
+.sidebar.collapsed .sidebar-server-name,
 .sidebar.collapsed .sidebar-tab {
   justify-content: center;
-  padding: 8px 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4528,10 +4597,12 @@ table.file-table tr.file-row:hover {
 }
 
 .wz h2,
+.cat h2,
 .sh h2 {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .wz h3,
@@ -4565,9 +4636,9 @@ table.file-table tr.file-row:hover {
 .sh-status,
 .sh-card,
 .inv-card {
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: 20px;
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
 }
@@ -4577,7 +4648,7 @@ table.file-table tr.file-row:hover {
 }
 
 .wz-inner {
-  max-width: 560px;
+  max-width: 640px;
   margin: 0 auto;
 }
 
@@ -4588,7 +4659,6 @@ table.file-table tr.file-row:hover {
 
 .wz-head .logo-mark {
   margin: 0 auto 12px;
-  filter: drop-shadow(0 6px 18px var(--accent-glow));
 }
 
 .wz-head p,
@@ -4666,36 +4736,50 @@ table.file-table tr.file-row:hover {
 
 .wz-games {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 10px;
 }
 
 .wz-game {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 13px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .wz-game:hover {
-  border-color: var(--text-dim);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 
-.wz-game span {
+.wz-game strong,
+.wz-game-text {
+  display: block;
+}
+
+.wz-game strong {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.wz-game-text {
   color: var(--text-dim);
   font-size: 13px;
+  line-height: 1.4;
 }
 
 .wz-game[aria-pressed="true"] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--bg-card);
+  background: var(--accent-dim);
 }
 
 .wz-more {
@@ -4725,6 +4809,7 @@ table.file-table tr.file-row:hover {
 }
 
 .wz-eula a,
+.wz-hint a,
 .inv a:not(.btn) {
   color: var(--accent-text);
 }
@@ -4860,9 +4945,9 @@ table.file-table tr.file-row:hover {
 
 .sh {
   display: grid;
-  gap: 16px;
+  gap: 18px;
   width: 100%;
-  max-width: 980px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 12px 0;
 }
@@ -4875,8 +4960,19 @@ table.file-table tr.file-row:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px 18px;
-  padding: 26px;
+  gap: 16px 22px;
+  padding: 28px;
+  background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--g1, var(--accent)) 20%, transparent),
+      color-mix(in srgb, var(--g2, var(--accent)) 5%, transparent) 60%,
+      transparent
+    ),
+    var(--bg-card);
+}
+
+.sh-pic {
+  position: relative;
 }
 
 .sh-status-text {
@@ -4885,11 +4981,14 @@ table.file-table tr.file-row:hover {
 
 .sh-light {
   --light: var(--text-faint);
-  width: 16px;
-  height: 16px;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border: 4px solid var(--bg-card);
   border-radius: 50%;
   background: var(--light);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--light) 18%, transparent);
 }
 
 .sh-status[data-phase="running"] .sh-light {
@@ -4939,10 +5038,10 @@ table.file-table tr.file-row:hover {
 .sh-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 4px;
-  border-radius: var(--radius-md);
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-lg);
   background: var(--accent-dim);
   color: var(--accent-text);
 }
@@ -5161,57 +5260,94 @@ table.file-table tr.file-row:hover {
 /* ------------------------------------------------------------- all games */
 
 .cat {
-  max-width: 1080px;
+  width: 100%;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 36px var(--gap-xl);
+  padding: 36px 32px;
+}
+
+.cat .wz-head {
+  text-align: left;
+}
+
+.cat-search {
+  position: relative;
+  color: var(--text-faint);
+}
+
+.cat-search .icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .cat #cat-search {
-  width: 100%;
-  padding: 12px 16px;
-  font-size: 16px;
+  min-height: 48px;
+  padding: 10px 16px 10px 46px;
+  border-radius: var(--radius-lg);
+  font-size: 15px;
 }
 
 .cat-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 20px;
+  margin: 16px 0 24px;
 }
 
 .cat-chip {
-  padding: 7px 14px;
+  min-height: 34px;
+  padding: 5px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-card);
-  color: var(--text);
+  color: var(--text-dim);
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.cat-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 .cat-chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
 }
 
 .cat-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
 }
 
 .cat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: 0 14px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 
+.cat-card[data-status="ready"] {
+  align-content: space-between;
+  gap: 16px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
 .cat-card h3 {
-  margin: 0;
   font-size: 15px;
+  line-height: 1.3;
 }
 
 .cat-card p {
@@ -5220,21 +5356,27 @@ table.file-table tr.file-row:hover {
   font-size: 13px;
 }
 
-.cat-card .btn,
 .cat-card .cat-status {
-  margin-top: auto;
-  padding-top: 8px;
-  align-self: flex-start;
-}
-
-.cat-card .btn {
-  padding-bottom: 8px;
+  margin-top: 3px;
+  color: var(--text-faint);
+  font-size: 12.5px;
 }
 
 .cat-card[data-status="planned"] .cat-status {
-  color: var(--accent);
+  color: var(--accent-text);
+}
+
+.cat-card .btn {
+  grid-column: 1 / -1;
+  min-height: 36px;
 }
 
 .cat-none {
   color: var(--text-dim);
+}
+
+@media (max-width: 760px) {
+  .cat {
+    padding: 22px var(--gap-lg);
+  }
 }

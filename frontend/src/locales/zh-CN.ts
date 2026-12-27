@@ -868,6 +868,7 @@ export const zhCN: Partial<Locale> = {
   game_password_hint: "5–32 个英文字符，不含空格和引号。不能以连字符开头，也不能包含在服务器名称中。",
   vh_card_text: "让他们加入的代码和密码。",
   sh_count: "服务器上的玩家：{n}",
+  players_short: "{n}/{max} 名玩家",
   prob_online: "服务器无法登录 Valheim 网络。请检查网络连接，然后重新启动。",
   tour_game_invite_text: "在这里查看朋友加入所需的信息。",
   tour_game_full_text: "计划任务和服务器文件在完整视图中。同一个按钮可以切换回来。",

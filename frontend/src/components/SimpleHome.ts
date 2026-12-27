@@ -1,6 +1,7 @@
 import { api, ApiError } from "../api";
 import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
+import { gameArt } from "../lib/game-art";
 import { gameOf, isFarming } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
@@ -44,7 +45,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
   root.innerHTML = `
     <div class="sh">
       <section class="sh-status" id="sh-status">
-        <span class="sh-light" aria-hidden="true"></span>
+        <span class="sh-pic" aria-hidden="true">${gameArt(game, 76)}<span class="sh-light"></span></span>
         <div class="sh-status-text" role="status">
           <h2 id="sh-title">${escapeHtml(t("betoltes"))}</h2>
           <p id="sh-text"></p>

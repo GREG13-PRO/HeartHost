@@ -26,6 +26,9 @@ Több hely is elmenthető, ezek között a **Kapcsolat** menüben lehet váltani
 
 ## Működés közben
 
+- Az ablaknak nincs rendszer-címsora: a felület felső sávja a fejléc, a gombjait
+  és a „⋯” menüt a `preload.js` rajzolja minden oldalra (macOS-en a rendszer
+  három gombja marad). A kérdések saját kis ablakban jönnek (`ask.js`)
 - Az ablak bezárása nem lépteti ki az appot: a tálcán (macOS-en a menüsorban) fut
   tovább, és mutatja a szerverek állapotát. Kilépni az ikon menüjéből lehet.
 - Kilépéskor rákérdez, ha fut szerver, aztán elmenti a világot, leállítja a

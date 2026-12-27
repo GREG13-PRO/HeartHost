@@ -1,4 +1,5 @@
 import { api, ApiError } from "../api";
+import { escapeHtml } from "../lib/escape";
 import { t } from "../lib/i18n";
 import { openModal, confirmModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
@@ -70,12 +71,13 @@ export function renderUsersView(root: HTMLElement): () => void {
                 .join(" · ");
 
         return `
-        <div class="server-card" data-id="${u.id}" style="cursor:default;">
-          <div class="server-card-top">
-            <span class="server-name">${u.username}${u.isAdmin ? " 👑" : ""}</span>
+        <div class="user-row" data-id="${u.id}">
+          <span class="user-avatar">${escapeHtml(u.username.slice(0, 1))}</span>
+          <div class="user-row-text">
+            <strong>${escapeHtml(u.username)}</strong>
+            <span>${escapeHtml(summary)}</span>
           </div>
-          <div class="server-meta">${summary}</div>
-          <div style="display:flex;gap:0.5rem;margin-top:0.6rem;">
+          <div class="server-actions">
             <button class="btn" data-edit="${u.id}">${t("szerkesztes")}</button>
             ${
               u.id !== getCurrentUser()?.id
@@ -97,7 +99,7 @@ export function renderUsersView(root: HTMLElement): () => void {
       btn.onclick = async () => {
         const user = users.find((u) => u.id === btn.dataset.delete);
         if (!user) return;
-        if (await confirmModal(`Biztosan törlöd a(z) <strong>${user.username}</strong> felhasználót?`)) {
+        if (await confirmModal(`Biztosan törlöd a(z) <strong>${escapeHtml(user.username)}</strong> felhasználót?`)) {
           try {
             await api.deleteUser(user.id);
             showToast(t("felhasznalo_torolve"));

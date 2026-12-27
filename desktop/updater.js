@@ -1,5 +1,6 @@
-const { app, dialog, shell } = require("electron");
+const { app, shell } = require("electron");
 const profiles = require("./profiles");
+const { ask } = require("./ask");
 const { t } = require("./strings");
 
 /**
@@ -60,17 +61,14 @@ function isNewer(remote, local) {
   return false;
 }
 
-async function offer(version, url) {
-  const { response } = await dialog.showMessageBox({
-    type: "info",
-    title: t("update_title"),
-    message: t("update_message", { version }),
+async function offer(version, url, parent) {
+  const pressed = await ask({
+    parent,
+    title: t("update_message", { version }),
     detail: t("update_detail", { version: app.getVersion() }),
     buttons: [t("download"), t("later")],
-    defaultId: 0,
-    cancelId: 1,
   });
-  if (response === 0) shell.openExternal(url);
+  if (pressed === 0) shell.openExternal(url);
 }
 
 /** The newest version on offer: { version, url }. Throws when nobody answers. */
@@ -87,30 +85,17 @@ async function newest() {
 }
 
 /** Only an update is worth interrupting for, unless the user asked. */
-async function checkForUpdates(interactive) {
+async function checkForUpdates(interactive, parent) {
   let found;
   try {
     found = await newest();
   } catch (err) {
-    if (interactive) {
-      dialog.showMessageBox({
-        type: "info",
-        title: "Hearthost",
-        message: t("update_failed"),
-        detail: String(err?.message ?? err),
-      });
-    }
+    if (interactive) await ask({ parent, title: t("update_failed"), detail: String(err?.message ?? err) });
     return;
   }
-  if (isNewer(found.version, app.getVersion())) {
-    await offer(found.version, found.url);
-  } else if (interactive) {
-    dialog.showMessageBox({
-      type: "info",
-      title: "Hearthost",
-      message: t("latest"),
-      detail: t("update_detail", { version: app.getVersion() }),
-    });
+  if (isNewer(found.version, app.getVersion())) await offer(found.version, found.url, parent);
+  else if (interactive) {
+    await ask({ parent, title: t("latest"), detail: t("update_detail", { version: app.getVersion() }) });
   }
 }
 

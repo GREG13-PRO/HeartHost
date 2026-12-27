@@ -3,6 +3,7 @@ const {
   BrowserWindow,
   ipcMain,
   Menu,
+  nativeTheme,
   Notification,
   Tray,
   shell,
@@ -12,12 +13,13 @@ const {
 } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
+const { fileURLToPath } = require("node:url");
 const profiles = require("./profiles");
 const monitor = require("./monitor");
 const updater = require("./updater");
 const localServer = require("./local-server");
 const strings = require("./strings");
+const { ask } = require("./ask");
 const { t } = strings;
 
 /**
@@ -71,10 +73,12 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: "Hearthost",
-    // Traffic lights over the app's own toolbar rather than a separate title
-    // bar, which is what makes it read as a native macOS window.
-    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
-    backgroundColor: "#0a0710",
+    // No title bar: the page's own top bar is the top of the window. macOS keeps
+    // its three buttons over it, everywhere else preload.js draws ours.
+    ...(process.platform === "darwin"
+      ? { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 18, y: 17 } }
+      : { titleBarStyle: "hidden", autoHideMenuBar: true }),
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0f0e12" : "#e9e7ee",
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -84,6 +88,10 @@ function createWindow() {
   });
 
   win.once("ready-to-show", () => win.show());
+
+  const sendFrameState = () =>
+    win.webContents.send("frame-state", { maximized: win.isMaximized(), focused: win.isFocused() });
+  for (const change of ["maximize", "unmaximize", "focus", "blur"]) win.on(change, sendFrameState);
 
   // Project links belong in the real browser, not in a window with no
   // navigation controls.
@@ -140,12 +148,7 @@ async function openLocal() {
     loadDashboard(await startLocal());
   } catch (err) {
     showSetup();
-    dialog.showMessageBox(win, {
-      type: "error",
-      title: "Hearthost",
-      message: t("start_failed"),
-      detail: String(err?.message ?? err),
-    });
+    void ask({ parent: win, title: t("start_failed"), detail: String(err?.message ?? err) });
   }
 }
 
@@ -169,16 +172,12 @@ function showSetup() {
 
 function showConnectionError(profile) {
   if (quitting !== "no") return;
-  dialog
-    .showMessageBox(win, {
-      type: "error",
-      title: t("load_failed"),
-      message: t("load_failed_text", { url: baseUrl(profile) }),
-      detail: t("load_failed_hint"),
-      buttons: [t("retry"), t("change_address")],
-      defaultId: 0,
-    })
-    .then(({ response }) => (response === 0 ? openProfile(profile) : showSetup()));
+  void ask({
+    parent: win,
+    title: t("load_failed"),
+    detail: `${t("load_failed_text", { url: baseUrl(profile) })}\n${t("load_failed_hint")}`,
+    buttons: [t("retry"), t("change_address")],
+  }).then((pressed) => (pressed === 0 ? openProfile(profile) : showSetup()));
 }
 
 // ------------------------------------------------------------ page requests
@@ -198,7 +197,14 @@ function handleFrom(allowed, channel, handler) {
   });
 }
 
-const fromSetup = (url) => url.split(/[?#]/)[0] === pathToFileURL(SETUP_PAGE).href;
+const fromSetup = (url) => {
+  // Compared as paths: as an address the same one can be spelled in two ways.
+  try {
+    return fileURLToPath(url.split(/[?#]/)[0]) === SETUP_PAGE;
+  } catch {
+    return false;
+  }
+};
 const fromLocalPanel = (url) => {
   const origin = localServer.origin();
   return origin !== null && url.startsWith(`${origin}/`);
@@ -260,7 +266,62 @@ handleFrom(fromSetup, "setup-info", () => {
 handleFrom(fromLocalPanel, "local-available", () => localServer.canSignIn());
 handleFrom(fromLocalPanel, "local-sign-in", () => localServer.signIn(session.defaultSession));
 
+// ------------------------------------------------------------ window buttons
+
+/** Only the window's own page, and not a frame that somebody put inside it. */
+const fromWindow = (event) => event.sender === win?.webContents && event.senderFrame === win.webContents.mainFrame;
+
+ipcMain.handle("frame-info", (event) => {
+  if (!fromWindow(event)) throw new Error("Not allowed from this page.");
+  const { menu, minimize, maximize, restore, close } = strings.all();
+  return { strings: { menu, minimize, maximize, restore, close }, maximized: win.isMaximized() };
+});
+
+ipcMain.on("frame-do", (event, what) => {
+  if (!fromWindow(event)) return;
+  if (what === "minimize") win.minimize();
+  else if (what === "maximize") win.isMaximized() ? win.unmaximize() : win.maximize();
+  else if (what === "close") win.close();
+});
+
+/** What the menu that is open now does, by the number each row was sent with. */
+let frameActions = [];
+
+ipcMain.handle("frame-menu", (event) => {
+  if (!fromWindow(event)) throw new Error("Not allowed from this page.");
+  const active = profiles.activeProfile(app);
+  const rows = [
+    { kind: "head", label: t("places") },
+    ...profileItems().map(({ label, checked, click }) => (click ? { label, checked, click } : { kind: "head", label })),
+    { label: t("add_place"), click: showSetup },
+    ...(active && !isLocal(active) ? [{ label: t("remove_place"), click: removeActivePlace }] : []),
+    { kind: "line" },
+    { label: t("reload"), key: "Ctrl+R", click: reloadActive },
+    { label: t("updates"), click: () => updater.checkForUpdates(true, win) },
+    { kind: "line" },
+    { label: t("quit"), key: "Ctrl+Q", click: () => app.quit() },
+  ];
+  frameActions = rows.map((row) => row.click);
+  return rows.map(({ click, ...row }, id) => ({ ...row, id }));
+});
+
+ipcMain.on("frame-menu-pick", (event, id) => {
+  if (fromWindow(event)) frameActions[id]?.();
+});
+
 // ------------------------------------------------------------- tray and menu
+
+function removeActivePlace() {
+  profiles.remove(app, profiles.activeProfile(app).id);
+  const next = profiles.activeProfile(app);
+  if (next) openProfile(next);
+  else showSetup();
+}
+
+function reloadActive() {
+  const profile = profiles.activeProfile(app);
+  if (profile) openProfile(profile);
+}
 
 function buildTray() {
   tray = new Tray(monitor.statusIcon(monitor.COLORS.unknown));
@@ -324,7 +385,7 @@ function renderTrayMenu(snapshot) {
         },
       },
       { type: "separator" },
-      { label: t("updates"), click: () => updater.checkForUpdates(true) },
+      { label: t("updates"), click: () => updater.checkForUpdates(true, win) },
       { label: t("quit"), click: () => app.quit() },
     ])
   );
@@ -344,23 +405,15 @@ function buildMenu() {
             label: t("remove_place"),
             // This machine's own panel is not a bookmark to be thrown away.
             enabled: Boolean(active) && !isLocal(active),
-            click: () => {
-              profiles.remove(app, active.id);
-              const next = profiles.activeProfile(app);
-              if (next) openProfile(next);
-              else showSetup();
-            },
+            click: removeActivePlace,
           },
           { type: "separator" },
           {
             label: t("reload"),
             accelerator: "CmdOrCtrl+R",
-            click: () => {
-              const profile = profiles.activeProfile(app);
-              if (profile) openProfile(profile);
-            },
+            click: reloadActive,
           },
-          { label: t("updates"), click: () => updater.checkForUpdates(true) },
+          { label: t("updates"), click: () => updater.checkForUpdates(true, win) },
           { type: "separator" },
           { label: t("quit"), accelerator: "CmdOrCtrl+Q", click: () => app.quit() },
         ],
@@ -388,16 +441,13 @@ async function quitSafely() {
   const names = await localServer.runningServers();
   if (names.length > 0) {
     showWindow();
-    const { response } = await dialog.showMessageBox(win, {
-      type: "question",
-      title: "Hearthost",
-      message: t("quit_question"),
+    const pressed = await ask({
+      parent: win,
+      title: t("quit_question"),
       detail: t("quit_detail", { names: names.join(", ") }),
       buttons: [t("quit_yes"), t("cancel")],
-      defaultId: 0,
-      cancelId: 1,
     });
-    if (response !== 0) {
+    if (pressed !== 0) {
       quitting = "no";
       return;
     }
@@ -441,7 +491,7 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu();
     createWindow();
     buildTray();
-    updater.checkForUpdates(false);
+    updater.checkForUpdates(false, win);
 
     const renew = () => void localServer.signIn(session.defaultSession).catch(() => false);
     setInterval(renew, SIGN_IN_EVERY_MS);

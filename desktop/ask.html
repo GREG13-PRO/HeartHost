@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Hearthost</title>
+    <link rel="stylesheet" href="look.css" />
+    <style>
+      html {
+        background: var(--bg-elevated);
+        overflow: hidden auto;
+      }
+
+      body {
+        padding: 26px 26px 22px;
+        -webkit-app-region: drag;
+        user-select: none;
+      }
+
+      h1 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 8px 0 0;
+        color: var(--text-dim);
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+
+      footer {
+        display: flex;
+        flex-flow: row-reverse wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+
+      button {
+        -webkit-app-region: no-drag;
+      }
+    </style>
+  </head>
+  <body role="alertdialog" aria-labelledby="title" aria-describedby="detail">
+    <h1 id="title"></h1>
+    <p id="detail"></p>
+    <footer></footer>
+    <script>
+      const query = new URLSearchParams(location.search);
+      for (const id of ["title", "detail"]) document.getElementById(id).textContent = query.get(id);
+      document.getElementById("detail").hidden = !query.get("detail");
+      const buttons = JSON.parse(query.get("buttons"));
+      const footer = document.querySelector("footer");
+      buttons.forEach((text, index) => {
+        const button = document.createElement("button");
+        button.className = index === 0 ? "btn main" : "btn";
+        button.textContent = text;
+        button.onclick = () => (location.hash = index + 1);
+        footer.append(button);
+      });
+      footer.firstChild.focus();
+      addEventListener("keydown", (event) => {
+        if (event.key === "Escape") location.hash = buttons.length;
+      });
+    </script>
+  </body>
+</html>

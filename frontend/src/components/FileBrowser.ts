@@ -1,7 +1,9 @@
 import { api, ApiError } from "../api";
+import { icon } from "../lib/icons";
+import { escapeHtml } from "../lib/escape";
 import { t } from "../lib/i18n";
 import { openFileEditor } from "./FileEditor";
-import { confirmModal } from "./Modal";
+import { confirmModal, promptModal } from "./Modal";
 import { showToast } from "./Toast";
 import type { FileEntryInfo } from "../types";
 
@@ -12,9 +14,9 @@ function formatSize(bytes: number): string {
 }
 
 const ICONS: Record<FileEntryInfo["type"], string> = {
-  directory: "📁",
-  file: "📄",
-  symlink: "🔗",
+  directory: "folder",
+  file: "file",
+  symlink: "link",
 };
 
 export class FileBrowser {
@@ -86,7 +88,7 @@ export class FileBrowser {
       .map(
         (item) => `
       <tr class="file-row" data-name="${item.name}" data-type="${item.type}">
-        <td><span class="file-icon">${ICONS[item.type]}</span>${item.name}</td>
+        <td><span class="file-icon">${icon(ICONS[item.type], 17)}</span>${escapeHtml(item.name)}</td>
         <td>${item.type === "directory" ? "" : formatSize(item.size)}</td>
         <td>${new Date(item.mtime).toLocaleString()}</td>
         <td>
@@ -150,7 +152,7 @@ export class FileBrowser {
   }
 
   private async handleMkdir() {
-    const name = prompt(t("uj_mappa_neve"));
+    const name = await promptModal(t("uj_mappa_neve"), "", "text");
     if (!name) return;
     const path = this.currentPath ? `${this.currentPath}/${name}` : name;
     try {

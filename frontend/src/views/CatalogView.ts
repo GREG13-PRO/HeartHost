@@ -2,7 +2,9 @@ import { api } from "../api";
 import { isAdmin } from "../auth-state";
 import { CATEGORIES, searchCatalog, type CatalogGame, type Category, type Status } from "../lib/catalog";
 import { escapeHtml } from "../lib/escape";
+import { catalogArt } from "../lib/game-art";
 import { t, type LocaleKey } from "../lib/i18n";
+import { icon } from "../lib/icons";
 import { openWizardWith } from "./WizardView";
 import type { Game } from "../types";
 
@@ -38,8 +40,11 @@ export function renderCatalog(root: HTMLElement): () => void {
         <h2>${escapeHtml(t("cat_title"))}</h2>
         <p>${escapeHtml(t("cat_sub"))}</p>
       </header>
-      <input type="search" id="cat-search" autocomplete="off" spellcheck="false"
+      <div class="cat-search">
+        ${icon("search", 18)}
+        <input type="search" id="cat-search" autocomplete="off" spellcheck="false"
              placeholder="${escapeHtml(t("cat_search"))}" aria-label="${escapeHtml(t("cat_search"))}" />
+      </div>
       <div class="cat-chips" role="group" aria-label="${escapeHtml(t("cat_categories"))}">
         ${chip("", t("osszes"))}${CATEGORIES.map((id) => chip(id, t(CATEGORY_LABEL[id]))).join("")}
       </div>
@@ -53,13 +58,20 @@ export function renderCatalog(root: HTMLElement): () => void {
     const status = entry.status === "ready" && !here ? t("cat_windows") : t(STATUS_LABEL[entry.status]);
     return `
       <article class="cat-card" data-status="${entry.status}">
-        <h3>${escapeHtml(entry.name)}</h3>
-        <p class="cat-kind">${escapeHtml(t(CATEGORY_LABEL[entry.category]))}</p>
+        ${catalogArt(entry)}
         ${
           here && isAdmin()
-            ? `${untested.has(entry.game!) ? `<p class="cat-status">${escapeHtml(t("cat_untested"))}</p>` : ""}
-               <button type="button" class="btn btn-primary" data-make="${entry.game}">${escapeHtml(t("wz_create"))}</button>`
-            : `<p class="cat-status">${escapeHtml(status)}</p>`
+            ? `<div>
+                 <h3>${escapeHtml(entry.name)}</h3>
+                 <p class="cat-kind">${escapeHtml(t(CATEGORY_LABEL[entry.category]))}</p>
+                 ${untested.has(entry.game!) ? `<p class="cat-status">${escapeHtml(t("cat_untested"))}</p>` : ""}
+               </div>
+               <button type="button" class="btn btn-soft" data-make="${entry.game}">${escapeHtml(t("wz_create"))}</button>`
+            : `<div>
+                 <h3>${escapeHtml(entry.name)}</h3>
+                 <p class="cat-kind">${escapeHtml(t(CATEGORY_LABEL[entry.category]))}</p>
+                 <p class="cat-status">${escapeHtml(status)}</p>
+               </div>`
         }
       </article>`;
   }

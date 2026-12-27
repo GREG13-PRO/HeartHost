@@ -868,6 +868,7 @@ export const de: Partial<Locale> = {
   game_password_hint: "5–32 Zeichen, ohne Umlaute, Leerzeichen und Anführungszeichen. Es darf nicht mit einem Bindestrich beginnen und nicht im Servernamen vorkommen.",
   vh_card_text: "Der Code und das Passwort, mit denen sie beitreten.",
   sh_count: "Spieler auf dem Server: {n}",
+  players_short: "{n}/{max} Spieler",
   prob_online: "Der Server konnte sich nicht im Valheim-Netzwerk anmelden. Prüfe die Internetverbindung und starte ihn neu.",
   tour_game_invite_text: "Hier findest du, was deine Freunde zum Beitreten brauchen.",
   tour_game_full_text: "Zeitpläne und die Dateien des Servers sind in der vollen Ansicht. Derselbe Knopf bringt dich zurück.",

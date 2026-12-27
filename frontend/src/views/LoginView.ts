@@ -6,6 +6,7 @@ import { logoMark } from "../lib/logo";
 export function renderLoginView(root: HTMLElement, onSuccess: () => void) {
   root.innerHTML = `
     <div class="login-screen">
+      <div class="frame-strip"></div>
       <div class="login-card">
         <div class="login-brand">${logoMark(44)}</div>
         <h1>Hearthost</h1>

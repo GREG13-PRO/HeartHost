@@ -28,6 +28,7 @@ import { renderGameSettings, renderInvite } from "../components/GamePanels";
 import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
 import { getSimpleMode, setSimpleMode } from "../lib/display";
+import { gameArt } from "../lib/game-art";
 import { gameHasTab, gameOf, gameTakesCommands } from "../lib/games";
 import { flash, onJump, takeJump } from "../lib/navigate";
 import {
@@ -127,7 +128,7 @@ export function renderServerView(
         : "";
     root.innerHTML = `
       <div class="server-view-header">
-        <h2><span class="status-dot ${server.running ? "running" : "stopped"}" id="status-dot"></span>${server.name}${resourceText}</h2>
+        <h2>${gameArt(gameOf(serverId), 34)}<span class="status-dot ${server.running ? "running" : "stopped"}" id="status-dot"></span>${escapeHtml(server.name)}${resourceText}</h2>
         ${
           perms.console
             ? `<div class="server-actions">
@@ -176,7 +177,7 @@ export function renderServerView(
     root.querySelector<HTMLButtonElement>("#kill-btn")?.addEventListener("click", async () => {
       if (
         await confirmModal(
-          `Biztosan <strong>kill</strong>-eled a(z) <strong>${server!.name}</strong> szervert? Ez azonnal leállítja mentés és várakozás nélkül - csak akkor használd, ha a normál Stop nem reagál.`
+          `Biztosan <strong>kill</strong>-eled a(z) <strong>${escapeHtml(server!.name)}</strong> szervert? Ez azonnal leállítja mentés és várakozás nélkül - csak akkor használd, ha a normál Stop nem reagál.`
         )
       ) {
         void runAction(() => api.killServer(serverId));
@@ -2714,7 +2715,7 @@ export function renderServerView(
       content.querySelector<HTMLButtonElement>("#edit-btn")!.onclick = () => openAddServerModal(reload, server!);
     }
     content.querySelector<HTMLButtonElement>("#delete-btn")?.addEventListener("click", async () => {
-      if (await confirmModal(`Biztosan törlöd a(z) <strong>${server!.name}</strong> szervert a listából?`)) {
+      if (await confirmModal(`Biztosan törlöd a(z) <strong>${escapeHtml(server!.name)}</strong> szervert a listából?`)) {
         try {
           await api.deleteServer(serverId);
           callbacks.onDeleted();

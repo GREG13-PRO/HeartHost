@@ -868,6 +868,7 @@ export const pl: Partial<Locale> = {
   game_password_hint: "5–32 znaki, bez polskich liter, spacji i cudzysłowów. Nie może zaczynać się od myślnika ani być częścią nazwy serwera.",
   vh_card_text: "Kod i hasło, dzięki którym dołączą.",
   sh_count: "Gracze na serwerze: {n}",
+  players_short: "Gracze: {n}/{max}",
   prob_online: "Serwer nie mógł zalogować się do sieci Valheim. Sprawdź połączenie z internetem i uruchom go ponownie.",
   tour_game_invite_text: "Tu znajdziesz to, czego znajomi potrzebują, żeby dołączyć.",
   tour_game_full_text: "Harmonogramy i pliki serwera są w pełnym widoku. Ten sam przycisk wraca tutaj.",

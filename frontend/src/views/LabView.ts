@@ -2,7 +2,7 @@ import { EditorView, basicSetup } from "codemirror";
 import { api, ApiError } from "../api";
 import { escapeHtml } from "../lib/escape";
 import { t } from "../lib/i18n";
-import { confirmModal } from "../components/Modal";
+import { confirmModal, promptModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
 import type { LabProject, LabToolchain, ServerWithStatus } from "../types";
 import { pageHead } from "../components/PageHead";
@@ -147,7 +147,7 @@ export function renderLabView(root: HTMLElement): () => void {
     });
 
     root.querySelector<HTMLButtonElement>("#lab-new")?.addEventListener("click", async () => {
-      const name = window.prompt(t("projekt_neve"));
+      const name = await promptModal(t("projekt_neve"), "", "text");
       if (!name) return;
       try {
         const created = await api.saveLabProject(name);

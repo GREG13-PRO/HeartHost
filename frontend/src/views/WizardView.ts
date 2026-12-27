@@ -4,6 +4,7 @@ import { allowPlayer, PLAYER_NAME_RE } from "../components/InvitePanel";
 import { showToast } from "../components/Toast";
 import { requestTour } from "../components/Tour";
 import { escapeHtml } from "../lib/escape";
+import { gameArt } from "../lib/game-art";
 import { isFarming, sizeText } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
@@ -252,8 +253,11 @@ export function renderWizard(
         .map(
           ({ id, label }) => `
           <button type="button" class="wz-game" data-game="${id}" aria-pressed="${id === game}">
-            <strong>${escapeHtml(label)}</strong>
-            <span>${escapeHtml(t(GAME_TEXT[id]))}</span>
+            ${gameArt(id, 44)}
+            <span>
+              <strong>${escapeHtml(label)}</strong>
+              <span class="wz-game-text">${escapeHtml(t(GAME_TEXT[id]))}</span>
+            </span>
           </button>`
         )
         .join("");

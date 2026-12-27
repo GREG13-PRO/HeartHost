@@ -869,6 +869,7 @@ export const hu: typeof en = {
   game_password_hint: "5–32 karakter, ékezet, szóköz és idézőjel nélkül. Nem kezdődhet kötőjellel, és nem lehet benne a szerver nevében.",
   vh_card_text: "A kód és a jelszó, amivel beléphetnek.",
   sh_count: "Játékosok a szerveren: {n}",
+  players_short: "{n}/{max} játékos",
   prob_online: "A szerver nem tudott bejelentkezni a Valheim hálózatába. Nézd meg, van-e internet, aztán indítsd el újra.",
   tour_game_invite_text: "Itt találod, mit kell elküldened a barátaidnak, hogy beléphessenek.",
   tour_game_full_text: "Az ütemezések és a szerver fájljai a teljes nézetben vannak. Ugyanez a gomb hoz vissza.",
