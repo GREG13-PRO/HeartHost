@@ -75,6 +75,7 @@ export const palworld: HostedGame = {
   presetFixed: false,
   maxPlayers: MAX_PLAYERS,
   joinBy: "address",
+  tunnel: { type: "palworld", protocol: "udp", byIp: true },
   routerPorts: (config) => `UDP ${config.port}`,
   commands: false,
   downloadMb: 5400,

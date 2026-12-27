@@ -117,7 +117,7 @@ gameRouter.get("/", requirePermission("players"), async (req, res) => {
         ? {
             port: entry.hosted.port ?? null,
             lan: lanAddress(),
-            tunnel: game.tunnelType !== undefined,
+            tunnel: game.tunnel !== undefined,
             routerPorts: game.routerPorts?.(entry.hosted) ?? null,
           }
         : null,

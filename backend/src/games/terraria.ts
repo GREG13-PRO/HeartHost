@@ -181,7 +181,7 @@ export const terraria: HostedGame = {
   presetFixed: true,
   maxPlayers: 8,
   joinBy: "address",
-  tunnelType: "terraria",
+  tunnel: { type: "terraria", protocol: "tcp" },
   commands: true,
   downloadMb: 60,
   neededBytes: 1024 ** 3,

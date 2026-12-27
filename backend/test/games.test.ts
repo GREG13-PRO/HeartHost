@@ -23,6 +23,7 @@ import { followFile } from "../src/servers/process-direct";
 import { consoleLogPath, isServerRunning, startServer, stopServer } from "../src/servers/process-manager";
 import { serverRegistry, toPublicEntry } from "../src/servers/registry";
 import { startProblem } from "../src/servers/start-problem";
+import { findTunnel, publicAddress, requestTunnel, tunnelRequests, wanted } from "../src/servers/tunnel";
 import type { HostedConfig, ServerEntry } from "../src/types";
 
 /**
@@ -67,7 +68,7 @@ test("every game is complete, and none shares its name with another", () => {
   assert.equal(new Set(HOSTED_GAMES.map((game) => game.id)).size, HOSTED_GAMES.length);
   for (const game of HOSTED_GAMES) {
     assert.ok(game.presets.includes(game.defaultPreset), game.id);
-    if (game.joinBy === "address") assert.ok(game.tunnelType || game.routerPorts, game.id);
+    if (game.joinBy === "address") assert.ok(game.tunnel || game.routerPorts, game.id);
     // Each has to be able to say when it is ready: on its own, or when asked.
     if (game.untested) assert.ok(game.probe, game.id);
   }
@@ -181,6 +182,82 @@ test("Farming Simulator's page and folder are found, and a running farm is notic
 
   await assert.rejects(farming25.newConfig("x", "normal", [], dataDir), /nincs dedicatedServer\.exe/);
   await assert.rejects(createBackup(entryWith("farming-25", {})), /maga a játék kezeli/);
+});
+
+test("playit.gg is asked for what each game needs", () => {
+  const body = (game: string, port: number) =>
+    tunnelRequests(wanted(entryWith(game, { port }))!, "agent").map(([endpoint, sent]) => ({
+      url: endpoint,
+      ...(sent as Record<string, unknown>),
+    }));
+  const [pal] = body("palworld", 8211) as Record<string, any>[];
+  assert.equal(pal.url, "/v1/tunnels/create");
+  assert.deepEqual(pal.protocol, { type: "tunnel-type", details: "palworld" });
+  assert.deepEqual(pal.origin.data.config.fields[1], { name: "local_port", value: "8211" });
+  for (const game of ["rust", "teamspeak"]) {
+    const [newer, older] = body(game, 9987) as Record<string, any>[];
+    assert.equal(newer.protocol.type, "raw-ports");
+    assert.equal(newer.protocol.details.port_type, "udp");
+    assert.equal(older.tunnel_type, null);
+    assert.equal(older.port_type, "udp");
+  }
+  // As it was before there were others.
+  const [terraria] = body("terraria", 7777) as Record<string, any>[];
+  assert.deepEqual(
+    [terraria.url, terraria.name, terraria.tunnel_type, terraria.port_type],
+    ["/tunnels/create", "terraria-7777", "terraria", "tcp"]
+  );
+  assert.equal(wanted(entryWith("ark-sa", {})), null);
+});
+
+test("a tunnel is told from the others by its port and protocol", async () => {
+  const tunnel = (display_address: string, tunnel_type: string | null, port_type: string, port?: number) => ({
+    display_address,
+    tunnel_type,
+    port_type,
+    disabled_reason: null,
+    agent_config: { fields: port ? [{ name: "local_port", value: String(port) }] : [] },
+  });
+  const all = [
+    tunnel("a:1", "minecraft-java", "tcp"),
+    tunnel("b:2", null, "tcp", 8211),
+    tunnel("c:3", "palworld", "udp", 8211),
+    tunnel("d:4", null, "udp", 9987),
+  ];
+  const found = (game: string, port: number) => findTunnel(all, wanted(entryWith(game, { port }))!)?.display_address;
+  assert.equal(found("palworld", 8211), "c:3");
+  assert.equal(found("teamspeak", 9987), "d:4");
+  assert.equal(found("rust", 28015), undefined);
+  assert.equal(found("terraria", 25565), undefined);
+
+  const pal = wanted(entryWith("palworld", {}))!;
+  assert.equal(await publicAddress("x.ply.gg:50123", pal, async () => "203.0.113.7"), "203.0.113.7:50123");
+  assert.equal(await publicAddress("x.ply.gg:50123", pal, () => Promise.reject(new Error())), "x.ply.gg:50123");
+  assert.equal(await publicAddress("x.ply.gg:50123", { ...pal, byIp: false }), "x.ply.gg:50123");
+});
+
+test("a request playit.gg does not understand is put the other way, a refusal is not", async () => {
+  const real = globalThis.fetch;
+  const target = wanted(entryWith("teamspeak", {}))!;
+  const ask = async (...answers: unknown[]) => {
+    const urls: string[] = [];
+    globalThis.fetch = (async (url: string) => {
+      urls.push(new URL(url).pathname);
+      return new Response(JSON.stringify(answers[urls.length - 1]));
+    }) as typeof fetch;
+    return { reason: await requestTunnel(target, "agent", "key"), urls };
+  };
+  try {
+    const invalid = { status: "error", data: { type: "validation", message: "failed to parse body" } };
+    const good = { status: "success", data: { id: "1" } };
+    assert.deepEqual(await ask(good), { reason: null, urls: ["/v1/tunnels/create"] });
+    assert.deepEqual(await ask(invalid, good), { reason: null, urls: ["/v1/tunnels/create", "/tunnels/create"] });
+    const refused = await ask({ status: "fail", data: "RequiresPlayitPremium" }, good);
+    assert.deepEqual(refused, { reason: "RequiresPlayitPremium", urls: ["/v1/tunnels/create"] });
+    assert.match((await ask(invalid, invalid)).reason!, /parse body/);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 test("ports already given to a server are not given out again", async () => {

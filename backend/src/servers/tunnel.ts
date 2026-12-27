@@ -2,9 +2,11 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import { env } from "../config/env";
+import type { TunnelKind } from "../games/game";
 import { hostedGame } from "../games/index";
 import { downloadFile } from "./http-download";
 import { serverPort } from "./connection-doctor";
@@ -253,28 +255,134 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
   return null;
 }
 
+interface Tunnel {
+  display_address: string;
+  tunnel_type: string | null;
+  port_type?: string;
+  disabled_reason: string | null;
+  agent_config?: { fields?: { name: string; value: string }[] };
+}
+
 interface RunData {
   agent_id: string;
-  tunnels: {
-    display_address: string;
-    tunnel_type: string | null;
-    disabled_reason: string | null;
-    agent_config?: { fields?: { name: string; value: string }[] };
-  }[];
+  tunnels: Tunnel[];
   pending: { status_msg: string }[];
 }
 
 /** What playit has to know about a server, or null when its game needs none. */
-function wanted(entry: ServerEntry): { type: string; label: string; port: number } | null {
-  if (entry.game === "minecraft") return { type: "minecraft-java", label: "Minecraft Java", port: serverPort(entry) };
+export interface TunnelTarget extends TunnelKind {
+  label: string;
+  port: number;
+}
+
+export function wanted(entry: ServerEntry): TunnelTarget | null {
+  if (entry.game === "minecraft") {
+    return { type: "minecraft-java", protocol: "tcp", label: "Minecraft Java", port: serverPort(entry) };
+  }
   const game = hostedGame(entry.game);
-  if (!game?.tunnelType || !entry.hosted?.port) return null;
-  return { type: game.tunnelType, label: game.label, port: entry.hosted.port };
+  if (!game?.tunnel || !entry.hosted?.port) return null;
+  return { ...game.tunnel, label: game.label, port: entry.hosted.port };
+}
+
+/** The ports playit.gg assumes when it does not say one. */
+const USUAL_PORT: Record<string, number> = { "minecraft-java": 25565, terraria: 7777 };
+
+/** A server's own tunnel among those of this agent. */
+export function findTunnel(tunnels: Tunnel[], { type, protocol, port }: TunnelTarget): Tunnel | undefined {
+  return tunnels.find((tunnel) => {
+    const local = tunnel.agent_config?.fields?.find((field) => field.name === "local_port")?.value;
+    if (Number(local ?? USUAL_PORT[type ?? ""]) !== port) return false;
+    // One made by hand on playit's site may be of another type, and just as good.
+    if (protocol === "udp") return tunnel.port_type === "udp" || tunnel.port_type === "both";
+    return tunnel.tunnel_type === type;
+  });
+}
+
+/**
+ * The two ways playit.gg has of asking for a tunnel, the likelier one first.
+ *
+ * The older one is known to work for the TCP games. The newer one is what its
+ * own site uses, and has been seen to work for the UDP ones.
+ */
+export function tunnelRequests(target: TunnelTarget, agentId: string): [endpoint: string, body: unknown][] {
+  const { type, protocol, label, port } = target;
+  const name = `${(type ?? label.toLowerCase()).split("-")[0]}-${port}`;
+  const older: [string, unknown] = [
+    "/tunnels/create",
+    {
+      name,
+      tunnel_type: type,
+      port_type: protocol,
+      port_count: 1,
+      origin: { type: "agent", data: { agent_id: agentId, local_ip: "127.0.0.1", local_port: port } },
+      enabled: true,
+      alloc: null,
+      firewall_id: null,
+      proxy_protocol: null,
+    },
+  ];
+  const newer: [string, unknown] = [
+    "/v1/tunnels/create",
+    {
+      name,
+      protocol: type
+        ? { type: "tunnel-type", details: type }
+        : {
+            type: "raw-ports",
+            details: { port_type: protocol, port_count: 1, software_description: `${label} server` },
+          },
+      origin: {
+        type: "agent",
+        data: {
+          agent_id: agentId,
+          config: {
+            fields: [
+              { name: "local_ip", value: "127.0.0.1" },
+              { name: "local_port", value: String(port) },
+            ],
+          },
+        },
+      },
+      endpoint: { type: "region", details: { region: "global", port: null } },
+      enabled: true,
+    },
+  ];
+  return protocol === "tcp" ? [older, newer] : [newer, older];
+}
+
+/** Null once playit.gg has taken the request, or else why it did not. */
+export async function requestTunnel(target: TunnelTarget, agentId: string, secret: string): Promise<string | null> {
+  let reason = "";
+  for (const [endpoint, body] of tunnelRequests(target, agentId)) {
+    const answer = await playit<{ id: string }>(endpoint, body, secret);
+    if (answer.status === "success") return null;
+    // A refusal is an answer. Only a request it did not understand is put differently.
+    if (answer.status === "fail") return typeof answer.data === "string" ? answer.data : JSON.stringify(answer.data);
+    reason ||= JSON.stringify(answer.data);
+  }
+  return reason;
+}
+
+/** The address the way the game takes it. */
+export async function publicAddress(
+  shown: string,
+  { byIp }: TunnelTarget,
+  resolve = async (host: string) => (await dns.lookup(host, { family: 4 })).address
+): Promise<string> {
+  if (!byIp) return shown;
+  const [host, port] = shown.split(":");
+  try {
+    return port ? `${await resolve(host)}:${port}` : shown;
+  } catch {
+    return shown;
+  }
 }
 
 const CREATE_ERRORS: Record<string, string> = {
   RequiresVerifiedAccount: "email",
   RequiresPlayitPremium: "limit",
+  "requires-premium": "limit",
+  "over-port-limit": "limit",
 };
 
 /**
@@ -286,7 +394,7 @@ const CREATE_ERRORS: Record<string, string> = {
 async function resolveAddress(entry: ServerEntry): Promise<void> {
   const target = wanted(entry);
   if (!target) return;
-  const { type, label, port } = target;
+  const { label, port, protocol } = target;
   let asked = false;
   for (let attempt = 0; attempt < 30 && child; attempt++) {
     const secret = readSecret();
@@ -298,42 +406,22 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
         return;
       }
       if (answer.status === "success") {
-        const mine = answer.data.tunnels.find((tunnel) => {
-          const local = tunnel.agent_config?.fields?.find((field) => field.name === "local_port");
-          return tunnel.tunnel_type === type && Number(local?.value ?? (type === "terraria" ? 7777 : 25565)) === port;
-        });
+        const mine = findTunnel(answer.data.tunnels, target);
         if (mine) {
-          problem = mine.disabled_reason;
-          addresses.set(entry.id, mine.display_address);
-          note(`nyilvános cím: ${mine.display_address}`);
+          problem = mine.disabled_reason && (CREATE_ERRORS[mine.disabled_reason] ?? mine.disabled_reason);
+          const address = await publicAddress(mine.display_address, target);
+          addresses.set(entry.id, address);
+          note(`nyilvános cím: ${address}`);
           return;
         }
         if (!asked && answer.data.pending.length === 0) {
           asked = true;
-          const created = await playit<{ id: string }>(
-            "/tunnels/create",
-            {
-              name: `${type.split("-")[0]}-${port}`,
-              tunnel_type: type,
-              port_type: "tcp",
-              port_count: 1,
-              origin: {
-                type: "agent",
-                data: { agent_id: answer.data.agent_id, local_ip: "127.0.0.1", local_port: port },
-              },
-              enabled: true,
-              alloc: null,
-              firewall_id: null,
-              proxy_protocol: null,
-            },
-            secret
-          );
-          if (created.status !== "success") {
-            const reason = created.status === "fail" ? created.data : JSON.stringify(created.data);
+          const reason = await requestTunnel(target, answer.data.agent_id, secret);
+          if (reason !== null) {
             note(`az alagút nem jött létre: ${reason}`);
             problem =
               CREATE_ERRORS[reason] ??
-              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy ${label} alagutat a ${port}-es portra.`;
+              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy ${label} alagutat a ${port}-es ${protocol.toUpperCase()}-portra.`;
             return;
           }
           note("alagút létrehozva, várakozás a címre");

@@ -22,9 +22,9 @@ export interface HostedGame {
   maxPlayers: number;
   /** How friends get in; the interface has its own words for each. */
   joinBy: "code" | "address";
-  /** What playit.gg calls it, for games that need an address from there. */
-  tunnelType?: string;
-  /** What a router has to let through, such as "UDP 7777", for the rest of them. */
+  /** For games that can be joined through an address from playit.gg. */
+  tunnel?: TunnelKind;
+  /** What a router has to let through, such as "UDP 7777", for those without one. */
   routerPorts?(config: HostedConfig): string;
   /** Whether the server reads commands from its console. */
   commands: boolean;
@@ -86,6 +86,14 @@ export interface HostedGame {
   ): Promise<void>;
   /** Has a running one write its world out, for a backup that is up to date. */
   saveNow?(entry: ServerEntry, type: (command: string) => void): Promise<void>;
+}
+
+export interface TunnelKind {
+  /** What playit.gg calls the game, or null for a plain port. */
+  type: string | null;
+  protocol: "tcp" | "udp";
+  /** The game has trouble with names, so its address is given in numbers. */
+  byIp?: boolean;
 }
 
 export interface Launch {

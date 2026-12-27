@@ -59,7 +59,10 @@ ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
 | TeamSpeak 6 | címmel és jelszóval | 20 MB | kevés |
 | Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
 
-- Ezeknél a távoli barátokhoz a **routeren kell portot átirányítani**. A program
+- A **Palworldhöz**, a **TeamSpeakhez** és a **Rusthoz** kérhető ingyenes nyilvános
+  cím a playit.gg-től. A TeamSpeaknél ezen a beszélgetés megy, a fájlküldés nem. A
+  Rustnál másoknak előfordult, hogy a barátaik így nem tudtak belépni.
+- A többinél a távoli barátokhoz a **routeren kell portot átirányítani**. A program
   kiírja, melyikeket.
 - A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni.
 - A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A

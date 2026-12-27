@@ -4630,6 +4630,12 @@ table.file-table tr.file-row:hover {
   margin-bottom: 28px;
 }
 
+#game-router {
+  display: grid;
+  gap: 14px;
+}
+
+#game-router:empty,
 #game-access:empty {
   display: none;
 }

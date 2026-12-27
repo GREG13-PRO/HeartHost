@@ -81,12 +81,129 @@ export function copyOnClick(panel: HTMLElement): void {
   });
 }
 
+interface FarOptions {
+  /** The address, laid out the way the game asks for it. */
+  rows(address: string): string;
+  /** What to do on the router instead. */
+  router(): string;
+  /** What to know about this way in. */
+  note?: string;
+}
+
+/** Getting a public address from playit.gg, and showing it once there is one. */
+export function renderFar(far: HTMLElement, serverId: string, options: FarOptions): () => void {
+  let disposed = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let drawn = "";
+
+  function drawFar(tunnel: TunnelState, supported: boolean) {
+    // Redrawing on every poll would close the details and drop the tick.
+    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.problem]);
+    if (key === drawn) return;
+    drawn = key;
+
+    const problem = tunnel.problem
+      ? `<p class="error-text">${escapeHtml(
+          tunnel.problem in TUNNEL_PROBLEMS ? t(TUNNEL_PROBLEMS[tunnel.problem]) : tunnel.problem
+        )}</p>`
+      : "";
+    const note = options.note ? `<p class="inv-note">${escapeHtml(options.note)}</p>` : "";
+    const waiting = (text: string) => `<p class="inv-wait"><span class="spinner"></span>${escapeHtml(text)}</p>`;
+    const forget = tunnel.claimed
+      ? `<button type="button" class="btn" id="inv-forget">${escapeHtml(t("alagut_lecsatolas"))}</button>`
+      : "";
+    const router = `
+      <details class="inv-more"><summary>${escapeHtml(t("inv_router"))}</summary>
+        <p class="inv-note">${escapeHtml(options.router())}</p>
+      </details>`;
+    const controls = `
+      <div class="inv-actions">
+        <button type="button" class="btn" id="inv-off">${escapeHtml(t("inv_off"))}</button>${forget}
+      </div>`;
+    const heading = `<h4>${escapeHtml(t("inv_far"))}</h4>`;
+
+    if (!supported) {
+      far.innerHTML = `${heading}<p class="inv-note">${escapeHtml(t("alagut_nem_tamogatott"))}</p>${router}`;
+    } else if (tunnel.address) {
+      far.innerHTML = options.rows(tunnel.address) + problem + note + controls;
+    } else if (tunnel.claimUrl) {
+      far.innerHTML = `
+        ${heading}
+        <p>${escapeHtml(t("inv_claim"))}</p>
+        <a class="btn btn-primary" href="${escapeHtml(tunnel.claimUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("inv_open"))}</a>
+        ${waiting(t("inv_waiting"))}${controls}`;
+    } else if (tunnel.running) {
+      far.innerHTML = heading + (problem || waiting(t("inv_asking"))) + controls;
+    } else {
+      // Starting this runs someone else's program and puts the server on the
+      // internet, so what it does is said first and has to be agreed to.
+      far.innerHTML = `
+        ${heading}
+        <p>${escapeHtml(t("inv_far_text"))}</p>
+        ${problem}${note}
+        <p class="inv-note">${escapeHtml(t("alagut_figyelmeztetes"))}</p>
+        <label class="checkbox-row inv-accept">
+          <input type="checkbox" id="inv-accept" /><span>${escapeHtml(t("alagut_elfogadom"))}</span>
+        </label>
+        <div class="inv-actions">
+          <button type="button" class="btn btn-primary" id="inv-get" disabled>${escapeHtml(t("inv_get"))}</button>${forget}
+        </div>
+        ${router}`;
+    }
+
+    const get = far.querySelector<HTMLButtonElement>("#inv-get");
+    const accept = far.querySelector<HTMLInputElement>("#inv-accept");
+    if (get && accept) accept.onchange = () => (get.disabled = !accept.checked);
+
+    const act = (button: HTMLButtonElement | null, call: () => Promise<TunnelState>, busyText?: string) => {
+      if (!button) return;
+      button.onclick = async () => {
+        button.disabled = true;
+        if (busyText) button.textContent = busyText;
+        try {
+          await call();
+        } catch (err) {
+          showToast(messageOf(err), "error");
+        }
+        // Drawn afresh even when nothing changed, to give the button back.
+        drawn = "";
+        void pollFar();
+      };
+    };
+    act(get, () => api.startTunnel(serverId), t("inv_getting"));
+    act(far.querySelector<HTMLButtonElement>("#inv-off"), () => api.stopTunnel(serverId));
+    act(far.querySelector<HTMLButtonElement>("#inv-forget"), () => api.resetTunnel(serverId));
+  }
+
+  async function pollFar() {
+    if (disposed) return;
+    if (timer) clearTimeout(timer);
+    let busy = true;
+    try {
+      const { tunnel, supported } = await api.getTunnel(serverId);
+      if (disposed) return;
+      drawFar(tunnel, supported);
+      busy = tunnel.running && !tunnel.address;
+    } catch {
+      // Asked again below.
+    }
+    // Something is only on its way while the agent runs without an address.
+    if (busy && !disposed) timer = setTimeout(() => void pollFar(), POLL_MS);
+  }
+
+  void pollFar();
+  return () => {
+    disposed = true;
+    if (timer) clearTimeout(timer);
+  };
+}
+
 /** For the games people join by address: Minecraft, and Terraria with a password. */
 export function renderInvitePanel(root: HTMLElement, serverId: string): () => void {
   const terraria = gameOf(serverId) === "terraria";
   const perms = permissionsFor(serverId);
   let disposed = false;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let disposeFar: (() => void) | null = null;
 
   root.innerHTML = `
     <div class="inv">
@@ -147,102 +264,6 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
     } catch (err) {
       if (!disposed) near.innerHTML = `<p class="error-text">${escapeHtml(messageOf(err))}</p>`;
     }
-  }
-
-  let drawn = "";
-
-  function drawFar(tunnel: TunnelState, supported: boolean) {
-    // Redrawing on every poll would close the details and drop the tick.
-    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.problem]);
-    if (key === drawn) return;
-    drawn = key;
-
-    const problem = tunnel.problem
-      ? `<p class="error-text">${escapeHtml(
-          tunnel.problem in TUNNEL_PROBLEMS ? t(TUNNEL_PROBLEMS[tunnel.problem]) : tunnel.problem
-        )}</p>`
-      : "";
-    const waiting = (text: string) => `<p class="inv-wait"><span class="spinner"></span>${escapeHtml(text)}</p>`;
-    const forget = tunnel.claimed
-      ? `<button type="button" class="btn" id="inv-forget">${escapeHtml(t("alagut_lecsatolas"))}</button>`
-      : "";
-    const router = `
-      <details class="inv-more"><summary>${escapeHtml(t("inv_router"))}</summary>
-        <p class="inv-note">${escapeHtml(tf("inv_router_text", { port, address: lan ?? "—" }))}</p>
-      </details>`;
-    const controls = `
-      <div class="inv-actions">
-        <button type="button" class="btn" id="inv-off">${escapeHtml(t("inv_off"))}</button>${forget}
-      </div>`;
-    const heading = `<h4>${escapeHtml(t("inv_far"))}</h4>`;
-
-    if (!supported) {
-      far.innerHTML = `${heading}<p class="inv-note">${escapeHtml(t("alagut_nem_tamogatott"))}</p>${router}`;
-    } else if (tunnel.address) {
-      far.innerHTML = farRows(tunnel.address) + problem + controls;
-    } else if (tunnel.claimUrl) {
-      far.innerHTML = `
-        ${heading}
-        <p>${escapeHtml(t("inv_claim"))}</p>
-        <a class="btn btn-primary" href="${escapeHtml(tunnel.claimUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("inv_open"))}</a>
-        ${waiting(t("inv_waiting"))}${controls}`;
-    } else if (tunnel.running) {
-      far.innerHTML = heading + (problem || waiting(t("inv_asking"))) + controls;
-    } else {
-      // Starting this runs someone else's program and puts the server on the
-      // internet, so what it does is said first and has to be agreed to.
-      far.innerHTML = `
-        ${heading}
-        <p>${escapeHtml(t("inv_far_text"))}</p>
-        ${problem}
-        <p class="inv-note">${escapeHtml(t("alagut_figyelmeztetes"))}</p>
-        <label class="checkbox-row inv-accept">
-          <input type="checkbox" id="inv-accept" /><span>${escapeHtml(t("alagut_elfogadom"))}</span>
-        </label>
-        <div class="inv-actions">
-          <button type="button" class="btn btn-primary" id="inv-get" disabled>${escapeHtml(t("inv_get"))}</button>${forget}
-        </div>
-        ${router}`;
-    }
-
-    const get = far.querySelector<HTMLButtonElement>("#inv-get");
-    const accept = far.querySelector<HTMLInputElement>("#inv-accept");
-    if (get && accept) accept.onchange = () => (get.disabled = !accept.checked);
-
-    const act = (button: HTMLButtonElement | null, call: () => Promise<TunnelState>, busyText?: string) => {
-      if (!button) return;
-      button.onclick = async () => {
-        button.disabled = true;
-        if (busyText) button.textContent = busyText;
-        try {
-          await call();
-        } catch (err) {
-          showToast(messageOf(err), "error");
-        }
-        // Drawn afresh even when nothing changed, to give the button back.
-        drawn = "";
-        void pollFar();
-      };
-    };
-    act(get, () => api.startTunnel(serverId), t("inv_getting"));
-    act(far.querySelector<HTMLButtonElement>("#inv-off"), () => api.stopTunnel(serverId));
-    act(far.querySelector<HTMLButtonElement>("#inv-forget"), () => api.resetTunnel(serverId));
-  }
-
-  async function pollFar() {
-    if (disposed) return;
-    if (timer) clearTimeout(timer);
-    let busy = true;
-    try {
-      const { tunnel, supported } = await api.getTunnel(serverId);
-      if (disposed) return;
-      drawFar(tunnel, supported);
-      busy = tunnel.running && !tunnel.address;
-    } catch {
-      // Asked again below.
-    }
-    // Something is only on its way while the agent runs without an address.
-    if (busy && !disposed) timer = setTimeout(() => void pollFar(), POLL_MS);
   }
 
   // ------------------------------------------------------------- who may join
@@ -347,13 +368,17 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
 
   // The router instructions name this machine's address, so that comes first.
   void loadNear().then(() => {
-    if (perms.settings) void pollFar();
+    if (disposed || !perms.settings) return;
+    disposeFar = renderFar(far, serverId, {
+      rows: farRows,
+      router: () => tf("inv_router_text", { port, address: lan ?? "—" }),
+    });
   });
   // Terraria's password is what keeps strangers out; it has no list of names.
   if (perms.players && !terraria) void loadWho();
 
   return () => {
     disposed = true;
-    if (timer) clearTimeout(timer);
+    disposeFar?.();
   };
 }
