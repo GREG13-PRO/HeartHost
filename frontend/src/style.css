@@ -5131,3 +5131,84 @@ table.file-table tr.file-row:hover {
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------- all games */
+
+.cat {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 36px var(--gap-xl);
+}
+
+.cat #cat-search {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 16px;
+}
+
+.cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 20px;
+}
+
+.cat-chip {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cat-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.cat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.cat-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.cat-card p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.cat-card .btn,
+.cat-card .cat-status {
+  margin-top: auto;
+  padding-top: 8px;
+  align-self: flex-start;
+}
+
+.cat-card .btn {
+  padding-bottom: 8px;
+}
+
+.cat-card[data-status="planned"] .cat-status {
+  color: var(--accent);
+}
+
+.cat-none {
+  color: var(--text-dim);
+}

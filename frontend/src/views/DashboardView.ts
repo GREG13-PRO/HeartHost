@@ -2,6 +2,7 @@ import { api, ApiError } from "../api";
 import { t, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n";
 import { showToast } from "../components/Toast";
 import { openModal } from "../components/Modal";
+import { renderCatalog } from "./CatalogView";
 import { renderWizard } from "./WizardView";
 import { renderServerView } from "./ServerView";
 import { renderUsersView } from "./UsersView";
@@ -54,6 +55,7 @@ interface Route {
 
 const ROUTES: Route[] = [
   { hash: "#", label: "kezdolap", icon: "home", inNav: true },
+  { hash: "#/games", label: "cat_title", icon: "grid", inNav: true },
   { hash: "#/admin", label: "kezeles", icon: "sliders", adminOnly: true, inNav: true },
   { hash: "#/xp", label: "admin_szintek", icon: "star", inNav: true },
   { hash: "#/new", label: "wz_title", icon: "plus", adminOnly: true },
@@ -682,6 +684,12 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
         first: servers.length === 0,
         onCreated: () => void refreshList(),
       });
+      renderList();
+      return;
+    }
+
+    if (location.hash === "#/games") {
+      disposeServerView = renderCatalog(mainContent);
       renderList();
       return;
     }

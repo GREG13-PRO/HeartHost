@@ -53,6 +53,14 @@ const GAME_TEXT: Record<Game, LocaleKey> = {
   "core-keeper": "game_core_keeper_text",
 };
 
+/** Chosen on the page of all games, for the wizard that opens next. */
+let wanted: Game | null = null;
+
+export function openWizardWith(game: Game): void {
+  wanted = game;
+  location.hash = "#/new";
+}
+
 export function renderWizard(
   root: HTMLElement,
   options: { first: boolean; onCreated: () => void }
@@ -60,6 +68,8 @@ export function renderWizard(
   let disposed = false;
   let disposeInvite: (() => void) | null = null;
   let game: Game = "minecraft";
+  const asked = wanted;
+  wanted = null;
 
   const page = (body: string) => {
     root.innerHTML = `<div class="wz"><div class="wz-inner">${body}</div></div>`;
@@ -78,6 +88,7 @@ export function renderWizard(
       <div class="field" id="wz-games" hidden>
         <label id="wz-game-label">${escapeHtml(t("wz_game"))}</label>
         <div class="wz-games" role="group" aria-labelledby="wz-game-label"></div>
+        <p class="wz-hint"><a href="#/games">${escapeHtml(t("cat_all"))}</a></p>
       </div>
       <div class="field">
         <label for="wz-name">${escapeHtml(t("wz_name"))}</label>
@@ -203,6 +214,10 @@ export function renderWizard(
           showFields();
         };
       });
+      if (asked && offers.some((found) => found.id === asked)) {
+        game = asked;
+        showFields();
+      }
     })
     // Without an answer there is nothing to choose from, and Minecraft it is.
     .catch(() => undefined);

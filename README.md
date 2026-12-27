@@ -51,6 +51,8 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
 
 ## Mit tud
 
+- **Játékok**: közel 90 játék listája keresővel és kategóriákkal. Mindegyiknél
+  látszik, készíthető-e már hozzá szerver.
 - **Szerverek**: indítás, leállítás, újraindítás összeomlás után, élő konzol,
   ütemezett feladatok, makrók. Telepítő Paper, Purpur, Vanilla, Fabric, Quilt,
   Forge, NeoForge, BungeeCord és Velocity szerverhez.
