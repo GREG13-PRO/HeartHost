@@ -7,10 +7,8 @@ A dashboard asztali változata Windowsra és macOS-re. Kétféleképpen használ
 - **Saját szerver**: az app a csomagolt backendet ezen a gépen indítja el. A panel
   ilyenkor csak erről a gépről érhető el (`127.0.0.1`).
 
-> **A 3.0.8-as telepítő hibás.** A beállító képernyő gombjai nem működnek, a
-> Saját szerver mód pedig nem tudja megjeleníteni a panelt. A kódban mindkettő
-> javítva van, és a 3.0.8 utáni kiadásokban már jó lesz. Addig nyisd meg a
-> dashboardot böngészőből, vagy készíts saját telepítőt az itteni leírás szerint.
+> A 3.0.8-as telepítőben a beállító képernyő és a Saját szerver mód hibás volt.
+> Ha az van fent, telepítsd a 3.0.9-et vagy újabbat.
 
 ## Első indítás
 
