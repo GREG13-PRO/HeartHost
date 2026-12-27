@@ -118,6 +118,22 @@ export function setupConsoleWebSocket(httpServer: HttpServer): void {
     }
     const serverId = match[1];
 
+    // A browser always sends Origin here; a foreign one means another page is riding the session cookie.
+    const origin = req.headers.origin;
+    if (origin) {
+      let originHost = "";
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        originHost = "";
+      }
+      if (originHost !== req.headers.host) {
+        socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+    }
+
     void (async () => {
       try {
         await runSessionMiddleware(req);

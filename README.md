@@ -113,7 +113,9 @@ A "+ Új szerver" gombbal add meg:
 - A jelszó bcrypt hash-ként van tárolva `.env`-ben, a bejelentkezés rate-limitelt.
 - Ha a dashboard a helyi hálózaton kívülről is elérhető, tegyél elé egy
   reverse proxy-t (nginx/Caddy) HTTPS-sel — a jelszó plain HTTP felett
-  lehallgatható.
+  lehallgatható. A proxy adja tovább az eredeti `Host` fejlécet (nginx:
+  `proxy_set_header Host $host;`), különben az élő konzol 403-mal elutasítja
+  a kapcsolatot.
 - A fájlkezelő minden művelete a szerver saját mappájára van korlátozva
   (path-traversal és symlink-escape védelemmel), de RCON jelszavak
   `backend/data/servers.json`-ban tárolódnak — ne kerüljön verziókezelésbe
