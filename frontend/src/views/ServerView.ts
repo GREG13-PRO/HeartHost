@@ -24,6 +24,7 @@ import { renderPlayerProfiles } from "../components/PlayerProfiles";
 import { renderConnectionDoctor } from "../components/ConnectionDoctor";
 import { renderInvitePanel } from "../components/InvitePanel";
 import { renderSimpleHome } from "../components/SimpleHome";
+import { mountSleepCard } from "../components/SleepCard";
 import { renderGameSettings, renderInvite } from "../components/GamePanels";
 import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
@@ -260,14 +261,13 @@ export function renderServerView(
     disposeTab?.();
     disposeTab = null;
 
-    const content0 = root.querySelector<HTMLDivElement>("#tab-content");
-    if (content0) {
-      if (tabDirection) content0.dataset.dir = tabDirection;
-      else delete content0.dataset.dir;
-      tabDirection = null;
-    }
+    // Missing for a server that no longer exists: there is only a message then.
+    const content = root.querySelector<HTMLDivElement>("#tab-content");
+    if (!content) return;
+    if (tabDirection) content.dataset.dir = tabDirection;
+    else delete content.dataset.dir;
+    tabDirection = null;
 
-    const content = root.querySelector<HTMLDivElement>("#tab-content")!;
     // The simple view has its own, larger controls; two sets of the same
     // buttons on one screen is one question too many.
     root.classList.toggle("simple-view", getSimpleMode());
@@ -2693,6 +2693,7 @@ export function renderServerView(
             : ""
         }
       </div>
+      <section class="sh-card" id="sleep-card" style="margin-top:1.2rem;" hidden></section>
       <div id="backups" style="margin-top:2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
           <h3 style="margin:0;font-size:1rem;">${t("mentesek")}</h3>
@@ -2702,6 +2703,7 @@ export function renderServerView(
       </div>
       ${hosted ? "" : renderConfigHistorySection() + renderDnaSection() + renderMigrationSection()}
     `;
+    mountSleepCard(content.querySelector<HTMLElement>("#sleep-card")!, serverId)(server);
     const reload = async () => {
       await load();
       callbacks.onChanged();

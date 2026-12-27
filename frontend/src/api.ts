@@ -134,13 +134,15 @@ export const api = {
     return servers.map(rememberGame);
   },
   async getServer(id: string): Promise<ServerWithStatus> {
-    const { server, running, players, resources } = await request<{
+    const { server, ...status } = await request<{
       server: ServerWithStatus;
       running: boolean;
+      asleep: boolean;
+      canSleep: boolean;
       players: ServerWithStatus["players"];
       resources: ServerWithStatus["resources"];
     }>(`/servers/${id}`);
-    return rememberGame({ ...server, running, players, resources });
+    return rememberGame({ ...server, ...status });
   },
   async createServer(input: ServerEntryInput): Promise<ServerWithStatus> {
     const { server } = await request<{ server: ServerWithStatus }>("/servers", {
@@ -161,6 +163,9 @@ export const api = {
   },
   async startServer(id: string): Promise<void> {
     await request(`/servers/${id}/start`, { method: "POST" });
+  },
+  async setSleep(id: string, enabled: boolean | "auto", locale: string): Promise<void> {
+    await request(`/servers/${id}/sleep`, { method: "PUT", body: JSON.stringify({ enabled, locale }) });
   },
   async stopServer(id: string): Promise<void> {
     await request(`/servers/${id}/stop`, { method: "POST" });

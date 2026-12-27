@@ -15,6 +15,7 @@ import { startConnectionMonitor } from "./servers/connection-monitor";
 import { startReleaseWatcher } from "./app-dist/github-sync";
 import { startTimeMachine } from "./servers/world-timeline";
 import { startStatsCollector } from "./servers/stats";
+import { startSleepWatch } from "./servers/sleep";
 import { hasScreen, ownedServerNames, stopOwnedServers } from "./servers/process-manager";
 import { stopProcessHelper } from "./servers/host-info";
 import { closeRouterOnShutdown, resumeRouter } from "./servers/router-ports";
@@ -58,6 +59,7 @@ async function main() {
   void startReleaseWatcher();
   startTimeMachine();
   startStatsCollector();
+  startSleepWatch();
 
   httpServer.listen(env.port, env.host, () => {
     console.log(`Hearthost listening on http://localhost:${env.port}`);

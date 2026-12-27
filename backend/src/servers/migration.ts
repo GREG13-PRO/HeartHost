@@ -10,6 +10,7 @@ import { snapshotConfigs } from "./config-history";
 import { resolveSafePath } from "../files/safe-path";
 import { extractZip } from "../files/zip";
 import type { ServerEntry } from "../types";
+import { endSleep } from "./sleep";
 
 /**
  * Moving a server to another machine.
@@ -133,6 +134,7 @@ export async function restoreBundle(entry: ServerEntry, zipPath: string): Promis
   if (await isServerRunning(entry)) {
     throw new MigrationError("Ehhez le kell állítani a szervert.");
   }
+  await endSleep(entry.id);
 
   const staging = await fsp.mkdtemp(path.join(os.tmpdir(), "mcdash-bundle-"));
   try {

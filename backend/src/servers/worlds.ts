@@ -7,6 +7,7 @@ import { readProperties, writeProperties } from "./properties";
 import { clearMapCache } from "./map-service";
 import { snapshotConfigs } from "./config-history";
 import type { ServerEntry } from "../types";
+import { endSleep } from "./sleep";
 
 /**
  * The worlds sitting in a server's folder, and the settings that decide which
@@ -130,6 +131,7 @@ async function assertStopped(entry: ServerEntry): Promise<void> {
   if (await isServerRunning(entry)) {
     throw new WorldError("Ehhez le kell állítani a szervert.");
   }
+  await endSleep(entry.id);
 }
 
 export interface CreateWorldInput {

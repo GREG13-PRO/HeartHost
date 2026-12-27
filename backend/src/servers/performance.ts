@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import { listInstalledPlugins } from "./plugin-manager";
 import { consoleLogPath, isServerRunning, sendCommand } from "./process-manager";
-import { managedJavaCommand, splitManagedScript, UTF8_FLAGS } from "./java-runtime";
+import { managedJavaCommand, memoryFlags, splitManagedScript, UTF8_FLAGS } from "./java-runtime";
 import type { ServerEntry } from "../types";
 
 // --------------------------------------------------------- plugin conflicts
@@ -265,7 +265,9 @@ export async function recommendJvmFlags(entry: ServerEntry, requestedHeapMb?: nu
   }
 
   const large = recommendedHeapMb >= 12 * 1024;
-  const flags = [
+  // Reserving all of it up front is for a machine that has nothing else to do.
+  const shared = hostMemoryMb < 17 * 1024;
+  const flags = shared ? memoryFlags(recommendedHeapMb) : [
     `-Xms${recommendedHeapMb}M`,
     `-Xmx${recommendedHeapMb}M`,
     "-XX:+UseG1GC",
@@ -290,7 +292,9 @@ export async function recommendJvmFlags(entry: ServerEntry, requestedHeapMb?: nu
     "-Daikars.new.flags=true",
   ];
   notes.push(
-    large
+    shared
+      ? "Takarékos beállítás: a szerver visszaadja a memóriát, amire épp nincs szüksége."
+      : large
       ? "12 GB fölött a G1 régióméret és az új generáció aránya eltér - a script ehhez van igazítva."
       : "12 GB alatti heaphez való beállítások."
   );

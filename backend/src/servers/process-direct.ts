@@ -67,7 +67,9 @@ export function pidsDirect(): Map<string, number> {
 function launcher(startScript: string): { command: string; args: string[] } {
   const lower = startScript.toLowerCase();
   if (lower.endsWith(".bat") || lower.endsWith(".cmd")) {
-    return { command: process.env.COMSPEC ?? "cmd.exe", args: ["/c", startScript] };
+    // By its name alone it is not found where Windows is told to be careful
+    // (NoDefaultCurrentDirectoryInExePath).
+    return { command: process.env.COMSPEC ?? "cmd.exe", args: ["/c", path.isAbsolute(startScript) ? startScript : `.\\${startScript}`] };
   }
   if (lower.endsWith(".sh")) {
     return { command: "bash", args: [startScript] };

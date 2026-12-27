@@ -6,6 +6,7 @@ import { env } from "../config/env";
 import { serverRegistry } from "./registry";
 import { isServerRunning, sendCommand } from "./process-manager";
 import type { ServerEntry } from "../types";
+import { endSleep } from "./sleep";
 
 /**
  * Minute-by-minute world snapshots you can scrub back through.
@@ -210,6 +211,7 @@ export async function restoreSnapshot(entry: ServerEntry, id: string): Promise<n
   }
   const file = path.join(snapshotsDir(entry), `${id}.json`);
   if (!fs.existsSync(file)) throw new TimelineError("Nincs ilyen pillanatkép.");
+  await endSleep(entry.id);
 
   const manifest = JSON.parse(await fsp.readFile(file, "utf-8")) as Manifest;
   let restored = 0;
@@ -339,6 +341,7 @@ export async function restoreFiles(
     throw new TimelineError("A visszaállításhoz le kell állítani a szervert.");
   }
   const manifest = await readManifest(entry, id);
+  await endSleep(entry.id);
   const wanted = new Set(paths);
   let restored = 0;
   for (const [rel, { hash }] of Object.entries(manifest.files)) {

@@ -214,6 +214,17 @@ class ServerRegistry {
     return updated;
   }
 
+  /** Whether it sleeps while it is empty, and the language it tells friends so in. */
+  setSleep(id: string, sleep: ServerEntry["sleep"]): ServerEntry {
+    this.ensureLoaded();
+    const existing = this.entries.get(id);
+    if (!existing) throw new Error(`Server not found: ${id}`);
+    const updated = { ...existing, sleep, updatedAt: new Date().toISOString() };
+    this.entries.set(id, updated);
+    this.persist();
+    return updated;
+  }
+
   update(id: string, input: Partial<ServerEntryInput>): ServerEntry {
     this.ensureLoaded();
     const existing = this.entries.get(id);

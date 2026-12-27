@@ -86,6 +86,10 @@ ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
 - **Szerverek**: indítás, leállítás, újraindítás összeomlás után, élő konzol,
   ütemezett feladatok, makrók. Telepítő Paper, Purpur, Vanilla, Fabric, Quilt,
   Forge, NeoForge, BungeeCord és Velocity szerverhez.
+- **Alvás, ha üres**: ha 10 percig senki sincs bent, a szerver ment, leáll, és
+  felszabadítja a memóriát. Ha valaki be akar lépni, magától elindul.
+  Minecraftnál, Terrariánál, Palworldnél és Rustnál kapcsolható be. Az ébresztést
+  a Palworld és a Rust saját programjával még nem próbáltuk ki.
 - **Játékosok**: chat, profilok, whitelist és tiltások, LuckPerms-szerkesztő,
   és egy oldal, ami megmondja, miért nem tud valaki belépni.
 - **Világ**: 2D és 3D térkép a világ fájljaiból, schematicok, mentések, és

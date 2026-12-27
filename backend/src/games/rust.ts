@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fsp from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { asciiName, newPassword, onWindows, saveDir, type GameState, type HostedGame } from "./game";
 import { folderName, freePort, isTcpFree, isUdpFree, linkFolder } from "./game-files";
@@ -17,6 +18,11 @@ import type { HostedConfig, ServerEntry } from "../types";
 
 const app = steamApp("258550", "rust", "RustDedicated.exe", "Rust");
 const MAX_PLAYERS = 10;
+/** Smaller than the usual 4000: quicker to make, and lighter on memory. */
+const WORLD_SIZE = 3000;
+/** On a machine with 8 GB. An empty server took 2.9 GB with it. */
+const SMALL_WORLD_SIZE = 1500;
+const worldSizeFor = (memoryBytes: number) => (memoryBytes < 12 * 1024 ** 3 ? SMALL_WORLD_SIZE : WORLD_SIZE);
 const logFile = (entry: ServerEntry) => path.join(entry.folder, "rust.log");
 
 export function launchArguments(name: string, id: string, log: string, config: HostedConfig): string[] {
@@ -27,8 +33,7 @@ export function launchArguments(name: string, id: string, log: string, config: H
     ...["+server.queryport", String(config.queryPort)],
     ...["+server.level", "Procedural Map"],
     ...["+server.seed", String(config.seed)],
-    // Smaller than the usual 4000: quicker to make, and lighter on memory.
-    ...["+server.worldsize", "3000"],
+    ...["+server.worldsize", String(config.worldSize ?? WORLD_SIZE)],
     ...["+server.maxplayers", String(MAX_PLAYERS)],
     // Not starting with a sign that would make it a switch.
     ...["+server.hostname", asciiName(name).replace(/^[+-]+/, "") || "Hearthost"],
@@ -45,6 +50,26 @@ export function readPlayers(state: GameState, answer: string): void {
   const players = JSON.parse(answer) as { SteamID?: unknown; DisplayName?: unknown }[];
   if (!Array.isArray(players)) throw new Error("Not a list of players");
   state.names = new Map(players.map((player, i) => [String(player.SteamID ?? i), String(player.DisplayName ?? "?")]));
+}
+
+/** When the world was last written out, and how much of it there is. */
+async function lastSave(entry: ServerEntry): Promise<string> {
+  const names = (await fsp.readdir(saveDir(entry)).catch(() => [])).filter((name) => name.endsWith(".sav"));
+  const stats = await Promise.all(names.map((name) => fsp.stat(path.join(saveDir(entry), name)).catch(() => null)));
+  return stats.map((stat) => `${stat?.mtimeMs} ${stat?.size}`).join();
+}
+
+/** It answers at once, and writes the file in the seconds after. */
+async function saveWorld(entry: ServerEntry): Promise<void> {
+  const before = await lastSave(entry);
+  await webRcon(entry, "server.save", 20_000);
+  let seen = before;
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const now = await lastSave(entry);
+    if (now !== before && now === seen) return;
+    seen = now;
+  }
 }
 
 export const rust: HostedGame = {
@@ -64,7 +89,7 @@ export const rust: HostedGame = {
   commands: false,
   downloadMb: 5900,
   neededBytes: 15 * 1024 ** 3,
-  minimumMemoryMb: 12_000,
+  minimumMemoryMb: 7_000,
   roomyMemoryMb: 24_000,
   untested: true,
 
@@ -85,6 +110,7 @@ export const rust: HostedGame = {
       controlPort: port + 2,
       adminPassword: newPassword(),
       seed: crypto.randomInt(1, 2_147_483_647),
+      worldSize: worldSizeFor(os.totalmem()),
     };
   },
   assertConfig: () => undefined,
@@ -113,5 +139,7 @@ export const rust: HostedGame = {
     await webRcon(entry, "quit");
     if (state) state.quitting = true;
   },
-  saveNow: async (entry) => void (await webRcon(entry, "server.save", 20_000)),
+  // Nobody else has a reason to send several packets there; see the counting.
+  wakesOn: () => true,
+  saveNow: saveWorld,
 };

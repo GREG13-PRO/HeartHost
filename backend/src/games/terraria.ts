@@ -173,6 +173,17 @@ export function readLine(state: GameState, raw: string): void {
   if (left) state.names.delete(left[1]);
 }
 
+/** What the game says first: its kind of message, and "Terraria" with a number. */
+export const isJoining = (data: Buffer): boolean => data[2] === 1 && /^Terraria\d+/.test(data.toString("latin1", 4));
+
+/** The message that sends somebody away and shows them a text. */
+export function turnAway(text: string): Buffer {
+  const words = Buffer.from(text, "utf-8").subarray(0, 127);
+  const message = Buffer.concat([Buffer.from([0, 0, 2, 0, words.length]), words]);
+  message.writeUInt16LE(message.length);
+  return message;
+}
+
 export const terraria: HostedGame = {
   id: "terraria",
   label: "Terraria",
@@ -219,6 +230,8 @@ export const terraria: HostedGame = {
   nothingToLose: (entry) => !fs.existsSync(worldFile(entry)),
   worldFile: /^world\.wld$/,
   askToStop: async (_pid, type) => type("exit"),
+  wakesOn: isJoining,
+  turnAway,
   saveNow: async (entry, type) => {
     const written = () => fs.statSync(worldFile(entry), { throwIfNoEntry: false })?.mtimeMs;
     const before = written();

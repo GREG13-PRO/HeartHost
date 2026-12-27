@@ -57,6 +57,8 @@ export interface HostedConfig {
   adminPassword?: string;
   /** What Rust makes its map out of. */
   seed?: number;
+  /** How large that map is; it cannot change without becoming another one. */
+  worldSize?: number;
   /** Where the game is installed, for a server that comes with it. */
   gameDir?: string;
 }
@@ -76,6 +78,8 @@ export interface ServerEntry {
   scheduledRestart: ScheduledRestartConfig;
   crashRestart: CrashRestartConfig;
   timeMachine: TimeMachineConfig;
+  /** Set when it closes while nobody is in, and starts again when somebody comes. */
+  sleep?: { locale: string };
   createdAt: string;
   updatedAt: string;
   order: number;

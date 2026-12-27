@@ -171,6 +171,25 @@ export const UTF8_FLAGS =
   "-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8";
 
 /**
+ * How much memory a server may take, and that it gives back what it does not use.
+ *
+ * Java holds on to memory it once had. Told to look at it now and then, and to
+ * keep less in reserve, an empty Paper server took 550 MB instead of 810, and
+ * started as fast. The look only happens when nothing else made it clean up, so
+ * a busy server does not notice. Compact headers came with Java 25; an older one
+ * would refuse to start over an option it does not know, unless told not to.
+ */
+export const memoryFlags = (memoryMb: number): string[] => [
+  `-Xmx${memoryMb}M`,
+  "-XX:+IgnoreUnrecognizedVMOptions",
+  "-XX:G1PeriodicGCInterval=30000",
+  "-XX:MinHeapFreeRatio=10",
+  "-XX:MaxHeapFreeRatio=25",
+  "-XX:+UseStringDeduplication",
+  "-XX:+UseCompactObjectHeaders",
+];
+
+/**
  * The lines of a start.bat that find Java.
  *
  * Relative to the script where possible: a path with an accented user name in

@@ -172,6 +172,8 @@ import { filesRouter } from "../files/fs.routes";
 import { requireAdmin, requirePermission } from "../auth/auth.middleware";
 import { gameRouter } from "../games/games.routes";
 import type { ServerEntryInput } from "../types";
+import { askFirewall, canSleep, endSleep, isAsleep, sleepsByDefault } from "./sleep";
+import { knownLocale } from "./sleep-texts";
 
 export const serversRouter = Router();
 
@@ -244,6 +246,7 @@ serversRouter.get("/", async (req, res) => {
     entries.map(async (entry) => ({
       ...toPublicEntry(entry),
       running: await isServerRunning(entry),
+      asleep: isAsleep(entry.id),
       players: getCachedPlayers(entry.id) ?? null,
       resources: usage.get(entry.id) ?? null,
     }))
@@ -277,6 +280,8 @@ serversRouter.get("/:id", requireAnyPermission, async (req, res) => {
   res.json({
     server: toPublicEntry(entry),
     running,
+    asleep: isAsleep(entry.id),
+    canSleep: canSleep(entry),
     players: getCachedPlayers(entry.id) ?? null,
     resources: usage.get(entry.id) ?? null,
   });
@@ -291,6 +296,25 @@ serversRouter.put("/:id", requirePermission("settings"), (req, res) => {
   }
 });
 
+serversRouter.put("/:id/sleep", requirePermission("settings"), async (req, res) => {
+  const entry = serverRegistry.get(req.params.id);
+  if (!entry) {
+    res.status(404).json({ error: "Server not found" });
+    return;
+  }
+  // "auto" is for a new one: what suits a machine with this much memory.
+  const auto = req.body?.enabled === "auto";
+  const enabled = auto ? canSleep(entry) && sleepsByDefault() : req.body?.enabled === true;
+  if (enabled && !canSleep(entry)) {
+    res.status(400).json({ error: "Ez a szerver nem tud magától elaludni és felébredni." });
+    return;
+  }
+  if (enabled) askFirewall();
+  else await endSleep(entry.id);
+  serverRegistry.setSleep(entry.id, enabled ? { locale: knownLocale(req.body?.locale) } : undefined);
+  res.json({ ok: true });
+});
+
 serversRouter.delete("/:id", requireAdmin, async (req, res) => {
   const entry = serverRegistry.get(req.params.id);
   if (!entry) {
@@ -302,6 +326,7 @@ serversRouter.delete("/:id", requireAdmin, async (req, res) => {
     return;
   }
   try {
+    await endSleep(entry.id);
     serverRegistry.remove(req.params.id);
   void closeRouter(req.params.id).catch(() => undefined);
     // Its schedules would otherwise sit in the data directory forever, keyed by

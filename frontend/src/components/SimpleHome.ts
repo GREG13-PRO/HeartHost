@@ -7,6 +7,7 @@ import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
 import { INVITE_CARD_TEXT, problemText } from "./GamePanels";
+import { mountSleepCard } from "./SleepCard";
 import { showToast } from "./Toast";
 import type { BackupInfo, ServerWithStatus, StartProblem } from "../types";
 
@@ -20,10 +21,11 @@ import type { BackupInfo, ServerWithStatus, StartProblem } from "../types";
 
 const REFRESH_MS = 3000;
 
-type Phase = "running" | "starting" | "stopping" | "stopped" | "problem";
+type Phase = "running" | "asleep" | "starting" | "stopping" | "stopped" | "problem";
 
 const PHASES: Record<Phase, { title: LocaleKey; text: LocaleKey | null }> = {
   running: { title: "sh_running", text: "sh_running_sub" },
+  asleep: { title: "sl_title", text: "sl_sub" },
   starting: { title: "sh_starting", text: "sh_starting_sub" },
   stopping: { title: "sh_stopping", text: null },
   stopped: { title: "sh_stopped", text: "sh_stopped_sub" },
@@ -76,6 +78,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
             <button type="button" class="btn btn-quiet" id="sh-backups">${escapeHtml(t("sh_backup_all"))}</button>
           </div>
         </section>
+        <section class="sh-card" id="sh-sleep" hidden></section>
       </div>
     </div>`;
 
@@ -93,6 +96,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
       return server.players || (game === "minecraft" && !server.rcon.enabled) ? "running" : "starting";
     }
     if (asked === "starting") return "starting";
+    if (server.asleep) return "asleep";
     return problem ? "problem" : "stopped";
   }
 
@@ -116,7 +120,8 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     power.innerHTML = server.running
       ? `<button type="button" class="btn btn-big" data-do="restart" ${busy}>${escapeHtml(t("utemezes_ujrainditas"))}</button>
          <button type="button" class="btn btn-big btn-danger" data-do="stop" ${busy}>${icon("stop", 16)} ${escapeHtml(t("utemezes_leallitas"))}</button>`
-      : `${phase === "problem" ? `<button type="button" class="btn btn-big" data-do="console">${escapeHtml(t("sh_console"))}</button>` : ""}
+      : `${phase === "asleep" ? `<button type="button" class="btn btn-big" data-do="stop" ${busy}>${escapeHtml(t("utemezes_leallitas"))}</button>` : ""}
+         ${phase === "problem" ? `<button type="button" class="btn btn-big" data-do="console">${escapeHtml(t("sh_console"))}</button>` : ""}
          <button type="button" class="btn btn-big btn-primary" data-do="start" ${busy}>${icon("play", 16)} ${escapeHtml(t("utemezes_inditas"))}</button>`;
     power.querySelectorAll<HTMLButtonElement>("[data-do]").forEach((button) => {
       button.onclick = () => void press(button.dataset.do!);
@@ -130,6 +135,8 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
             server.running && server.players?.online ? tf("sh_count", { n: server.players.online }) : t("sh_nobody")
           )}</p>`;
   }
+
+  const drawSleep = perms.settings ? mountSleepCard(part("sh-sleep"), serverId) : () => undefined;
 
   async function press(what: string) {
     if (what === "console") return jumpTo({ serverId, tab: "console" });
@@ -160,7 +167,10 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
       }
       if (server.running) problem = null;
       if (!asked) wasRunning = server.running;
-      if (!disposed) draw(server);
+      if (!disposed) {
+        draw(server);
+        drawSleep(server);
+      }
     } catch {
       // The next round asks again.
     }

@@ -175,6 +175,13 @@ addresses Hearthost shows already include it.
 
 You should be in your own world.
 
+**Sleep when empty.** On a computer with up to 16 GB of memory, a new server goes
+to sleep when nobody has been in for 10 minutes: it saves, closes, and gives its
+memory back. When someone on your list tries to join, it starts by itself, and
+they can get in a minute or two later. Only looking at the server list does not
+wake it. You can turn this off on the server's page. Hearthost has to stay open
+for it to work, and if Windows asks whether it may use the network, allow it.
+
 ---
 
 ## 5. The five screens

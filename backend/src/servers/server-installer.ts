@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fetchText, fetchJson, downloadFile } from "./http-download";
 import { writeProperties } from "./properties";
-import { ensureJava, managedJavaCommand, windowsJavaPreamble, UTF8_FLAGS } from "./java-runtime";
+import { ensureJava, managedJavaCommand, memoryFlags, windowsJavaPreamble, UTF8_FLAGS } from "./java-runtime";
 import type { ReportProgress } from "./install-progress";
 import type { ServerInstallSettings, ServerInstallType } from "../types";
 
@@ -196,7 +196,7 @@ function applyServerProperties(folder: string, settings: ServerInstallSettings):
  */
 async function writeLaunchScript(target: InstallTarget, jarName: string, nogui: boolean): Promise<string> {
   const { folder, java, memoryMb } = target;
-  const args = `-Xmx${memoryMb}M -jar ${jarName}${nogui ? " -nogui" : ""}`;
+  const args = `${memoryFlags(memoryMb).join(" ")} -jar ${jarName}${nogui ? " -nogui" : ""}`;
   if (process.platform === "win32") {
     const lines = [
       ...windowsJavaPreamble(folder, java ?? "java"),
@@ -417,7 +417,7 @@ async function finishModLoaderInstall(target: InstallTarget): Promise<InstallRes
   // The installer writes run.sh or run.bat depending on where it ran.
   const runner = process.platform === "win32" ? "run.bat" : "run.sh";
   if (fs.existsSync(path.join(folder, runner))) {
-    await fsp.writeFile(path.join(folder, "user_jvm_args.txt"), `-Xmx${memoryMb}M\n${process.platform === "win32" ? `${UTF8_FLAGS.split(" ").join("\n")}\n` : ""}`);
+    await fsp.writeFile(path.join(folder, "user_jvm_args.txt"), `${memoryFlags(memoryMb).join("\n")}\n${process.platform === "win32" ? `${UTF8_FLAGS.split(" ").join("\n")}\n` : ""}`);
     // The runner forwards its arguments to the JVM launcher, and `nogui` is
     // what suppresses the Swing server GUI on a headless box.
     if (process.platform === "win32") {

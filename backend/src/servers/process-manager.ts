@@ -236,6 +236,8 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   }
   const useScreen = await hasScreen();
   if (useScreen) await assertScreenInstalled();
+  // Something may be waiting on its port in its place, if it was asleep.
+  await (await import("./sleep")).endSleep(entry.id, true);
   // Starting it is the clearest possible statement that it should be up.
   intentionallyStopped.delete(entry.id);
   if (await isServerRunning(entry)) {
@@ -346,8 +348,11 @@ const STOP_REPEAT_MS = 5_000;
 
 export async function stopServer(
   entry: ServerEntry,
-  timeoutMs = entry.game === "minecraft" ? 60_000 : HOSTED_STOP_MS
+  timeoutMs = entry.game === "minecraft" ? 60_000 : HOSTED_STOP_MS,
+  /** Only until somebody wants in again; see sleep.ts. */
+  toSleep = false
 ): Promise<void> {
+  if (!toSleep) await (await import("./sleep")).endSleep(entry.id);
   const game = hostedGame(entry.game);
   const pid = pidsDirect().get(entry.id);
   // When the whole program closes there is nobody left to act on it.
@@ -431,6 +436,7 @@ export async function restartServer(entry: ServerEntry): Promise<void> {
  * common case.
  */
 export async function killServer(entry: ServerEntry): Promise<void> {
+  await (await import("./sleep")).endSleep(entry.id);
   markIntentionalStop(entry.id);
   if (!(await isServerRunning(entry))) {
     return;

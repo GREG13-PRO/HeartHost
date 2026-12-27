@@ -8,7 +8,7 @@ import { gameSlug } from "../lib/catalog";
 import { gameArt, gameName } from "../lib/game-art";
 import { gameText } from "../lib/game-texts";
 import { isFarming, sizeText } from "../lib/games";
-import { t, tf, type LocaleKey } from "../lib/i18n";
+import { getLanguage, t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { openAddServerModal } from "./AddServerModal";
 import { renderCatalog, type Offers } from "./CatalogView";
@@ -498,6 +498,8 @@ function renderQuestions(
         return showFailure(problemText(game, problem ?? "other"), id);
       }
     }
+    // Only where joining it is known to wake it again.
+    if (game === "minecraft" && !chosen.proxy) await api.setSleep(id, "auto", getLanguage()).catch(() => undefined);
     if (disposed) return;
 
     requestTour();

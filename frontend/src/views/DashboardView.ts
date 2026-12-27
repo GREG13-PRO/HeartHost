@@ -72,7 +72,7 @@ const serverPic = (game: Game, running: boolean, size: number) =>
   `<span class="server-pic">${gameArt(game, size)}<span class="status-dot ${running ? "running" : "stopped"}"></span></span>`;
 
 const stateText = (s: ServerWithStatus) =>
-  !s.running ? t("leallitva") : s.players ? tf("players_short", { n: s.players.online, max: s.players.max }) : t("fut");
+  !s.running ? t(s.asleep ? "sl_short" : "leallitva") : s.players ? tf("players_short", { n: s.players.online, max: s.players.max }) : t("fut");
 
 const NAV_ITEMS = ROUTES.filter((r) => r.inNav);
 

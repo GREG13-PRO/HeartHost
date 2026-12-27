@@ -80,9 +80,8 @@ export const palworld: HostedGame = {
   commands: false,
   downloadMb: 5400,
   neededBytes: 9 * 1024 ** 3,
-  minimumMemoryMb: 8_000,
+  minimumMemoryMb: 7_000,
   roomyMemoryMb: 20_000,
-  untested: true,
   oneAtATime: "palworld",
 
   supported: onWindows,
@@ -121,5 +120,7 @@ export const palworld: HostedGame = {
     await rest(entry, "shutdown", { waittime: 1, message: "Hearthost" });
     if (state) state.quitting = true;
   },
+  // Nobody else has a reason to send several packets there; see the counting.
+  wakesOn: () => true,
   saveNow: async (entry) => void (await rest(entry, "save")),
 };

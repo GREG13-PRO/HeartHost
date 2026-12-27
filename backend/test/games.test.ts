@@ -25,7 +25,7 @@ import { createBackup } from "../src/servers/backup-manager";
 import { followFile } from "../src/servers/process-direct";
 import { consoleLogPath, isServerRunning, startServer, stopServer } from "../src/servers/process-manager";
 import { serverRegistry, toPublicEntry } from "../src/servers/registry";
-import { startProblem } from "../src/servers/start-problem";
+import { readProblem, startProblem } from "../src/servers/start-problem";
 import {
   closeRouter,
   closeRouterOnShutdown,
@@ -706,4 +706,38 @@ test("an icon is fetched once, kept, and replaced when what is kept is no pictur
   }
   assert.equal(imageType(Buffer.from("00000100010020200000", "hex")), "image/x-icon");
   assert.equal(imageType(Buffer.from("<svg onload=x>")), null);
+});
+
+test("a Rust map keeps the size it was made with", async () => {
+  const sizeIn = (args: string[]) => args[args.indexOf("+server.worldsize") + 1];
+  // Servers from before there was a choice were made with this one.
+  assert.equal(sizeIn(rustArguments("x", "id", "log", config)), "3000");
+  assert.equal(sizeIn(rustArguments("x", "id", "log", { ...config, worldSize: 1500 })), "1500");
+  assert.ok([1500, 3000].includes((await rust.newConfig("x", "normal", [])).worldSize!));
+});
+
+test("a Rust backup waits until the world is really written", async () => {
+  const entry = entryWith("rust", {}, fs.mkdtempSync(path.join(dataDir, "rust-")));
+  const world = path.join(entry.folder, "save", "map.sav");
+  fs.mkdirSync(path.dirname(world), { recursive: true });
+  const server = http.createServer();
+  const rcon = new WebSocketServer({ server });
+  rcon.on("connection", (socket) =>
+    socket.on("message", (raw) => {
+      const { Identifier } = JSON.parse(String(raw)) as { Identifier: number };
+      socket.send(JSON.stringify({ Identifier, Message: "", Type: "Generic" }));
+      setTimeout(() => fs.writeFileSync(world, "world"), 700);
+    })
+  );
+  await listening(server, async (port) => {
+    entry.hosted!.controlPort = port;
+    await rust.saveNow!(entry, () => undefined);
+    assert.equal(fs.readFileSync(world, "utf-8"), "world");
+    rcon.clients.forEach((socket) => socket.terminate());
+  });
+});
+
+test("not getting into the makers' network is told apart from a broken server", () => {
+  const log = "ERR Error starting dedicated server: Failed initializing cross platform user:\nERR NoLoginTicket:";
+  assert.equal(readProblem(log), "online");
 });

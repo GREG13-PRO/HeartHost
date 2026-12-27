@@ -5009,6 +5009,10 @@ table.file-table tr.file-row:hover {
   animation: sh-breathe 1.4s ease-in-out infinite;
 }
 
+.sh-status[data-phase="asleep"] .sh-light {
+  --light: var(--accent);
+}
+
 .sh-status[data-phase="problem"] .sh-light {
   --light: var(--red);
 }

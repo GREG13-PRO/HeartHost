@@ -84,6 +84,13 @@ export interface HostedGame {
     entry: ServerEntry,
     state: GameState | null
   ): Promise<void>;
+  /**
+   * Whether this is somebody trying to join. With it, a server can sleep while
+   * nobody is in: this program then listens on its ports in its place.
+   */
+  wakesOn?(data: Buffer): boolean;
+  /** Tells somebody who came over TCP why they are not let in, in the game's words. */
+  turnAway?(text: string): Buffer;
   /** Has a running one write its world out, for a backup that is up to date. */
   saveNow?(entry: ServerEntry, type: (command: string) => void): Promise<void>;
 }

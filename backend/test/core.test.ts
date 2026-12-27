@@ -16,6 +16,7 @@ import {
   roundUpToLts,
   splitManagedScript,
   windowsJavaPreamble,
+  memoryFlags,
 } from "../src/servers/java-runtime";
 import { parseHelperRows, parseNetstat } from "../src/servers/host-info";
 import { suggestedMemoryMb } from "../src/servers/install-defaults";
@@ -355,4 +356,13 @@ test("a backup without a finished world in it is not made", async () => {
   } finally {
     await fsp.rm(backupsDir(entry), { recursive: true, force: true });
   }
+});
+
+test("an older Java starts with the options that save memory", () => {
+  const flags = memoryFlags(2048);
+  assert.equal(flags[0], "-Xmx2048M");
+  // Without this one, Java refuses to start over an option it does not know.
+  assert.ok(flags.includes("-XX:+IgnoreUnrecognizedVMOptions"));
+  // All of it in one line of a start script, where a space parts one from the next.
+  assert.ok(flags.every((flag) => /^-X\S+$/.test(flag)));
 });

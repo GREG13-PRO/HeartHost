@@ -10,6 +10,7 @@ import { hostedGame } from "../games/index";
 import { GameError, saveDir, type HostedGame } from "../games/game";
 import { restoreWorld } from "../games/game-files";
 import type { BackupInfo, ServerEntry } from "../types";
+import { endSleep } from "./sleep";
 
 
 // Keep disk usage bounded on what's often a small VM - see the deployment's
@@ -130,6 +131,7 @@ export async function restoreBackup(entry: ServerEntry, filename: string): Promi
   if (!fs.existsSync(zipPath)) {
     throw new Error("Backup not found");
   }
+  await endSleep(entry.id);
   if (entry.game !== "minecraft") await restoreWorld(entry, zipPath);
   else await extractZip(zipPath, entry.folder);
 }

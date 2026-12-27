@@ -13,8 +13,9 @@ import type { ServerEntry } from "../types";
 export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "online" | "other";
 
 const CAUSES: [StartProblem, RegExp][] = [
-  // Valheim shuts itself down in an orderly way when it cannot sign in.
-  ["online", /Failed to login server to PlayFab backend/],
+  // Valheim and 7 Days to Die shut themselves down in an orderly way when they
+  // cannot sign in.
+  ["online", /Failed to login server to PlayFab backend|Failed initializing cross platform user/],
   ["port", /FAILED TO BIND TO PORT/i],
   ["memory", /OutOfMemoryError|Could not reserve enough space|insufficient memory for the Java Runtime/i],
   ["eula", /You need to agree to the EULA/i],

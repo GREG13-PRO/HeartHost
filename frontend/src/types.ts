@@ -109,6 +109,7 @@ export interface ServerEntry {
   scheduledRestart: ScheduledRestartConfig;
   crashRestart: CrashRestartConfig;
   timeMachine: TimeMachineConfig;
+  sleep?: { locale: string };
   createdAt: string;
   updatedAt: string;
   order: number;
@@ -138,6 +139,10 @@ export interface ResourceSample {
 
 export interface ServerWithStatus extends ServerEntry {
   running: boolean;
+  /** Closed because nobody was in, and starts when somebody tries to join. */
+  asleep?: boolean;
+  /** Only known when one server is asked about. */
+  canSleep?: boolean;
   players: PlayersSnapshot | null;
   resources: ResourceUsage | null;
 }
