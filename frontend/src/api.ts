@@ -72,6 +72,7 @@ import type {
   GameAccess,
   GameOffer,
   HostedGame,
+  RouterState,
 } from "./types";
 import { rememberGame } from "./lib/games";
 
@@ -605,6 +606,17 @@ export const api = {
   async resetTunnel(serverId: string): Promise<TunnelState> {
     const { tunnel } = await request<{ tunnel: TunnelState }>(`/servers/${serverId}/tunnel/reset`, { method: "POST" });
     return tunnel;
+  },
+  async getRouter(serverId: string): Promise<RouterState> {
+    const { router } = await request<{ router: RouterState }>(`/servers/${serverId}/router`);
+    return router;
+  },
+  async setRouter(serverId: string, open: boolean): Promise<RouterState> {
+    const { router } = await request<{ router: RouterState }>(`/servers/${serverId}/router/${open ? "open" : "close"}`, {
+      method: "POST",
+      body: JSON.stringify(open ? { accept: true } : {}),
+    });
+    return router;
   },
   async diagnoseConnection(serverId: string, player?: string): Promise<ConnectionReport> {
     const { report } = await request<{ report: ConnectionReport }>(

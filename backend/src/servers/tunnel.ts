@@ -256,6 +256,7 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
 }
 
 interface Tunnel {
+  name?: string;
   display_address: string;
   tunnel_type: string | null;
   port_type?: string;
@@ -271,24 +272,39 @@ interface RunData {
 
 /** What playit has to know about a server, or null when its game needs none. */
 export interface TunnelTarget extends TunnelKind {
+  /** What the tunnel is called on playit's site. */
+  name: string;
   label: string;
   port: number;
 }
 
 export function wanted(entry: ServerEntry): TunnelTarget | null {
   if (entry.game === "minecraft") {
-    return { type: "minecraft-java", protocol: "tcp", label: "Minecraft Java", port: serverPort(entry) };
+    const port = serverPort(entry);
+    return { type: "minecraft-java", protocol: "tcp", name: `minecraft-${port}`, label: "Minecraft Java", port };
   }
   const game = hostedGame(entry.game);
   if (!game?.tunnel || !entry.hosted?.port) return null;
-  return { ...game.tunnel, label: game.label, port: entry.hosted.port };
+  const { port } = entry.hosted;
+  // One that takes over the port it is given cannot be told by its port.
+  const name = `${game.id}-${game.tunnel.adopt ? entry.id.slice(0, 8) : port}`;
+  return { ...game.tunnel, name, label: game.label, port };
 }
 
 /** The ports playit.gg assumes when it does not say one. */
 const USUAL_PORT: Record<string, number> = { "minecraft-java": 25565, terraria: 7777 };
 
 /** A server's own tunnel among those of this agent. */
-export function findTunnel(tunnels: Tunnel[], { type, protocol, port }: TunnelTarget): Tunnel | undefined {
+export function findTunnel(tunnels: Tunnel[], target: TunnelTarget): Tunnel | undefined {
+  const { type, protocol, port, name, adopt } = target;
+  if (adopt) {
+    const at = (tunnel: Tunnel) => Number(tunnel.display_address.split(":")[1]);
+    return (
+      tunnels.find((tunnel) => tunnel.name === name) ??
+      // Renamed on playit's site: the server already uses its port.
+      tunnels.find((tunnel) => tunnel.port_type === "udp" && at(tunnel) === port)
+    );
+  }
   return tunnels.find((tunnel) => {
     const local = tunnel.agent_config?.fields?.find((field) => field.name === "local_port")?.value;
     if (Number(local ?? USUAL_PORT[type ?? ""]) !== port) return false;
@@ -305,16 +321,16 @@ export function findTunnel(tunnels: Tunnel[], { type, protocol, port }: TunnelTa
  * own site uses, and has been seen to work for the UDP ones.
  */
 export function tunnelRequests(target: TunnelTarget, agentId: string): [endpoint: string, body: unknown][] {
-  const { type, protocol, label, port } = target;
-  const name = `${(type ?? label.toLowerCase()).split("-")[0]}-${port}`;
+  const { type, protocol, label, port, name, adopt, count = 1 } = target;
   const older: [string, unknown] = [
     "/tunnels/create",
     {
       name,
       tunnel_type: type,
       port_type: protocol,
-      port_count: 1,
-      origin: { type: "agent", data: { agent_id: agentId, local_ip: "127.0.0.1", local_port: port } },
+      port_count: count,
+      // Without a local port, playit's program uses the public one here too.
+      origin: { type: "agent", data: { agent_id: agentId, local_ip: "127.0.0.1", local_port: adopt ? null : port } },
       enabled: true,
       alloc: null,
       firewall_id: null,
@@ -329,7 +345,7 @@ export function tunnelRequests(target: TunnelTarget, agentId: string): [endpoint
         ? { type: "tunnel-type", details: type }
         : {
             type: "raw-ports",
-            details: { port_type: protocol, port_count: 1, software_description: `${label} server` },
+            details: { port_type: protocol, port_count: count, software_description: `${label} server` },
           },
       origin: {
         type: "agent",
@@ -338,7 +354,7 @@ export function tunnelRequests(target: TunnelTarget, agentId: string): [endpoint
           config: {
             fields: [
               { name: "local_ip", value: "127.0.0.1" },
-              { name: "local_port", value: String(port) },
+              ...(adopt ? [] : [{ name: "local_port", value: String(port) }]),
             ],
           },
         },
@@ -366,16 +382,14 @@ export async function requestTunnel(target: TunnelTarget, agentId: string, secre
 /** The address the way the game takes it. */
 export async function publicAddress(
   shown: string,
-  { byIp }: TunnelTarget,
+  { byIp, joinOffset = 0 }: TunnelKind,
   resolve = async (host: string) => (await dns.lookup(host, { family: 4 })).address
 ): Promise<string> {
   if (!byIp) return shown;
   const [host, port] = shown.split(":");
-  try {
-    return port ? `${await resolve(host)}:${port}` : shown;
-  } catch {
-    return shown;
-  }
+  if (!port) return shown;
+  const numbers = await resolve(host).catch(() => host);
+  return `${numbers}:${Number(port) + joinOffset}`;
 }
 
 const CREATE_ERRORS: Record<string, string> = {
@@ -410,6 +424,11 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
         if (mine) {
           problem = mine.disabled_reason && (CREATE_ERRORS[mine.disabled_reason] ?? mine.disabled_reason);
           const address = await publicAddress(mine.display_address, target);
+          const given = Number(mine.display_address.split(":")[1]);
+          if (target.adopt && given && given !== port && entry.hosted) {
+            // Takes effect the next time the server starts.
+            serverRegistry.updateHosted(entry.id, entry.name, target.adopt(entry.hosted, given));
+          }
           addresses.set(entry.id, address);
           note(`nyilvános cím: ${address}`);
           return;

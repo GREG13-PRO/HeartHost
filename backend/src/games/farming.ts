@@ -99,7 +99,11 @@ function farming(id: HostedGameId, year: number): HostedGame {
     presetFixed: false,
     maxPlayers: 16,
     joinBy: "address",
-    routerPorts: () => "TCP 10823, UDP 10823",
+    // playit.gg only takes TCP for money, so there is no address from there.
+    routerPorts: () => [
+      { protocol: "TCP", from: 10823 },
+      { protocol: "UDP", from: 10823 },
+    ],
     commands: false,
     downloadMb: 0,
     neededBytes: 0,

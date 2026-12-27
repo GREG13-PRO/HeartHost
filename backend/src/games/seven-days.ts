@@ -86,7 +86,11 @@ export const sevenDays: HostedGame = {
   presetFixed: false,
   maxPlayers: MAX_PLAYERS,
   joinBy: "address",
-  routerPorts: ({ port }) => `TCP ${port}, UDP ${port}–${port! + 3}`,
+  tunnel: { type: "7days", protocol: "udp", count: 4, byIp: true },
+  routerPorts: ({ port }) => [
+    { protocol: "TCP", from: port! },
+    { protocol: "UDP", from: port!, to: port! + 3 },
+  ],
   commands: false,
   downloadMb: 16_000,
   neededBytes: 20 * 1024 ** 3,

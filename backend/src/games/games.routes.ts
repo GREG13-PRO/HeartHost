@@ -12,7 +12,7 @@ import { trackInstall } from "../servers/install-progress";
 import { isServerRunning, prepareGame } from "../servers/process-manager";
 import { serverRegistry, toPublicEntry } from "../servers/registry";
 import { gameState, HOSTED_GAMES, hostedGame } from "./index";
-import { GameError, type HostedGame } from "./game";
+import { GameError, portsText, type HostedGame } from "./game";
 import { gamesDrive } from "./game-files";
 
 /** Making one: which games this machine can host, and then doing it. */
@@ -106,6 +106,7 @@ gameRouter.get("/", requirePermission("players"), async (req, res) => {
   // These two put somebody in charge, so not everybody who may invite gets them.
   const inCharge = Boolean(req.user?.isAdmin || req.user?.permissions[entry.id]?.settings);
   const panel = game.panel?.(entry);
+  const routerPorts = game.routerPorts?.(entry.hosted);
   res.json({
     running: await isServerRunning(entry),
     ready: state?.ready ?? false,
@@ -118,7 +119,7 @@ gameRouter.get("/", requirePermission("players"), async (req, res) => {
             port: entry.hosted.port ?? null,
             lan: lanAddress(),
             tunnel: game.tunnel !== undefined,
-            routerPorts: game.routerPorts?.(entry.hosted) ?? null,
+            routerPorts: routerPorts ? portsText(routerPorts) : null,
           }
         : null,
     ownerKey: inCharge ? (state?.ownerKey ?? null) : null,

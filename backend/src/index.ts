@@ -17,6 +17,7 @@ import { startTimeMachine } from "./servers/world-timeline";
 import { startStatsCollector } from "./servers/stats";
 import { hasScreen, ownedServerNames, stopOwnedServers } from "./servers/process-manager";
 import { stopProcessHelper } from "./servers/host-info";
+import { closeRouterOnShutdown, resumeRouter } from "./servers/router-ports";
 import { resumeTunnels, stopTunnelOnShutdown } from "./servers/tunnel";
 import { connectDesktopApp } from "./auth/desktop-link";
 
@@ -61,12 +62,13 @@ async function main() {
   httpServer.listen(env.port, env.host, () => {
     console.log(`Hearthost listening on http://localhost:${env.port}`);
     void resumeTunnels();
+    void resumeRouter().catch(() => undefined);
   });
 
   connectDesktopApp({
     running: ownedServerNames,
     shutdown: async () => {
-      await Promise.allSettled([stopOwnedServers(), stopTunnelOnShutdown()]);
+      await Promise.allSettled([stopOwnedServers(), stopTunnelOnShutdown(), closeRouterOnShutdown()]);
       stopProcessHelper();
     },
   });

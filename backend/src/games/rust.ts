@@ -57,7 +57,10 @@ export const rust: HostedGame = {
   joinBy: "address",
   // playit.gg has a type for Rust, but no longer lists it; a plain port is free.
   tunnel: { type: null, protocol: "udp" },
-  routerPorts: (config) => `UDP ${config.port}, UDP ${config.queryPort}`,
+  routerPorts: ({ port, queryPort }) => [
+    { protocol: "UDP", from: port! },
+    { protocol: "UDP", from: queryPort! },
+  ],
   commands: false,
   downloadMb: 5900,
   neededBytes: 15 * 1024 ** 3,

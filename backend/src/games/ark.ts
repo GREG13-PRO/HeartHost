@@ -100,8 +100,25 @@ function ark(edition: Edition): HostedGame {
     presetFixed: false,
     maxPlayers: MAX_PLAYERS,
     joinBy: "address",
+    // Survival Evolved is found by its query port, and then says itself which
+    // port to go to. Both have to be the same from the outside.
+    tunnel: ascended
+      ? { type: null, protocol: "udp", byIp: true }
+      : {
+          type: null,
+          protocol: "udp",
+          byIp: true,
+          count: 3,
+          joinOffset: 2,
+          adopt: (config, port) => ({ ...config, port, queryPort: port + 2 }),
+        },
     routerPorts: ({ port, queryPort }) =>
-      ascended ? `UDP ${port}` : `UDP ${port}, UDP ${port! + 1}, UDP ${queryPort}`,
+      ascended
+        ? [{ protocol: "UDP", from: port! }]
+        : [
+            { protocol: "UDP", from: port!, to: port! + 1 },
+            { protocol: "UDP", from: queryPort! },
+          ],
     commands: false,
     downloadMb: edition.downloadMb,
     neededBytes: edition.neededGb * 1024 ** 3,

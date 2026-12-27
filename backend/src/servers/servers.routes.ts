@@ -131,6 +131,7 @@ import {
   hostArchSupported,
   TunnelError,
 } from "./tunnel";
+import { canOpenRouter, closeRouter, openRouter, routerState } from "./router-ports";
 import { detectMinecraftVersion, checkCompatibility } from "./version-check";
 import { startProblem } from "./start-problem";
 import { announce, release, listFor } from "./presence";
@@ -180,7 +181,7 @@ export const serversRouter = Router();
  * rather than given a server.properties it has no use for.
  */
 const ANY_GAME =
-  /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|game|(?:backups|schedules|console-logs|files|tunnel)(?:\/.*)?)?\/?$/;
+  /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|game|(?:backups|schedules|console-logs|files|tunnel|router)(?:\/.*)?)?\/?$/;
 
 serversRouter.use("/:id", (req, res, next) => {
   const entry = serverRegistry.get(req.params.id);
@@ -302,6 +303,7 @@ serversRouter.delete("/:id", requireAdmin, async (req, res) => {
   }
   try {
     serverRegistry.remove(req.params.id);
+  void closeRouter(req.params.id).catch(() => undefined);
     // Its schedules would otherwise sit in the data directory forever, keyed by
     // an id nothing can look up any more.
     await deleteAllSchedules(entry).catch(() => undefined);
@@ -1351,6 +1353,40 @@ serversRouter.post("/:id/tunnel/stop", requirePermission("settings"), async (req
 serversRouter.post("/:id/tunnel/reset", requirePermission("settings"), async (_req, res) => {
   try {
     res.json({ tunnel: await resetTunnel() });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+serversRouter.get("/:id/router", requirePermission("settings"), (req, res) => {
+  res.json({ router: routerState(req.params.id) });
+});
+
+serversRouter.post("/:id/router/:what(open|close)", requirePermission("settings"), async (req, res) => {
+  const entry = serverRegistry.get(req.params.id);
+  if (!entry || !canOpenRouter(entry)) {
+    res.status(404).json({ error: "Ehhez a szerverhez nem kell portot nyitni a routeren." });
+    return;
+  }
+  const opening = req.params.what === "open";
+  // As with the tunnel: nothing reaches the internet by accident.
+  if (opening && (req.body ?? {}).accept !== true) {
+    res.status(400).json({ error: "A router megnyitásához el kell fogadni, hogy mivel jár." });
+    return;
+  }
+  try {
+    const router = opening ? await openRouter(entry) : await closeRouter(entry.id);
+    recordAudit({
+      actor: req.user?.username ?? "?",
+      actorId: req.user?.id ?? null,
+      action: opening ? "Portnyitás a routeren" : "Portok bezárása a routeren",
+      serverId: entry.id,
+      serverName: entry.name,
+      detail: router.problem ?? "",
+      ip: req.ip ?? null,
+      ok: !router.problem,
+    });
+    res.json({ router });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }

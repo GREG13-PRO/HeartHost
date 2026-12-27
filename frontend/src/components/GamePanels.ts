@@ -3,7 +3,7 @@ import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
 import { gameOf, isFarming } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
-import { addressRow, copyOnClick, renderFar, renderInvitePanel } from "./InvitePanel";
+import { addressRow, copyOnClick, renderFar, renderInvitePanel, renderRouter } from "./InvitePanel";
 import { showToast } from "./Toast";
 import type { Game, GameAccess, StartProblem } from "../types";
 
@@ -53,7 +53,7 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   "core-keeper": "ck_card_text",
   palworld: "pw_card_text",
   "ark-se": "ark_card_text",
-  "ark-sa": "ark_card_text",
+  "ark-sa": "rust_card_text",
   rust: "rust_card_text",
   "7-days-to-die": "tr_card_text",
   teamspeak: "pw_card_text",
@@ -90,6 +90,8 @@ interface DirectJoin {
   split?: boolean;
   /** What to type in front of the address. */
   before?: string;
+  /** The password goes into the same line. */
+  oneLine?: boolean;
   /** Found by its name in the game's own list. */
   named?: boolean;
   /** What to know about joining through playit.gg. */
@@ -97,8 +99,8 @@ interface DirectJoin {
 }
 const DIRECT: Partial<Record<Game, DirectJoin>> = {
   palworld: { how: "pw_how" },
-  "ark-se": { how: "ark_how", named: true },
-  "ark-sa": { how: "ark_how", named: true },
+  "ark-se": { how: "ark_how", named: true, farNote: "ark_far_note" },
+  "ark-sa": { how: "asa_how", before: "open ", oneLine: true },
   rust: { how: "rust_how", before: "connect ", farNote: "rust_far_note" },
   "7-days-to-die": { how: "sd_how", split: true },
   teamspeak: { how: "ts_how", farNote: "ts_far_note" },
@@ -155,8 +157,9 @@ const listedName = (name: string) =>
 function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoin): () => void {
   const farming = isFarming(gameOf(serverId));
   const here = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const mayTunnel = permissionsFor(serverId).settings;
+  const mayOpen = permissionsFor(serverId).settings;
   let disposeFar: (() => void) | null = null;
+  let farDrawn = false;
   let drawn = "";
   let name = "";
 
@@ -180,8 +183,8 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
     if (key === drawn) return;
     drawn = key;
 
-    const row = (label: LocaleKey, host: string) =>
-      addressRow(t(label), join.split ? host : `${join.before ?? ""}${host}:${address!.port}`);
+    const line = (address: string) => `${join.before ?? ""}${address}${join.oneLine ? `?${password}` : ""}`;
+    const row = (label: LocaleKey, host: string) => addressRow(t(label), join.split ? host : line(`${host}:${address!.port}`));
     part("game-access").innerHTML =
       (join.named && name ? addressRow(t("nev"), listedName(name)) : "") +
       (address?.port
@@ -189,22 +192,7 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
           (address.lan ? row("inv_lan", address.lan) : "") +
           (join.split ? addressRow(t("port"), String(address.port)) : "")
         : "") +
-      (password === null ? "" : addressRow(t("jelszo"), password));
-
-    const ports = () => tf("inv_router_ports", { ports: address?.routerPorts ?? "", address: address?.lan ?? "—" });
-    if (address?.tunnel && mayTunnel) {
-      // Looks after itself from here on.
-      disposeFar ??= renderFar(part("game-router"), serverId, {
-        rows: (far) => addressRow(t("inv_far"), `${join.before ?? ""}${far}`),
-        router: ports,
-        note: join.farNote && t(join.farNote),
-      });
-    } else {
-      part("game-router").innerHTML = address?.routerPorts
-        ? `<h4>${escapeHtml(t("inv_far"))}</h4>
-           <p class="inv-note">${escapeHtml(`${t("inv_router_needed")} ${ports()}`)}</p>`
-        : "";
-    }
+      (password === null || join.oneLine ? "" : addressRow(t("jelszo"), password));
 
     const owner = part("game-owner");
     owner.hidden = !ownerKey;
@@ -230,6 +218,41 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
          ${panel.username || panel.passphrase ? `<p class="inv-note">${escapeHtml(t("fs_first"))}</p>` : ""}
          <p class="inv-note">${escapeHtml(t("fs_admin"))}</p>`
       : "";
+
+    const ports = () => tf("inv_router_ports", { ports: address?.routerPorts ?? "", address: address?.lan ?? "—" });
+    /** From a "host:port" out in the world. */
+    const farRows = (far: string) => {
+      const [host, port = ""] = far.split(":");
+      return join.split
+        ? addressRow(t("inv_far"), host) + addressRow(t("port"), port)
+        : addressRow(t("inv_far"), line(far));
+    };
+    const router = (box: HTMLElement) =>
+      renderRouter(box, serverId, {
+        byHand: ports(),
+        // Found by name, these need no address.
+        rows: (host) => (join.named || !address?.port ? "" : farRows(`${host}:${address.port}`)),
+      });
+    if (address && mayOpen) {
+      // Looks after itself from here on.
+      if (farDrawn) return;
+      farDrawn = true;
+      if (address.tunnel) {
+        disposeFar = renderFar(part("game-router"), serverId, {
+          rows: farRows,
+          router,
+          note: join.farNote && t(join.farNote),
+        });
+      } else {
+        part("game-router").innerHTML = `<h4>${escapeHtml(t("inv_far"))}</h4><div class="inv-router"></div>`;
+        router(part("game-router").querySelector<HTMLElement>(".inv-router")!);
+      }
+    } else {
+      part("game-router").innerHTML = address?.routerPorts
+        ? `<h4>${escapeHtml(t("inv_far"))}</h4>
+           <p class="inv-note">${escapeHtml(`${t("inv_router_needed")} ${ports()}`)}</p>`
+        : "";
+    }
   }
 
   if (join.named) {

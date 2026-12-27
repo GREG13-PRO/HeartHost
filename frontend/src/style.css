@@ -4635,6 +4635,22 @@ table.file-table tr.file-row:hover {
   gap: 14px;
 }
 
+.inv-router {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.inv-by-hand summary {
+  width: fit-content;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.inv-by-hand p {
+  margin-top: 6px;
+}
+
 #game-router:empty,
 #game-access:empty {
   display: none;

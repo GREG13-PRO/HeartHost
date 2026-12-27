@@ -201,7 +201,10 @@ export const teamspeak: HostedGame = {
   joinBy: "address",
   // Only the voice: sending files is TCP, which is not free there.
   tunnel: { type: null, protocol: "udp" },
-  routerPorts: (config) => `UDP ${config.port}, TCP ${config.filePort}`,
+  routerPorts: ({ port, filePort }) => [
+    { protocol: "UDP", from: port! },
+    { protocol: "TCP", from: filePort! },
+  ],
   commands: false,
   downloadMb: 20,
   neededBytes: 1024 ** 3,

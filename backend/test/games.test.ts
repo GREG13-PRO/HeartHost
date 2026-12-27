@@ -11,7 +11,7 @@ import { WebSocketServer } from "ws";
 
 import { arkAscended, arkEvolved, ascendedArguments, evolvedArguments } from "../src/games/ark";
 import { farming25, farmRuns, readPanel, steamLibraries } from "../src/games/farming";
-import { asciiName, assertSimplePassword, emptyState, type HostedGame } from "../src/games/game";
+import { asciiName, assertSimplePassword, emptyState, portsText, type HostedGame } from "../src/games/game";
 import { folderName, freePort, linkFolder } from "../src/games/game-files";
 import { gamePlayers, gameState, HOSTED_GAMES } from "../src/games/index";
 import { palworld, readPlayers as readPalworld, settingsOf, withSettings } from "../src/games/palworld";
@@ -23,6 +23,18 @@ import { followFile } from "../src/servers/process-direct";
 import { consoleLogPath, isServerRunning, startServer, stopServer } from "../src/servers/process-manager";
 import { serverRegistry, toPublicEntry } from "../src/servers/registry";
 import { startProblem } from "../src/servers/start-problem";
+import {
+  closeRouter,
+  closeRouterOnShutdown,
+  gatewayIn,
+  isPublicAddress,
+  locationOf,
+  openRouter,
+  portsOf,
+  readGateway,
+  resumeRouter,
+  routerState,
+} from "../src/servers/router-ports";
 import { findTunnel, publicAddress, requestTunnel, tunnelRequests, wanted } from "../src/servers/tunnel";
 import type { HostedConfig, ServerEntry } from "../src/types";
 
@@ -207,7 +219,20 @@ test("playit.gg is asked for what each game needs", () => {
     [terraria.url, terraria.name, terraria.tunnel_type, terraria.port_type],
     ["/tunnels/create", "terraria-7777", "terraria", "tcp"]
   );
-  assert.equal(wanted(entryWith("ark-sa", {})), null);
+  const [seven, sevenOld] = body("7-days-to-die", 26900) as Record<string, any>[];
+  assert.deepEqual(seven.protocol, { type: "tunnel-type", details: "7days" });
+  assert.equal(sevenOld.port_count, 4);
+  assert.equal(wanted(entryWith("farming-25", {})), null);
+
+  // Survival Evolved takes the port it is given, so none is named.
+  const evolved = wanted(entryWith("ark-se", {}))!;
+  const [asked, askedOld] = body("ark-se", 7777) as Record<string, any>[];
+  assert.equal(asked.protocol.details.port_count, 3);
+  assert.deepEqual(asked.origin.data.config.fields, [{ name: "local_ip", value: "127.0.0.1" }]);
+  assert.equal(askedOld.origin.data.local_port, null);
+  const adopted = evolved.adopt!({ ...config }, 50100);
+  assert.deepEqual([adopted.port, adopted.queryPort, adopted.password], [50100, 50102, config.password]);
+  assert.match(evolvedArguments("x", "0a1b2c3d-4e5f", adopted)[0], /Port=50100\?QueryPort=50102/);
 });
 
 test("a tunnel is told from the others by its port and protocol", async () => {
@@ -229,6 +254,11 @@ test("a tunnel is told from the others by its port and protocol", async () => {
   assert.equal(found("teamspeak", 9987), "d:4");
   assert.equal(found("rust", 28015), undefined);
   assert.equal(found("terraria", 25565), undefined);
+
+  const evolved = wanted(entryWith("ark-se", {}))!;
+  const own = { ...tunnel("e:50100", null, "udp"), name: evolved.name };
+  assert.equal(findTunnel([...all, { ...own, name: "ark-se-other" }, own], evolved), own);
+  assert.equal(await publicAddress("e.ply.gg:50100", evolved, async () => "203.0.113.7"), "203.0.113.7:50102");
 
   const pal = wanted(entryWith("palworld", {}))!;
   assert.equal(await publicAddress("x.ply.gg:50123", pal, async () => "203.0.113.7"), "203.0.113.7:50123");
@@ -258,6 +288,101 @@ test("a request playit.gg does not understand is put the other way, a refusal is
   } finally {
     globalThis.fetch = real;
   }
+});
+
+const description = (control: string) => `<root><device><serviceList><service>
+  <serviceType>urn:schemas-upnp-org:service:Layer3Forwarding:1</serviceType><controlURL>/l3f</controlURL></service></serviceList>
+  <deviceList><device><serviceList><service><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType>
+  <controlURL>${control}</controlURL></service></serviceList></device></deviceList></device></root>`;
+
+test("only a router inside the home is believed", () => {
+  const reply = "HTTP/1.1 200 OK\r\nST: x\r\nLOCATION: http://192.168.1.1:5000/desc.xml\r\n\r\n";
+  assert.equal(locationOf(reply, "192.168.1.1"), "http://192.168.1.1:5000/desc.xml");
+  assert.equal(locationOf(reply, "192.168.1.66"), null);
+  assert.equal(locationOf(reply.replace("192.168.1.1", "203.0.113.9"), "203.0.113.9"), null);
+  assert.equal(locationOf("HTTP/1.1 200 OK\r\n\r\n", "192.168.1.1"), null);
+  const at = "http://192.168.1.1:5000/desc.xml";
+  assert.equal(gatewayIn(description("/ctl"), at)?.control, "http://192.168.1.1:5000/ctl");
+  assert.equal(gatewayIn(description("http://203.0.113.9/ctl"), at), null);
+  assert.equal(gatewayIn("<root/>", at), null);
+  for (const own of ["10.0.0.1", "192.168.1.1", "172.20.0.1", "100.70.1.1", "0.0.0.0", ""]) assert.ok(!isPublicAddress(own), own);
+  for (const open of ["203.0.113.7", "100.10.0.1", "172.32.0.1"]) assert.ok(isPublicAddress(open), open);
+  const ranges = sevenDays.routerPorts!({ ...config, port: 26900 });
+  assert.equal(portsText(ranges), "TCP 26900, UDP 26900–26903");
+  assert.equal(portsOf(ranges).length, 5);
+});
+
+test("the router is asked for a game's ports, and gives them back", async () => {
+  const open = new Map<string, string>();
+  let external = "203.0.113.7";
+  let permanentOnly = false;
+  const leases: string[] = [];
+  const router = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      if (request.url === "/desc.xml") return void response.end(description("/ctl"));
+      const value = (tag: string) => new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(body)?.[1] ?? "";
+      const key = `${value("NewProtocol")} ${value("NewExternalPort")}`;
+      const fail = (code: number) => {
+        response.statusCode = 500;
+        response.end(`<UPnPError><errorCode>${code}</errorCode></UPnPError>`);
+      };
+      const action = /#(\w+)"/.exec(String(request.headers.soapaction))?.[1];
+      if (action === "GetExternalIPAddress") return void response.end(`<NewExternalIPAddress>${external}</NewExternalIPAddress>`);
+      if (action === "GetSpecificPortMappingEntry") {
+        const client = open.get(key);
+        return client ? void response.end(`<NewInternalClient>${client}</NewInternalClient>`) : fail(714);
+      }
+      if (action === "AddPortMapping") {
+        if (permanentOnly && value("NewLeaseDuration") !== "0") return fail(725);
+        leases.push(value("NewLeaseDuration"));
+        assert.equal(value("NewInternalPort"), value("NewExternalPort"));
+        open.set(key, value("NewInternalClient"));
+        return void response.end("<ok/>");
+      }
+      if (action === "DeletePortMapping") return void (open.delete(key) ? response.end("<ok/>") : fail(714));
+      fail(401);
+    });
+  });
+  await listening(router, async (port) => {
+    const find = () => readGateway(`http://127.0.0.1:${port}/desc.xml`);
+    const entry = serverRegistry.createHosted("7-days-to-die", "Router", path.join(dataDir, "router"), { ...config, port: 26900 });
+    const all = ["TCP 26900", "UDP 26900", "UDP 26901", "UDP 26902", "UDP 26903"];
+
+    assert.deepEqual(await openRouter(entry, find), { open: true, address: "203.0.113.7", problem: null });
+    assert.deepEqual([...open.keys()].sort(), all);
+    assert.deepEqual([...new Set(open.values())], ["127.0.0.1"]);
+    assert.ok(leases.every((lease) => Number(lease) > 0));
+
+    // Closed with the program, opened again with it.
+    await closeRouterOnShutdown();
+    assert.equal(open.size, 0);
+    await resumeRouter(find);
+    assert.equal(open.size, 5);
+    await closeRouter(entry.id);
+    assert.equal(open.size, 0);
+    await resumeRouter(find);
+    assert.equal(open.size, 0);
+
+    permanentOnly = true;
+    assert.equal((await openRouter(entry, find)).open, true);
+    assert.equal(leases.at(-1), "0");
+    await closeRouter(entry.id);
+
+    // Somebody else's opening stays as it is, and nothing of ours is left behind.
+    open.set("UDP 26902", "192.168.1.50");
+    assert.equal((await openRouter(entry, find)).problem, "taken");
+    assert.deepEqual([...open], [["UDP 26902", "192.168.1.50"]]);
+    open.clear();
+
+    external = "100.70.1.1";
+    assert.equal((await openRouter(entry, find)).problem, "shared");
+    assert.equal(open.size, 0);
+    assert.equal((await openRouter(entry, async () => null)).problem, "none");
+    assert.equal(routerState(entry.id).open, false);
+    await closeRouterOnShutdown();
+  });
 });
 
 test("ports already given to a server are not given out again", async () => {

@@ -5,7 +5,7 @@ import { gameOf } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { showToast } from "./Toast";
-import type { AccessLists, TunnelState } from "../types";
+import type { AccessLists, RouterState, TunnelState } from "../types";
 
 /**
  * Everything it takes to get a friend onto the server, on one screen: which
@@ -84,8 +84,8 @@ export function copyOnClick(panel: HTMLElement): void {
 interface FarOptions {
   /** The address, laid out the way the game asks for it. */
   rows(address: string): string;
-  /** What to do on the router instead. */
-  router(): string;
+  /** Fills in what to do about the router instead. */
+  router(box: HTMLElement): void;
   /** What to know about this way in. */
   note?: string;
 }
@@ -114,7 +114,7 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
       : "";
     const router = `
       <details class="inv-more"><summary>${escapeHtml(t("inv_router"))}</summary>
-        <p class="inv-note">${escapeHtml(options.router())}</p>
+        <div class="inv-router"></div>
       </details>`;
     const controls = `
       <div class="inv-actions">
@@ -150,6 +150,9 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
         </div>
         ${router}`;
     }
+
+    const routerBox = far.querySelector<HTMLElement>(".inv-router");
+    if (routerBox) options.router(routerBox);
 
     const get = far.querySelector<HTMLButtonElement>("#inv-get");
     const accept = far.querySelector<HTMLInputElement>("#inv-accept");
@@ -196,6 +199,51 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
     disposed = true;
     if (timer) clearTimeout(timer);
   };
+}
+
+const ROUTER_PROBLEMS: Record<NonNullable<RouterState["problem"]>, LocaleKey> = {
+  none: "rt_none",
+  shared: "rt_shared",
+  taken: "rt_taken",
+  refused: "rt_refused",
+};
+
+/** Has the program ask the router itself, and says what to do if that fails. */
+export function renderRouter(
+  box: HTMLElement,
+  serverId: string,
+  options: { byHand: string; rows(address: string): string }
+): void {
+  const byHand = `
+    <details class="inv-by-hand"><summary>${escapeHtml(t("rt_by_hand"))}</summary>
+      <p class="inv-note">${escapeHtml(options.byHand)}</p>
+    </details>`;
+
+  function draw(state: RouterState) {
+    if (!box.isConnected) return;
+    box.innerHTML = state.open
+      ? `<p>${escapeHtml(t("rt_open"))}</p>
+         ${state.address ? options.rows(state.address) : ""}
+         <div class="inv-actions"><button type="button" class="btn">${escapeHtml(t("rt_close"))}</button></div>`
+      : `<p>${escapeHtml(t("rt_text"))}</p>
+         ${state.problem ? `<p class="error-text" role="alert">${escapeHtml(t(ROUTER_PROBLEMS[state.problem]))}</p>` : ""}
+         <div class="inv-actions"><button type="button" class="btn btn-primary">${escapeHtml(t("rt_button"))}</button></div>
+         ${byHand}`;
+    const button = box.querySelector<HTMLButtonElement>("button")!;
+    button.onclick = async () => {
+      button.disabled = true;
+      if (!state.open) button.textContent = t("rt_busy");
+      try {
+        draw(await api.setRouter(serverId, !state.open));
+      } catch (err) {
+        showToast(messageOf(err), "error");
+        draw(state);
+      }
+    };
+  }
+
+  const none: RouterState = { open: false, address: null, problem: null };
+  void api.getRouter(serverId).then(draw, () => draw(none));
 }
 
 /** For the games people join by address: Minecraft, and Terraria with a password. */
@@ -371,7 +419,9 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
     if (disposed || !perms.settings) return;
     disposeFar = renderFar(far, serverId, {
       rows: farRows,
-      router: () => tf("inv_router_text", { port, address: lan ?? "—" }),
+      router: (box) => {
+        box.innerHTML = `<p class="inv-note">${escapeHtml(tf("inv_router_text", { port, address: lan ?? "—" }))}</p>`;
+      },
     });
   });
   // Terraria's password is what keeps strangers out; it has no list of names.

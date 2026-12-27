@@ -24,8 +24,8 @@ export interface HostedGame {
   joinBy: "code" | "address";
   /** For games that can be joined through an address from playit.gg. */
   tunnel?: TunnelKind;
-  /** What a router has to let through, such as "UDP 7777", for those without one. */
-  routerPorts?(config: HostedConfig): string;
+  /** What a router has to let through for friends from outside. */
+  routerPorts?(config: HostedConfig): PortRange[];
   /** Whether the server reads commands from its console. */
   commands: boolean;
   /** Roughly, to be told before anything is fetched. */
@@ -94,7 +94,26 @@ export interface TunnelKind {
   protocol: "tcp" | "udp";
   /** The game has trouble with names, so its address is given in numbers. */
   byIp?: boolean;
+  /** How many ports in a row it needs, when that is more than one. */
+  count?: number;
+  /**
+   * The game tells its port to those who join, so the server has to use the very
+   * port the public address has. Gives its settings with that port in them.
+   */
+  adopt?(config: HostedConfig, port: number): HostedConfig;
+  /** How far from the first one is the port that people join by. */
+  joinOffset?: number;
 }
+
+export interface PortRange {
+  protocol: "TCP" | "UDP";
+  from: number;
+  to?: number;
+}
+
+/** "TCP 26900, UDP 26900–26903" */
+export const portsText = (ranges: PortRange[]): string =>
+  ranges.map(({ protocol, from, to }) => `${protocol} ${from}${to ? `–${to}` : ""}`).join(", ");
 
 export interface Launch {
   command: string;

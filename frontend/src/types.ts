@@ -63,6 +63,14 @@ export interface GameOffer {
   enoughDisk: boolean;
 }
 
+/** Whether the home router lets friends in, at our asking. */
+export interface RouterState {
+  open: boolean;
+  /** The home's public address, while it is open. */
+  address: string | null;
+  problem: "none" | "shared" | "taken" | "refused" | null;
+}
+
 /** How to get into one that exists: by a code or an address, whichever it has. */
 export interface GameAccess {
   running: boolean;

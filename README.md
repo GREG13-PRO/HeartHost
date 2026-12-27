@@ -53,17 +53,18 @@ ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
 | --- | --- | --- | --- |
 | Palworld | címmel és jelszóval | 5,4 GB | legalább 8 GB |
 | ARK: Survival Evolved | a szerver nevével és jelszóval | 21 GB | legalább 7 GB |
-| ARK: Survival Ascended | a szerver nevével és jelszóval | 14 GB | legalább 14 GB |
+| ARK: Survival Ascended | a konzolba illesztett címmel | 14 GB | legalább 14 GB |
 | Rust | címmel, jelszó nélkül | 6 GB | legalább 12 GB |
 | 7 Days to Die | címmel, porttal és jelszóval | 16 GB | legalább 8 GB |
 | TeamSpeak 6 | címmel és jelszóval | 20 MB | kevés |
 | Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
 
-- A **Palworldhöz**, a **TeamSpeakhez** és a **Rusthoz** kérhető ingyenes nyilvános
-  cím a playit.gg-től. A TeamSpeaknél ezen a beszélgetés megy, a fájlküldés nem. A
-  Rustnál másoknak előfordult, hogy a barátaik így nem tudtak belépni.
-- A többinél a távoli barátokhoz a **routeren kell portot átirányítani**. A program
-  kiírja, melyikeket.
+- A távoli barátokhoz mindegyiknél kérhető ingyenes nyilvános cím a playit.gg-től,
+  kivéve a Farming Simulatort. A TeamSpeaknél ezen a beszélgetés megy, a fájlküldés
+  nem. A Rustnál másoknak előfordult, hogy a barátaik így nem tudtak belépni.
+- A Hearthost a **routert is meg tudja kérni** (UPnP), hogy engedje be a barátokat; a
+  Farming Simulatorhoz ez kell. Akkor működik, ha a routerben be van kapcsolva az
+  UPnP, és a szolgáltató saját nyilvános IP-címet ad.
 - A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni.
 - A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A
   farmot a játék saját weboldalán kell beállítani, elindítani és leállítani, a
