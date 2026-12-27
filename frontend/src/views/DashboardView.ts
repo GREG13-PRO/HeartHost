@@ -2,7 +2,7 @@ import { api, ApiError } from "../api";
 import { t, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n";
 import { showToast } from "../components/Toast";
 import { openModal } from "../components/Modal";
-import { openAddServerModal } from "./AddServerModal";
+import { renderWizard } from "./WizardView";
 import { renderServerView } from "./ServerView";
 import { renderUsersView } from "./UsersView";
 import { renderAuditView } from "./AuditView";
@@ -26,8 +26,9 @@ import { logoMark } from "../lib/logo";
 import { escapeHtml } from "../lib/escape";
 import { staggerIn } from "../lib/motion";
 import { openCommandPalette } from "../components/CommandPalette";
+import { requestTour } from "../components/Tour";
 import { adoptSimpleForNewcomers, getSimpleMode, setSimpleMode } from "../lib/display";
-import { groupsWithTabs, tabLabel, type Tab, type TabVisibility } from "../lib/server-tabs";
+import { BEGINNER_TABS, groupsWithTabs, tabLabel, type Tab, type TabVisibility } from "../lib/server-tabs";
 import { jumpTo } from "../lib/navigate";
 import type { LocaleKey } from "../lib/i18n";
 import type { ServerWithStatus } from "../types";
@@ -54,6 +55,7 @@ const ROUTES: Route[] = [
   { hash: "#", label: "kezdolap", icon: "home", inNav: true },
   { hash: "#/admin", label: "kezeles", icon: "sliders", adminOnly: true, inNav: true },
   { hash: "#/xp", label: "admin_szintek", icon: "star", inNav: true },
+  { hash: "#/new", label: "wz_title", icon: "plus", adminOnly: true },
   { hash: "#/users", label: "felhasznalok", icon: "users", adminOnly: true, parent: "#/admin" },
   { hash: "#/audit", label: "auditnaplo", icon: "clipboard", adminOnly: true, parent: "#/admin" },
   { hash: "#/app", label: "alkalmazasok", icon: "download", adminOnly: true, parent: "#/admin" },
@@ -103,7 +105,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
       <nav class="sidebar" id="sidebar" aria-label="${t("navigacio")}">
         <div class="sidebar-brand">
           <span class="brand-mark">${logoMark(26)}</span>
-          <span class="brand-name">Dashboard</span>
+          <span class="brand-name">Hearthost</span>
           <button class="rail-toggle" id="rail-toggle" aria-label="${t("oldalsav_osszecsukasa")}"
                   aria-expanded="true">${icon("chevronLeft", 16)}</button>
         </div>
@@ -262,9 +264,10 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
           <input id="a11y-contrast" type="checkbox" ${getHighContrast() ? "checked" : ""} />
           <label for="a11y-contrast" style="margin:0">${t("nagy_kontrasztu_mod")}</label>
         </div>
+        ${servers.length > 0 ? `<div class="field"><button type="button" class="btn" id="tour-btn">${t("tour_again")}</button></div>` : ""}
         <p style="color:var(--text-dim);font-size:12px;">${t("tab_bal_leptethetsz_escape_pel_zarhatsz_ablakot_")}</p>
         <div class="modal-actions">
-          <button class="btn btn-danger" id="logout-btn">${t("kilepes")}</button>
+          <button class="btn btn-danger" id="logout-btn" hidden>${t("kilepes")}</button>
           <button class="btn" id="a11y-close">${t("bezaras")}</button>
         </div>`;
       wrap.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((button) => {
@@ -290,7 +293,17 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
         setLanguage((e.target as HTMLSelectElement).value as ReturnType<typeof getLanguage>);
         location.reload();
       };
-      wrap.querySelector<HTMLButtonElement>("#logout-btn")!.onclick = async () => {
+      wrap.querySelector<HTMLButtonElement>("#tour-btn")?.addEventListener("click", () => {
+        close();
+        requestTour(true);
+        setSimpleMode(true);
+        renderServerMenu();
+        jumpTo({ serverId: parseServerIdFromHash() ?? servers[0].id, tab: "overview" });
+      });
+      const logout = wrap.querySelector<HTMLButtonElement>("#logout-btn")!;
+      // Where the app signs in by itself there is nothing to sign out of.
+      void Promise.resolve(window.hearthostDesktop?.available()).then((own) => (logout.hidden = own === true));
+      logout.onclick = async () => {
         close();
         await api.logout().catch(() => undefined);
         setCurrentUser(null);
@@ -304,7 +317,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
 
   // Optional chaining because the button is only emitted for admins.
   root.querySelector<HTMLButtonElement>("#add-server-btn")?.addEventListener("click", () => {
-    openAddServerModal(() => void refreshList());
+    location.hash = "#/new";
   });
 
   /** Marks the sidebar row for wherever the hash currently points. */
@@ -380,8 +393,8 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
           .join("")}
       </div>
       <button class="sidebar-mode ${getSimpleMode() ? "simple" : ""}" id="sidebar-mode"
-              title="${escapeHtml(getSimpleMode() ? t("egyszeru_mod_ki_hint") : t("egyszeru_mod_be_hint"))}">
-        ${escapeHtml(getSimpleMode() ? t("egyszeru_mod") : t("teljes_mod"))}
+              type="button">
+        ${escapeHtml(getSimpleMode() ? t("view_full") : t("view_simple"))}
       </button>
     `;
     panel.hidden = false;
@@ -425,9 +438,12 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
     if (rows.length > 0 && !rows.some((el) => el.tabIndex === 0)) rows[0].tabIndex = 0;
 
     panel.querySelector<HTMLButtonElement>("#sidebar-mode")!.onclick = () => {
-      setSimpleMode(!getSimpleMode());
+      const simple = !getSimpleMode();
+      setSimpleMode(simple);
       renderServerMenu();
-      showToast(getSimpleMode() ? t("egyszeru_mod_bekapcsolva") : t("teljes_mod_bekapcsolva"));
+      // Redrawn in the other view, unless the simple one does not have this tab.
+      const tab = serverTabState.activeTab;
+      go(tab && (!simple || BEGINNER_TABS.includes(tab)) ? tab : "overview");
     };
   }
 
@@ -573,19 +589,15 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
       // Nothing in this branch depends on data that the poll could change, so
       // a rebuild would only replay the arrival animation for no reason.
       if (mainContent.querySelector(".home-empty")) return;
+      if (isAdmin()) {
+        location.replace("#/new");
+        return;
+      }
       mainContent.innerHTML = `
         <div class="home-empty">
           <span class="home-empty-icon">${icon("server", 28)}</span>
           <p>${t("meg_nincs_hozzaadott_szerver")}</p>
-          ${
-            isAdmin()
-              ? `<button class="btn btn-primary" id="home-add-server">${t("plus_uj_szerver")}</button>`
-              : ""
-          }
         </div>`;
-      mainContent.querySelector<HTMLButtonElement>("#home-add-server")?.addEventListener("click", () => {
-        openAddServerModal(() => void refreshList());
-      });
       return;
     }
 
@@ -654,6 +666,19 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
         return;
       }
       disposeServerView = renderAdminHubView(mainContent);
+      renderList();
+      return;
+    }
+
+    if (location.hash === "#/new") {
+      if (!isAdmin()) {
+        location.hash = "";
+        return;
+      }
+      disposeServerView = renderWizard(mainContent, {
+        first: servers.length === 0,
+        onCreated: () => void refreshList(),
+      });
       renderList();
       return;
     }

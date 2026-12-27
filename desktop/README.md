@@ -1,34 +1,36 @@
-# Minecraft Dashboard — asztali alkalmazás
+# Hearthost — asztali alkalmazás
 
-A dashboard asztali változata Windowsra és macOS-re. Kétféleképpen használható:
+Windowsra és macOS-re. Kétféleképpen használható:
 
-- **Csatlakozás meglévő szerverhez**: a dashboard egy másik gépen fut (jellemzően
-  Linuxon, a Minecraft-szerverek mellett), az app pedig megjeleníti.
-- **Saját szerver**: az app a csomagolt backendet ezen a gépen indítja el. A panel
-  ilyenkor csak erről a gépről érhető el (`127.0.0.1`).
+- **Szervert készítek ezen a gépen**: az app a csomagolt backendet ezen a gépen
+  indítja el. A panel ilyenkor csak erről a gépről érhető el (`127.0.0.1`).
+- **Csatlakozom egy meglévőhöz**: a panel egy másik gépen fut (jellemzően Linuxon,
+  a szerverek mellett), az app pedig megjeleníti.
 
-> A 3.0.8-as telepítőben a beállító képernyő és a Saját szerver mód hibás volt.
-> Ha az van fent, telepítsd a 3.0.9-et vagy újabbat.
+Windowson a Javát is letölti a program. macOS-en ezt neked kell telepíteni, és a
+playit.gg alagút ott nem érhető el.
 
 ## Első indítás
 
-Az app megkérdezi, melyik módot szeretnéd:
+- **Saját gépen** nem kell megadni semmit. A szerverek és az adatok alapból a
+  felhasználói mappádban, a `Hearthost` mappába kerülnek; ez és a port a
+  **Haladó** rész alatt írható át.
+- **Csatlakozásnál** a panel címét és portját (alapértelmezés: 3000) kell megadni.
+  Mentés előtt ellenőrzi, és szól, ha nem érhető el.
 
-- **Csatlakozásnál** a dashboard címét és portját (alapértelmezés: 3000) kell
-  megadni. Mentés előtt ellenőrzi, és hibaüzenetet ad, ha nem érhető el.
-- **Saját szervernél** egy adatmappát, egy portot és egy legalább 8 karakteres
-  admin jelszót. A felhasználónév `admin`.
+Saját gépen nem kér jelszót: minden indításkor új, véletlen titkot készít, amit
+csak az app és a saját backendje ismer. Más programok és weboldalak ezért nem
+tudnak belépni. A 3.x-ben jelszóval beállított panel továbbra is kéri a jelszavát.
 
-Több kapcsolat is elmenthető. Váltani a **Kapcsolat → Szerverprofilok**, újat
-felvenni a **Kapcsolat → Új szerver hozzáadása…** menüben lehet.
+Több hely is elmenthető, ezek között a **Kapcsolat** menüben lehet váltani.
 
 ## Működés közben
 
 - Az ablak bezárása nem lépteti ki az appot: a tálcán (macOS-en a menüsorban) fut
   tovább, és mutatja a szerverek állapotát. Kilépni az ikon menüjéből lehet.
-- Saját szerver módban a kilépés a beépített dashboardot is leállítja, ezért
-  előtte állítsd le a futó Minecraft-szervereket.
-- Az app induláskor új verziót keres, először a dashboardon, aztán a GitHubon. Csak
+- Kilépéskor rákérdez, ha fut szerver, aztán elmenti a világot, leállítja a
+  szervereket, és csak utána záródik be.
+- Az app induláskor új verziót keres, először a panelen, aztán a GitHubon. Csak
   szól róla, magától nem telepít semmit.
 
 ## Fejlesztés

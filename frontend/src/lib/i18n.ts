@@ -116,6 +116,11 @@ export function t(key: LocaleKey): string {
   return DICTIONARIES[current][key] ?? en[key] ?? String(key);
 }
 
+/** The same, with `{name}` placeholders filled in. */
+export function tf(key: LocaleKey, values: Record<string, string | number>): string {
+  return t(key).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+}
+
 /**
  * The whole dictionary, for the one caller that needs to read the keys rather
  * than look one up: the search index is built from every `prop_*` description,

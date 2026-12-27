@@ -84,7 +84,10 @@ export interface TunnelState {
   claimUrl: string | null;
   /** What a friend types in, once playit has handed one out. */
   address: string | null;
-  /** Why there is no address yet, when the reason is known. */
+  /**
+   * Why there is no address yet, when the reason is known: one of the codes
+   * the interface can explain in the reader's language, or a plain sentence.
+   */
   problem: string | null;
   agentVersion: string;
   /** The agent's last lines, so a failure is readable without opening a file. */
@@ -233,7 +236,7 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
         version: `playit ${(pin()?.version ?? "").replace(/^v/, "")}`,
       });
       if (setup.status === "success" && setup.data === "UserRejected") {
-        problem = "A playit.gg oldalán elutasították a kérést.";
+        problem = "refused";
         return null;
       }
       if (setup.status === "success" && setup.data === "UserAccepted") {
@@ -245,7 +248,7 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
     }
     await sleep(2000);
   }
-  if (!current.cancelled) problem = "Lejárt az idő. Indítsd el újra, és hagyd jóvá a megnyíló oldalon.";
+  if (!current.cancelled) problem = "expired";
   return null;
 }
 
@@ -261,8 +264,8 @@ interface RunData {
 }
 
 const CREATE_ERRORS: Record<string, string> = {
-  RequiresVerifiedAccount: "A playit.gg fiókodban előbb meg kell erősítened az e-mail-címedet.",
-  RequiresPlayitPremium: "A playit.gg ingyenes csomagjában elfogytak az alagutak.",
+  RequiresVerifiedAccount: "email",
+  RequiresPlayitPremium: "limit",
 };
 
 /**
@@ -280,7 +283,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
     try {
       const answer = await playit<RunData>("/v1/agents/rundata", {}, secret);
       if (answer.status === "error" && answer.data.type === "auth") {
-        problem = "A playit.gg már nem ismeri ezt a gépet. Válaszd a lecsatolást, majd indítsd el újra.";
+        problem = "forgotten";
         return;
       }
       if (answer.status === "success") {
@@ -330,7 +333,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
     }
     await sleep(3000);
   }
-  if (child && !addresses.has(entry.id)) problem = "A playit.gg még nem adott címet. Próbáld újra később.";
+  if (child && !addresses.has(entry.id)) problem = "late";
 }
 
 // ----------------------------------------------------------------- lifecycle
@@ -374,7 +377,7 @@ async function runDaemon(): Promise<void> {
     if (child !== started) return;
     child = null;
     note(reason);
-    problem = "Az alagút programja leállt. A napló mutatja, mi történt.";
+    problem = "stopped";
   };
   started.on("exit", (code) => gone(`az ügynök kilépett (${code})`));
   started.on("error", (err) => gone(`az ügynök nem indult el: ${err.message}`));

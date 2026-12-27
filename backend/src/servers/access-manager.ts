@@ -17,6 +17,8 @@ export interface AccessLists {
   bannedIps: AccessEntry[];
   /** Reflects `white-list` in server.properties, not whether the file is empty. */
   whitelistEnforced: boolean;
+  /** False for a proxy, which has no whitelist to keep. */
+  supported: boolean;
 }
 
 interface RawEntry {
@@ -69,7 +71,13 @@ export async function readAccessLists(entry: ServerEntry): Promise<AccessLists> 
     readJsonList(entry.folder, "banned-players.json"),
     readJsonList(entry.folder, "banned-ips.json"),
   ]);
-  return { whitelist, bannedPlayers, bannedIps, whitelistEnforced: readWhitelistEnforced(entry.folder) };
+  return {
+    whitelist,
+    bannedPlayers,
+    bannedIps,
+    whitelistEnforced: readWhitelistEnforced(entry.folder),
+    supported: setPropertiesFileExists(entry),
+  };
 }
 
 /**

@@ -52,14 +52,20 @@ export interface ConnectionReport {
   about: string | null;
 }
 
+/** Networks that exist only inside this machine, or only for a VPN's members. */
+const VIRTUAL_RE = /vEthernet|VirtualBox|VMware|WSL|Docker|br-|veth|virbr|Tailscale|ZeroTier|Hamachi|Radmin|Loopback|^tun|^tap/i;
+
 /** The machine's address on the local network, as a player would type it. */
 function lanAddress(): string | null {
-  for (const addresses of Object.values(os.networkInterfaces())) {
-    for (const address of addresses ?? []) {
-      if (address.family === "IPv4" && !address.internal) return address.address;
+  const found: { address: string; virtual: boolean }[] = [];
+  for (const [name, addresses] of Object.entries(os.networkInterfaces())) {
+    for (const { family, internal, address } of addresses ?? []) {
+      // 169.254 is what a card gives itself when it is connected to nothing.
+      if (family !== "IPv4" || internal || address.startsWith("169.254.")) continue;
+      found.push({ address, virtual: VIRTUAL_RE.test(name) });
     }
   }
-  return null;
+  return (found.find((a) => !a.virtual) ?? found[0])?.address ?? null;
 }
 
 /** Can a connection actually be opened to it, from this machine? */

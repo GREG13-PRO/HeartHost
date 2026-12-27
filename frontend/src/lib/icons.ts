@@ -35,6 +35,10 @@ const PATHS: Record<string, string> = {
   gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.5-5"/><circle cx="12" cy="17" r="1.3"/>',
 
   // Controls.
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   chevronLeft: '<path d="M14.5 6L9 12l5.5 6"/>',
   chevronRight: '<path d="M9.5 6l5.5 6-5.5 6"/>',

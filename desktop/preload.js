@@ -1,14 +1,20 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-// The setup page gets exactly these calls and nothing else - it is the only
-// page the app loads from disk, and it must not gain broader privileges than
-// the remote dashboard it hands over to. pickFolder opens the system dialog in
-// the main process rather than handing the page any filesystem access.
+// Every page this window shows gets this bridge, including dashboards on other
+// machines, so nothing here is trusted by itself: the main process checks which
+// page is asking before it answers (see handleFrom in main.js).
+
 contextBridge.exposeInMainWorld("setupApi", {
+  info: () => ipcRenderer.invoke("setup-info"),
   testConnection: (connection) => ipcRenderer.invoke("test-connection", connection),
   saveConnection: (connection) => ipcRenderer.invoke("save-connection", connection),
-  getConnection: () => ipcRenderer.invoke("get-connection"),
-  listProfiles: () => ipcRenderer.invoke("list-profiles"),
   pickFolder: () => ipcRenderer.invoke("pick-folder"),
   createLocal: (options) => ipcRenderer.invoke("create-local", options),
+});
+
+// For the panel on this machine: sign in again without a password. Answers
+// false, or refuses, everywhere else.
+contextBridge.exposeInMainWorld("hearthostDesktop", {
+  available: () => ipcRenderer.invoke("local-available").catch(() => false),
+  signIn: () => ipcRenderer.invoke("local-sign-in").catch(() => false),
 });

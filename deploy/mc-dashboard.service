@@ -1,5 +1,5 @@
 [Unit]
-Description=Minecraft Dashboard
+Description=Hearthost
 After=network.target
 
 [Service]

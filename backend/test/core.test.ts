@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readProblem } from "../src/servers/start-problem";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -168,4 +169,13 @@ test("without the app there is no password-free way in", () => {
   assert.equal(isDesktopToken(token), true);
   assert.equal(isDesktopToken(token.slice(0, -1)), false);
   assert.equal(isDesktopToken([token]), false);
+});
+
+test("a stopped server's log is turned into a reason", () => {
+  assert.equal(readProblem(""), null);
+  assert.equal(readProblem("[Server thread/INFO]: Stopping server\n"), null);
+  assert.equal(readProblem("[WARN]: **** FAILED TO BIND TO PORT!\n[INFO]: Stopping server"), "port");
+  assert.equal(readProblem("Error: Could not reserve enough space for 4194304KB object heap"), "memory");
+  assert.equal(readProblem("Unable to initialise RCON on 0.0.0.0:25575\nStopping server"), null);
+  assert.equal(readProblem("Exception in thread main"), "other");
 });

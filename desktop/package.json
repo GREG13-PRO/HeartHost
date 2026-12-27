@@ -1,9 +1,9 @@
 {
   "name": "mc-dashboard-desktop",
   "private": true,
-  "version": "3.0.9",
+  "version": "4.0.0",
   "license": "MIT",
-  "description": "Minecraft Dashboard asztali alkalmaz\u00e1s",
+  "description": "Hearthost",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -19,16 +19,18 @@
   },
   "build": {
     "appId": "hu.mcdashboard.desktop",
-    "productName": "Minecraft Dashboard",
+    "productName": "Hearthost",
     "files": [
       "main.js",
       "preload.js",
       "setup.html",
+      "closing.html",
       "profiles.js",
       "monitor.js",
       "updater.js",
-      "build/icon.*",
-      "local-server.js"
+      "strings.js",
+      "local-server.js",
+      "build/icon.*"
     ],
     "directories": {
       "output": "release"

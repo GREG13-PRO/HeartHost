@@ -140,7 +140,7 @@ export async function isServerRunning(entry: ServerEntry): Promise<boolean> {
  * human or by the scheduler, rather than being a crash.
  *
  * Nothing else in this module records intent: a graceful `stopServer` can take
- * the full 30s timeout, and for every second of that `isServerRunning` already
+ * the full timeout, and for every second of that `isServerRunning` already
  * returns false. A crash monitor watching only that signal would therefore
  * "rescue" every deliberate stop and fight every scheduled restart, so it has
  * to consult this set instead.
@@ -184,6 +184,8 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   if (await isServerRunning(entry)) {
     return;
   }
+  // An answer from the previous run would make this one look ready at once.
+  (await import("./rcon-poller")).forgetPlayers(entry.id);
   const logFile = consoleLogPath(entry);
   // Whatever is in the live log belongs to the previous run, so it is archived
   // before being cleared - otherwise restarting a crashed server destroys the
@@ -234,7 +236,10 @@ export async function sendCommand(entry: ServerEntry, command: string): Promise<
   await execFileAsync("screen", ["-S", entry.screenName, "-X", "stuff", `${command}\n`]);
 }
 
-export async function stopServer(entry: ServerEntry, timeoutMs = 30_000): Promise<void> {
+/** How often an unanswered stop command is repeated. */
+const STOP_REPEAT_MS = 5_000;
+
+export async function stopServer(entry: ServerEntry, timeoutMs = 60_000): Promise<void> {
   markIntentionalStop(entry.id);
   if (!(await isServerRunning(entry))) {
     return;
@@ -242,11 +247,19 @@ export async function stopServer(entry: ServerEntry, timeoutMs = 30_000): Promis
   await sendCommand(entry, entry.stopCommand);
 
   const start = Date.now();
+  let lastSent = start;
   while (Date.now() - start < timeoutMs) {
     await new Promise((r) => setTimeout(r, 1000));
     if (!(await isServerRunning(entry))) {
       void notify("server.stopped", `${entry.name} leállt.`);
       return;
+    }
+    // A server that is still loading reads the command before it can carry it
+    // out: Paper answers with an exception and carries on running. Saying it
+    // once would then end in the kill below, with nothing saved.
+    if (Date.now() - lastSent >= STOP_REPEAT_MS) {
+      lastSent = Date.now();
+      await sendCommand(entry, entry.stopCommand).catch(() => undefined);
     }
   }
 

@@ -1,7 +1,24 @@
-# Minecraft Dashboard
+# Hearthost
 
-Webes felügyeleti panel Minecraft-szerverekhez: egy vagy több szerver, akár
-BungeeCord/Velocity proxy mögött, böngészőből kezelve.
+Saját Minecraft-szerver pár kattintással, amin a barátaiddal játszhatsz. Windowson
+egy alkalmazás, Linuxon egy böngészőből kezelhető panel, egy vagy több szerverhez.
+
+*(A 3.x verziókig Minecraft Dashboard volt a neve.)*
+
+## Gyors kezdés Windowson
+
+1. Töltsd le a `Hearthost.Setup` kezdetű fájlt a
+   [legfrissebb kiadásból](https://github.com/GREG13-PRO/mc-dashboard/releases/latest),
+   és telepítsd.
+2. Válaszd a **Szervert készítek ezen a gépen** lehetőséget.
+3. Add meg a szerver nevét és a Minecraft-verziót, fogadd el a Minecraft EULA-t,
+   és nyomd meg a **Szerver létrehozása** gombot.
+
+A Javát és a szervert a program letölti és beállítja, jelszó sem kell. Utána
+megmutatja a címet, amit elküldhetsz a barátaidnak, és azt, hogy ki léphet be.
+
+A telepítő nincs aláírva, ezért a Windows figyelmeztethet: **További információ** →
+**Futtatás mindenképp**.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —
@@ -23,8 +40,10 @@ BungeeCord/Velocity proxy mögött, böngészőből kezelve.
 - **Biztonság és felügyelet**: több felhasználó szerverenkénti jogokkal,
   műveleti napló, biztonsági ellenőrzés, webhookok, teljesítmény és
   statisztika.
-- **Nyilvános cím**: beépített playit.gg alagút, porttovábbítás nélkül (csak
-  Linuxon).
+- **Nyilvános cím**: beépített playit.gg alagút, porttovábbítás nélkül
+  (Windowson és Linuxon).
+- **Egyszerű és teljes nézet**: kezdőknek csak a legfontosabbak, egy gombbal
+  minden más is előjön.
 
 A felület kilenc nyelven érhető el. A böngésző mellett van
 [asztali alkalmazás](desktop/README.md) és Android-app is; a telepítők a
@@ -32,18 +51,13 @@ A felület kilenc nyelven érhető el. A böngésző mellett van
 
 ## Hol fut
 
-**Linux az ajánlott környezet.** Itt a szerverek `screen` session-ökben futnak,
-ezért túlélik a dashboard leállását és újraindítását.
+- **Windowson, a saját gépeden**: az alkalmazással. A szerver addig megy, amíg a
+  Hearthost fut. Az ablak bezárható, a program a tálcán marad; kilépéskor előbb
+  elmenti a világot, és leállítja a szervereket.
+- **Linuxon, éjjel-nappal**: külön gépen vagy VPS-en. Itt a szerverek `screen`
+  session-ökben futnak, ezért túlélik a panel leállását és újraindítását.
 
-Ahol nincs `screen` (például Windowson), a dashboard a saját
-gyermekfolyamataként indítja a szervereket. Ez saját gépen, kipróbáláshoz jó, de
-tudni kell róla:
-
-- A szerverek a dashboardhoz kötődnek, ezért előbb őket állítsd le, és csak
-  utána a dashboardot.
-- Néhány funkció linuxos eszközökre épül (`ps`, `/proc`), így például a
-  processzor- és memóriaadatok hiányozhatnak, a playit.gg alagút pedig nem
-  érhető el.
+Az alábbi rész a linuxos telepítésről szól.
 
 ## Előfeltételek
 
@@ -145,13 +159,12 @@ helyesen kezeli.
 
 Az oldalsávban a **Szerverek** melletti **+** gombbal.
 
-**Új szerver**: az Egyszerű mód csak a típust, a verziót és a nevet kéri, a
-mappát, a szabad portot, a memóriát és az RCON-t kitalálja. A Haladó módban
-minden mező szerkeszthető. Minecraft-szervernél el kell fogadnod a Mojang
-EULA-ját.
+**Új szerver**: a varázsló a nevet, a verziót és a játékosnevedet kéri, a mappát,
+a szabad portot, a memóriát és az RCON-t kitalálja. A **Haladó** rész alatt ezek
+átírhatók. Minecraft-szervernél el kell fogadnod a Mojang EULA-ját.
 
-**Meglévő szerver**: a Haladó módban a telepítési módnál válaszd a meglévő
-mappát, és add meg:
+**Meglévő szerver**: a varázsló Haladó részében a **Már van egy
+szervermappám** gombbal. Ezt kell megadni:
 
 - **Név**: bármi (pl. "Survival")
 - **Mappa**: a szerver abszolút útvonala (pl. `/home/mc/survival`)
@@ -182,7 +195,7 @@ mappát, és add meg:
 - Ha egy `start.sh` saját újraindító ciklust tartalmaz (`while true` a java process
   körül), a Stop gomb az in-game `stop` parancsot küldi, ami a JVM-et állítja le,
   de a wrapper script újraindíthatja. Ilyenkor a `screen -S <name> -X quit`
-  (amit a dashboard 30 mp timeout után automatikusan megtesz) az egész
+  (amit a dashboard egy perc után automatikusan megtesz) az egész
   session-t, és vele a wrapper scriptet is leállítja.
 - Linuxon a dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
   `screen` session-ökben tovább futnak), de a konzol WebSocket kapcsolat

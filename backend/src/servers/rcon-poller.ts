@@ -50,6 +50,21 @@ async function pollAll(): Promise<void> {
   );
 }
 
+/**
+ * Asks about one server now instead of at the next round.
+ *
+ * Its first answer is also the first sign that it has finished loading, and
+ * somebody is usually watching for exactly that.
+ */
+export async function refreshPlayers(entry: ServerEntry): Promise<void> {
+  if (entry.rcon.enabled && !cache.has(entry.id)) await pollOne(entry);
+}
+
+/** Drops what the previous run of a server answered. */
+export function forgetPlayers(serverId: string): void {
+  cache.delete(serverId);
+}
+
 export function startRconPoller(intervalMs = 15_000): void {
   if (pollTimer) return;
   void pollAll();

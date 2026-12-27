@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MC Dashboard</string>
+    <string name="app_name">Hearthost</string>
     <string name="setup_title">Kapcsolódás</string>
     <string name="setup_hint">Annak a gépnek a címe, amelyiken a dashboard fut.</string>
     <string name="host_hint">Cím vagy IP</string>

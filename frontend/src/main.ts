@@ -20,12 +20,28 @@ function showDashboard() {
   disposeCurrent = renderDashboard(app, showLogin);
 }
 
+/**
+ * What the desktop app offers its own panel; absent in a browser, and unusable
+ * from a panel on another machine.
+ */
+declare global {
+  interface Window {
+    hearthostDesktop?: { signIn: () => Promise<boolean>; available: () => Promise<boolean> };
+  }
+}
+
+async function currentSession() {
+  const status = await api.authStatus();
+  if (status.authenticated || !(await window.hearthostDesktop?.signIn())) return status;
+  return api.authStatus();
+}
+
 async function boot() {
   // Before the first render so nothing paints at the wrong size.
   applyDisplayPreferences();
   applyLanguage();
   try {
-    const { authenticated, user } = await api.authStatus();
+    const { authenticated, user } = await currentSession();
     if (authenticated && user) {
       setCurrentUser(user);
       showDashboard();

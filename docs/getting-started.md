@@ -4,13 +4,13 @@ This guide assumes you have never run a Minecraft server before. It does not
 assume you know what a JAR file is, what `server.properties` does, or what a
 port number is for. Where those come up, they are explained once and then used.
 
-Almost everything here is done by clicking. There are a few commands to copy at
-the very start, to install the dashboard itself.
+Everything on Windows is done by clicking. On Linux there are a few commands to
+copy at the very start.
 
 **Contents**
 
 1. [What this actually is](#1-what-this-actually-is)
-2. [Installing the dashboard](#2-installing-the-dashboard)
+2. [Installing Hearthost](#2-installing-hearthost)
 3. [Making your first server](#3-making-your-first-server)
 4. [Starting it and joining](#4-starting-it-and-joining)
 5. [The five screens](#5-the-five-screens)
@@ -18,7 +18,7 @@ the very start, to install the dashboard itself.
 7. [The things everyone wants to change first](#7-the-things-everyone-wants-to-change-first)
 8. [Letting friends in from the internet](#8-letting-friends-in-from-the-internet)
 9. [When something goes wrong](#9-when-something-goes-wrong)
-10. [When you outgrow simple mode](#10-when-you-outgrow-simple-mode)
+10. [When you outgrow the simple view](#10-when-you-outgrow-the-simple-view)
 
 ---
 
@@ -29,28 +29,40 @@ running, so that several people can be in the same world at the same time. It
 has no window and no buttons — normally you run it in a terminal and control it
 by typing commands.
 
-This dashboard is a web page that runs that program for you. You open it in a
-browser, press Start, and the server starts. You change a setting with a switch
-instead of editing a text file. The world shows up as a map you can look at.
+Hearthost runs that program for you. You press Start, and the server starts. You
+change a setting with a switch instead of editing a text file. The world shows up
+as a map you can look at.
 
 **What you need:**
 
-- A computer running Linux that stays on. A cheap VPS, an old laptop, a
-  Raspberry Pi 4 or better, a virtual machine — anything.
-  Any computer or phone can *open* the dashboard. It can also run servers on
-  Windows, but there they are tied to the dashboard instead of outliving it, and
-  a few features are missing, so this guide sticks to Linux.
+- A computer. Either the Windows PC you play on, or a Linux machine that stays on
+  (a cheap VPS, an old laptop, a Raspberry Pi 4 or better).
 - About 2 GB of RAM free for a small survival server. 4 GB if you want plugins
   and a few friends.
-- Java. The installer checks for it and tells you if it is missing.
 
-**What you do not need:** a paid host, a domain name, port forwarding (not
-until [section 8](#8-letting-friends-in-from-the-internet)), or any knowledge of
-the command line beyond copying a few lines.
+**Which one?** Start with Windows if you play together in the evening: it is the
+quickest, and your friends can join for as long as your PC and Hearthost are on.
+Choose Linux if the server should be there day and night.
+
+**What you do not need:** a paid host, a domain name, port forwarding, or any
+knowledge of the command line.
 
 ---
 
-## 2. Installing the dashboard
+## 2. Installing Hearthost
+
+### On Windows
+
+1. Open the [latest release](https://github.com/GREG13-PRO/mc-dashboard/releases/latest)
+   and download the file that starts with `Hearthost.Setup`.
+2. Run it. The installer is not signed, so Windows may warn you: choose
+   **More info**, then **Run anyway**.
+3. Open Hearthost and choose **Make a server on this computer**.
+
+That is all. Java is downloaded for you, and there is no password to invent.
+Continue with [section 3](#3-making-your-first-server).
+
+### On Linux
 
 On the Linux machine:
 
@@ -63,7 +75,10 @@ npm install
 npm run build
 ```
 
-That installs the things the dashboard needs, downloads it and builds it.
+That installs the things Hearthost needs, downloads it and builds it.
+
+> Java 21 runs Minecraft 1.20.5 to 1.21.x. For version 26 and newer, install
+> `openjdk-25-jre-headless` instead.
 
 Next, choose the admin password. Replace `your-password` at the end of this
 line, keeping the quotes, and run it in the same folder:
@@ -97,18 +112,17 @@ accounts for other people later, under **Manage**.
 
 ## 3. Making your first server
 
-Press the **+** next to **Servers** in the left sidebar.
-
-The window that opens is in **Simple mode**, which asks three things:
+The first time, this screen opens by itself. Later it is behind the **+** next to
+**Servers** in the left sidebar.
 
 | Field | What to put |
 |---|---|
-| **Type** | **Paper**, unless you have a reason not to — see below. |
-| **Version** | The Minecraft version your friends will connect with. Pick the newest one you all have. |
-| **Name** | Anything. `My server` is fine. It is only a label. |
+| **What should it be called?** | Anything. It is only a label. |
+| **Minecraft version** | The version you and your friends play. Everyone needs the same one. |
+| **Your name in Minecraft** | So that you can join and run commands in the game. You can add it later. |
 
-Everything else — the folder, a free port, the memory — is chosen for you and
-can be changed later. To set it yourself now, switch to **Advanced**.
+The rest is chosen for you: the kind of server, the folder, a free port and the
+memory. To decide those yourself, open **Advanced**.
 
 **Which type?**
 
@@ -131,31 +145,26 @@ the server folder. Nothing is created until you do, and it is worth reading
 once. (Servers that only route players between other servers — BungeeCord and
 Velocity — are not Minecraft servers and are not asked.)
 
-Press **Add**. The dashboard downloads the server and sets up the folder.
-This takes a minute or two on a normal connection.
+Press **Create server**. Hearthost downloads what it needs, starts the server and
+builds the world. The first time takes a few minutes.
+
+> If Windows asks about network access, choose **Allow**. Otherwise your friends
+> cannot join.
 
 ---
 
 ## 4. Starting it and joining
 
-Your new server is in the sidebar. Click it, then press **Start**.
+A new server is already running when the screen says **Done**. After that you turn
+it on and off with the **Start** and **Stop** buttons on its page.
 
-The **Console** tab shows what the server is doing. The first start is the slow
-one: it generates the world. Watch for a line ending in:
-
-```
-Done (31.457s)! For help, type "help"
-```
-
-That is the server saying it is ready.
-
-Now open Minecraft, go to **Multiplayer → Direct Connection**, and enter the
-address:
+Now open Minecraft, go to **Multiplayer → Add Server**, and enter the address:
 
 - On the same machine: `localhost`
-- On the same home network: the machine's local address, e.g. `192.168.1.40`
+- On the same home network: the address Hearthost shows, e.g. `192.168.1.40`
 
-If you changed the port from 25565, put it after a colon: `192.168.1.40:25566`.
+If the port is not 25565, it comes after a colon: `192.168.1.40:25566`. The
+addresses Hearthost shows already include it.
 
 You should be in your own world.
 
@@ -163,13 +172,14 @@ You should be in your own world.
 
 ## 5. The five screens
 
-A new installation starts in **Simple mode** — the button at the bottom of the
-server's menu in the left sidebar. It shows five sections and hides the rest.
-Everything else still exists; it is one click away when you want it.
+A new installation starts in the **simple view**. It shows five sections and
+hides the rest. Everything else still exists: the **Switch to full view** button at the
+bottom of the server's menu in the left sidebar shows it, and the same button
+brings you back.
 
-**Overview** — is it running, how much memory is it using, how many people are
-on, what version is it. The screen to look at when someone says "is the server
-down?"
+**Overview** — is it running, who is playing, a button to invite your friends and
+one to make a copy of the world. The screen to look at when someone says "is the
+server down?"
 
 **Console** — the server's own output, live, and a box to type commands into.
 The two worth knowing:
@@ -188,7 +198,7 @@ move, scroll to zoom, press **3D** to tilt it. Useful straight away for finding
 where somebody built something.
 
 **Settings** — the server's settings, as switches and dropdowns rather than a
-text file. In Simple mode this shows only the ones a new server is actually set
+text file. In the simple view this shows only the ones a new server is actually set
 up with. The rest are still searchable — see the next section.
 
 ---
@@ -227,8 +237,8 @@ something by what it does when you cannot remember what it is called.
 Each of these is `Ctrl+K`, type, Enter.
 
 **"I want it to be just my friends."**
-Search `whitelist`, turn it on. Then in the Console, for each friend:
-`whitelist add TheirName`. Anyone not on the list is refused.
+A server made with Hearthost starts that way. Press **Open** under **Invite your
+friends** and add each of them by name. Anyone not on the list is refused.
 
 **"I keep losing my stuff when I die."**
 Search `keepinv`, turn `keepInventory` on.
@@ -265,13 +275,13 @@ machine that gives you a public address. No router settings, and it works behind
 connections where port forwarding is impossible. This is what to recommend to a
 beginner.
 
-1. Open **Players → Can they join?** and find **Public address**.
-2. Tick the box that says you want the server reachable from the internet, and
-   press **Start**.
-3. Open the link it shows and connect it to a playit.gg account, then press
-   **I have claimed it**.
-4. Your public address is on your playit.gg dashboard. That is what your friends
-   type into Minecraft.
+1. On the server's page press **Open** under **Invite your friends**.
+2. Under **From anywhere else**, turn on the switch that says you want the server
+   reachable from the internet, and press **Get a public address**.
+3. Press **Open playit.gg**, sign in or create a free account there, and approve
+   this computer.
+4. Your public address appears in Hearthost. Send it to your friends: that is what
+   they type into Minecraft.
 
 **The direct way — port forwarding.** In your router's settings, forward TCP
 port 25565 to your machine's local address. Your friends then connect to your
@@ -280,7 +290,7 @@ home's public IP.
 Two things to say out loud if you are making a video about this:
 
 - Either way, strangers can now reach your server. Before you do it, open
-  the **Security** tab (turn off Simple mode to see it) and deal with anything
+  the **Security** tab (it is in the full view) and deal with anything
   it flags. It checks for exactly the things that get servers attacked.
 - With port forwarding, your home IP may change from time to time. A free dynamic-DNS name saves
   re-telling everyone the number.
@@ -289,7 +299,8 @@ Two things to say out loud if you are making a video about this:
 
 ## 9. When something goes wrong
 
-**The server stops right after starting.** Open Console and read upward from
+**The server stops right after starting.** The Overview says why when it can: the
+port is taken, there is too little memory, the wrong Java. If it cannot, open Console and read upward from
 the bottom. The real error is usually four or five lines above the last line.
 
 **"Failed to bind to port".** Something else is already using that port —
@@ -301,7 +312,9 @@ version and the server's do not match. The version is on the Overview screen;
 change Minecraft's to match, or make a new server on the right version.
 
 **Java errors on startup.** Newer Minecraft needs newer Java. 1.20.5 and above
-want Java 21. `sudo apt install openjdk-21-jre-headless`.
+want Java 21, and version 26 wants Java 25. On Windows Hearthost downloads the
+right one with each new server. On Linux you install it yourself, for example with
+`sudo apt install openjdk-21-jre-headless`.
 
 **It runs, but it is unbearably slow.** Check memory on Overview. If it is
 pinned at its limit, either give it more or lower `view-distance`. A server
@@ -312,9 +325,9 @@ short of memory pauses constantly.
 
 ---
 
-## 10. When you outgrow simple mode
+## 10. When you outgrow the simple view
 
-Press the **Simple** button at the bottom of the server's menu and everything appears. Briefly, what
+Press the **Switch to full view** button at the bottom of the server's menu and everything appears. Briefly, what
 you have been missing:
 
 - **Plugins** — a browser that installs plugins from Modrinth and Hangar
@@ -334,8 +347,10 @@ The search box reaches all of it from wherever you are.
 
 ---
 
-## A note on the dashboard's own updates
+## A note on updates
 
-Under **Manage → Apps** the dashboard publishes its own desktop and phone
-builds. It checks GitHub every six hours and offers the newer version to every
-copy of the app on your network. Nothing installs itself — each one asks first.
+The Windows and Mac app looks for a new version when it starts and tells you.
+Nothing installs itself — it asks first.
+
+On a Linux server, **Manage → Apps** can also fetch each release from GitHub and
+offer it to every copy of the app on your network.

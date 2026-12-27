@@ -1,8 +1,8 @@
 /**
  * The mark.
  *
- * An isometric block with its top face lifted off it. The block says Minecraft
- * without being a grass texture, and the gap says the thing is being operated
+ * An isometric block with its top face lifted off it. The block says building
+ * game without being anybody's texture, and the gap says the thing is being operated
  * on rather than just sitting there - which is what this dashboard is for.
  *
  * Three faces, three tones, one light source in the upper left. That is what
@@ -22,7 +22,7 @@ export function logoMark(size = 26): string {
   // counter is what lets the sidebar and a dialog both draw the mark.
   const id = `lg${++seq}`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none"
-     role="img" aria-label="Dashboard" class="logo-mark">
+     role="img" aria-label="Hearthost" class="logo-mark">
   <defs>
     <linearGradient id="${id}t" x1="4" y1="2" x2="28" y2="16" gradientUnits="userSpaceOnUse">
       <stop stop-color="#e2d2ff"/><stop offset="1" stop-color="#a855f7"/>

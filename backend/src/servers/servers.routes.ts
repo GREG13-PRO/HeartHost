@@ -42,7 +42,7 @@ import {
   sendCommand,
   getResourceUsageMap,
 } from "./process-manager";
-import { getCachedPlayers } from "./rcon-poller";
+import { getCachedPlayers, refreshPlayers } from "./rcon-poller";
 import { createBackup, listBackups, restoreBackup, deleteBackup, resolveBackupPath } from "./backup-manager";
 import { readAccessLists, setWhitelistEnforced } from "./access-manager";
 import { listArchivedLogs, readArchivedLog, deleteArchivedLog } from "./console-archive";
@@ -132,6 +132,7 @@ import {
   TunnelError,
 } from "./tunnel";
 import { detectMinecraftVersion, checkCompatibility } from "./version-check";
+import { startProblem } from "./start-problem";
 import { announce, release, listFor } from "./presence";
 import {
   listPacks,
@@ -208,6 +209,7 @@ const PLAYER_ACTION_COMMANDS: Record<string, (name: string) => string> = {
   pardon: (name) => `pardon ${name}`,
   whitelist_add: (name) => `whitelist add ${name}`,
   whitelist_remove: (name) => `whitelist remove ${name}`,
+  op: (name) => `op ${name}`,
 };
 
 // An IP is not a player name, so it gets its own allowlist rather than being
@@ -249,9 +251,11 @@ serversRouter.get("/:id", requireAnyPermission, async (req, res) => {
     return;
   }
   const usage = await getResourceUsageMap([entry]);
+  const running = await isServerRunning(entry);
+  if (running) void refreshPlayers(entry);
   res.json({
     server: toPublicEntry(entry),
-    running: await isServerRunning(entry),
+    running,
     players: getCachedPlayers(entry.id) ?? null,
     resources: usage.get(entry.id) ?? null,
   });
@@ -436,6 +440,12 @@ serversRouter.post("/:id/players/:name/action", requirePermission("players"), as
   const buildCommand = PLAYER_ACTION_COMMANDS[String(req.body?.action)];
   if (!buildCommand) {
     res.status(400).json({ error: `Unknown action, expected one of: ${Object.keys(PLAYER_ACTION_COMMANDS).join(", ")}` });
+    return;
+  }
+  // An operator can run any command, so handing that out takes the right to
+  // run commands, not just the right to look after players.
+  if (req.body.action === "op" && !req.user?.isAdmin && !req.user?.permissions[entry.id]?.console) {
+    res.status(403).json({ error: "Ehhez konzol-jogosultság kell." });
     return;
   }
   if (!(await isServerRunning(entry))) {
@@ -1324,6 +1334,16 @@ serversRouter.post("/:id/tunnel/reset", requirePermission("settings"), async (_r
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }
+});
+
+/** Why it is not running, when nobody stopped it. */
+serversRouter.get("/:id/start-problem", requireAnyPermission, async (req, res) => {
+  const entry = serverRegistry.get(req.params.id);
+  if (!entry) {
+    res.status(404).json({ error: "Server not found" });
+    return;
+  }
+  res.json({ problem: (await isServerRunning(entry)) ? null : await startProblem(entry) });
 });
 
 serversRouter.get("/:id/why", requireAnyPermission, async (req, res) => {

@@ -83,7 +83,7 @@ export function confirmModal(message: string): Promise<boolean> {
     cancelBtn.textContent = t("megse");
     const okBtn = document.createElement("button");
     okBtn.className = "btn btn-danger";
-    okBtn.textContent = "Igen";
+    okBtn.textContent = t("igen");
     actions.append(cancelBtn, okBtn);
     wrap.appendChild(actions);
 

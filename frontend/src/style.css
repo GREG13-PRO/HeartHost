@@ -317,6 +317,11 @@ button {
   font-size: inherit;
 }
 
+/* An element with a display of its own would ignore the attribute. */
+[hidden] {
+  display: none !important;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -3307,25 +3312,6 @@ table.file-table tr.file-row:hover {
   }
 }
 
-/* What simple mode decided on your behalf, shown rather than hidden - the
-   point is to ask fewer questions, not to be mysterious about the answers. */
-.simple-summary {
-  padding: 10px 12px;
-  margin-bottom: var(--gap-md);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
-}
-
-.simple-summary .ov-row {
-  padding: 3px 0;
-  font-size: 12px;
-}
-
-.simple-summary .ov-row + .ov-row {
-  border-top: 0;
-}
-
 /* --------------------------------------------------- LuckPerms editor */
 
 /* Follows the file editor's overlay rather than the 420px modal: this holds
@@ -4506,74 +4492,582 @@ table.file-table tr.file-row:hover {
   }
 }
 
-/* ---- Public address --------------------------------------------------------
- * The consequences are the largest text in the card, above the control that
- * causes them. This is the one button in the application that makes somebody's
- * machine reachable from the internet.
+/* ---- Beginner screens ------------------------------------------------------
+ * The wizard, the simple view and the invitation. Larger type and larger
+ * targets than the rest: these are read once, by somebody who has never seen
+ * the program, and there are only a few things on each.
  */
-.tn-card {
-  border-left: 3px solid var(--yellow);
+.btn-big {
+  min-height: 42px;
+  padding: 9px 20px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.tn-warn {
-  margin: 0 0 10px;
-  font-size: 12px;
-  line-height: 1.5;
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-dim);
+}
+
+.wz,
+.sh,
+.inv {
+  font-size: 14px;
+}
+
+.wz .btn:not(.btn-big),
+.sh .btn:not(.btn-big),
+.inv .btn,
+.tour .btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.wz h2,
+.sh h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.wz h3,
+.sh h3,
+.inv h3,
+.tour h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wz label,
+.wz .field input,
+.wz .field select,
+.inv input:not([type="checkbox"]) {
+  font-size: 14px;
+}
+
+.wz .field input,
+.wz .field select,
+.inv input:not([type="checkbox"]) {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.wz .field select {
+  padding-right: 26px;
+}
+
+.wz-card,
+.sh-status,
+.sh-card,
+.inv-card {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.wz {
+  padding: 36px var(--gap-xl);
+}
+
+.wz-inner {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.wz-head {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.wz-head .logo-mark {
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 6px 18px var(--accent-glow));
+}
+
+.wz-head p,
+.wz-failed p,
+.sh p,
+.inv-note,
+.wz-hint {
+  color: var(--text-dim);
+}
+
+.wz-head p {
+  margin: 4px 0 0;
+}
+
+.wz label {
   color: var(--text);
+  font-weight: 500;
 }
 
-.tn-error {
-  margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--red);
+.wz-hint {
+  margin: 5px 0 0;
+  font-size: 13px;
 }
 
-.tn-accept {
-  margin-bottom: 10px;
-  font-size: 12px;
+.wz-more {
+  margin-bottom: 18px;
 }
 
-.tn-actions {
+.wz-more summary,
+.inv-more summary {
+  width: fit-content;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.wz-more[open] summary {
+  margin-bottom: 14px;
+}
+
+.wz-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap-md);
+}
+
+.wz .wz-eula label {
+  margin: 0;
+  font-weight: 400;
+}
+
+.wz-eula a,
+.inv a:not(.btn) {
+  color: var(--accent-text);
+}
+
+.wz .error-text:empty,
+.inv .error-text:empty {
+  display: none;
+}
+
+.wz-go {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.wz-failed {
+  text-align: center;
+}
+
+.wz-failed p {
+  margin: 8px 0 20px;
+}
+
+.wz-failed .sh-actions {
+  justify-content: center;
+}
+
+.wz-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wz-step {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.wz-step[data-state="next"] {
+  color: var(--text-dim);
+}
+
+.wz-step[data-state="now"] {
+  font-weight: 600;
+}
+
+.wz-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.wz-mark svg {
+  visibility: hidden;
+}
+
+.wz-step[data-state="done"] .wz-mark {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--bg-card);
+}
+
+.wz-step[data-state="done"] .wz-mark svg {
+  visibility: visible;
+}
+
+.wz-step[data-state="now"] .wz-mark,
+.spinner {
+  border-color: var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin-round 900ms linear infinite;
+}
+
+@keyframes spin-round {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.wz-mb {
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.wz-bar {
+  grid-column: 2 / -1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.wz-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 400ms var(--ease);
+}
+
+.wz-steps + .wz-hint {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.wz-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+
+/* The simple view of a server. */
+.simple-home .server-view-header,
+.simple-view #resource-charts,
+.simple-view .resource-usage,
+.simple-view #kill-btn {
+  display: none;
+}
+
+.sh {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 12px 0;
+}
+
+.sh p {
+  margin: 0;
+}
+
+.sh-status {
   display: flex;
-  gap: var(--gap-sm);
+  align-items: center;
   flex-wrap: wrap;
+  gap: 16px 18px;
+  padding: 26px;
 }
 
-.tn-claim {
+.sh-status-text {
+  flex: 1 1 240px;
+}
+
+.sh-light {
+  --light: var(--text-faint);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--light);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--light) 18%, transparent);
+}
+
+.sh-status[data-phase="running"] .sh-light {
+  --light: var(--green);
+}
+
+.sh-status[data-phase="starting"] .sh-light,
+.sh-status[data-phase="stopping"] .sh-light {
+  --light: var(--yellow);
+  animation: sh-breathe 1.4s ease-in-out infinite;
+}
+
+.sh-status[data-phase="problem"] .sh-light {
+  --light: var(--red);
+}
+
+@keyframes sh-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.sh-actions,
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.sh-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-  padding: 12px;
-  margin-bottom: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-inset);
+  gap: 8px;
 }
 
-.tn-claim p {
-  margin: 0;
-  font-size: 12px;
+.sh-card .sh-actions {
+  margin-top: auto;
+  padding-top: 10px;
 }
 
-.tn-claim a {
-  color: var(--accent);
+.sh-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-md);
+  background: var(--accent-dim);
+  color: var(--accent-text);
+}
+
+.sh-last {
   font-size: 13px;
-  word-break: break-all;
 }
 
-.tn-log {
-  margin: 10px 0;
-  font-size: 11px;
+.sh-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.tn-log pre {
-  max-height: 200px;
-  overflow: auto;
-  margin: 6px 0 0;
-  padding: 8px;
-  border-radius: var(--radius-sm);
+.sh-name {
+  padding: 4px 12px;
+  border-radius: 99px;
   background: var(--bg-inset);
-  font-size: 11px;
-  white-space: pre-wrap;
+}
+
+/* Getting friends in. */
+.inv {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.wz-inner .inv {
+  margin-bottom: 0;
+}
+
+.inv-card {
+  display: grid;
+  gap: 14px;
+}
+
+.inv-card p,
+.inv-card h4 {
+  margin: 0;
+}
+
+.inv-card h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#inv-near,
+#inv-far {
+  display: grid;
+  gap: 12px;
+}
+
+#inv-far:not(:empty) {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+#inv-far > .btn {
+  justify-self: start;
+}
+
+.inv-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.inv-label {
+  grid-column: 1 / -1;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.inv-address {
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-inset);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.inv-accept {
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.inv-more .inv-note {
+  margin-top: 8px;
+}
+
+.inv-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 50%;
+}
+
+.inv-mode .segment {
+  padding: 8px;
+  font-size: 14px;
+}
+
+.inv-names {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-names li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.inv-add {
+  display: flex;
+  gap: 10px;
+}
+
+/* The tour: everything dimmed except the one thing it is talking about. */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+}
+
+.tour-dim {
+  background: rgba(10, 5, 20, 0.62);
+}
+
+.tour-hole {
+  position: fixed;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgba(10, 5, 20, 0.62);
+  transition: all var(--dur-slow) var(--ease);
+}
+
+.tour-box {
+  position: fixed;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+}
+
+.tour-box p {
+  margin: 6px 0 16px;
+  color: var(--text-dim);
+}
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-count {
+  margin-right: auto;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+@media (max-width: 620px) {
+  .wz {
+    padding: 20px var(--gap-md);
+  }
+
+  .wz-card,
+  .sh-status,
+  .sh-card,
+  .inv-card {
+    padding: 16px;
+  }
+
+  .sh-status .sh-actions,
+  .sh-status .btn-big {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole,
+  .wz-bar span {
+    transition: none;
+  }
+
+  .sh-light {
+    animation: none !important;
+  }
 }

@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t } from "../lib/i18n";
+import { t, tf } from "../lib/i18n";
 import { ConsoleSocket } from "../ws-client";
 import { ConsoleLogView } from "../components/ConsoleLog";
 import { FileBrowser } from "../components/FileBrowser";
@@ -21,10 +21,13 @@ import { renderSchedules } from "../components/Schedules";
 import { renderOverview } from "../components/Overview";
 import { renderChat } from "../components/ChatPanel";
 import { renderPlayerProfiles } from "../components/PlayerProfiles";
-import { renderConnectionDoctor, renderTunnelPanel } from "../components/ConnectionDoctor";
+import { renderConnectionDoctor } from "../components/ConnectionDoctor";
+import { renderInvitePanel } from "../components/InvitePanel";
+import { renderSimpleHome } from "../components/SimpleHome";
+import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
 import { getSimpleMode, setSimpleMode } from "../lib/display";
-import { onJump, takeJump } from "../lib/navigate";
+import { flash, onJump, takeJump } from "../lib/navigate";
 import {
   ALL_TABS,
   BEGINNER_TABS,
@@ -122,10 +125,10 @@ export function renderServerView(
         ${
           perms.console
             ? `<div class="server-actions">
-          <button class="btn btn-primary" id="start-btn" ${server.running ? "disabled" : ""}>Start</button>
-          <button class="btn" id="restart-btn" ${!server.running ? "disabled" : ""}>Restart</button>
-          <button class="btn btn-danger" id="stop-btn" ${!server.running ? "disabled" : ""}>Stop</button>
-          <button class="btn btn-danger" id="kill-btn" ${!server.running ? "disabled" : ""} title="Azonnali leállítás mentés/várakozás nélkül">Kill</button>
+          <button class="btn btn-primary" id="start-btn" ${server.running ? "disabled" : ""}>${t("utemezes_inditas")}</button>
+          <button class="btn" id="restart-btn" ${!server.running ? "disabled" : ""}>${t("utemezes_ujrainditas")}</button>
+          <button class="btn btn-danger" id="stop-btn" ${!server.running ? "disabled" : ""}>${t("utemezes_leallitas")}</button>
+          <button class="btn btn-danger" id="kill-btn" ${!server.running ? "disabled" : ""} title="${t("azonnali_leallitas_mentes_varakozas_nelkul")}">Kill</button>
         </div>`
             : ""
         }
@@ -258,6 +261,12 @@ export function renderServerView(
     }
 
     const content = root.querySelector<HTMLDivElement>("#tab-content")!;
+    // The simple view has its own, larger controls; two sets of the same
+    // buttons on one screen is one question too many.
+    root.classList.toggle("simple-view", getSimpleMode());
+    root.classList.toggle("simple-home", activeTab === "overview" && getSimpleMode());
+    // Some tabs add to what is there instead of replacing it.
+    content.replaceChildren();
     if (activeTab === "console") {
       content.innerHTML = `
         <div class="console-container">
@@ -294,17 +303,16 @@ export function renderServerView(
     } else if (activeTab === "schematics") {
       void renderSchematics(content);
     } else if (activeTab === "connection") {
-      // Two panels on one tab: the checks, then the way to publish. The
-      // tunnel is the answer to the one question the checks refuse to answer.
+      // Two panels on one tab: how to get somebody in, then the checks for
+      // when they still cannot.
+      const invite = document.createElement("div");
       const checks = document.createElement("div");
-      const tunnel = document.createElement("div");
-      tunnel.style.marginTop = "16px";
-      content.append(checks, tunnel);
+      content.append(invite, checks);
+      const stopInvite = renderInvitePanel(invite, serverId);
       const stopChecks = renderConnectionDoctor(checks, serverId);
-      const stopTunnelPanel = perms.settings ? renderTunnelPanel(tunnel, serverId) : () => {};
       disposeTab = () => {
+        stopInvite();
         stopChecks();
-        stopTunnelPanel();
       };
     } else if (activeTab === "profiles") {
       disposeTab = renderPlayerProfiles(content, serverId);
@@ -321,7 +329,16 @@ export function renderServerView(
     } else if (activeTab === "properties") {
       renderPropertiesEditor(content, serverId, takeFocus());
     } else if (activeTab === "overview") {
-      disposeTab = renderOverview(content, serverId);
+      if (!getSimpleMode()) {
+        disposeTab = renderOverview(content, serverId);
+        return;
+      }
+      const stopHome = renderSimpleHome(content, serverId, callbacks.onChanged);
+      const stopTour = tourWanted() ? startTour() : () => {};
+      disposeTab = () => {
+        stopHome();
+        stopTour();
+      };
     } else if (activeTab === "schedules") {
       renderSchedules(content, serverId);
     } else if (activeTab === "gamerules") {
@@ -2655,7 +2672,7 @@ export function renderServerView(
             : ""
         }
       </div>
-      <div style="margin-top:2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
+      <div id="backups" style="margin-top:2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
           <h3 style="margin:0;font-size:1rem;">${t("mentesek")}</h3>
           <button class="btn btn-primary" id="create-backup-btn">${t("mentes_keszitese")}</button>
@@ -2689,8 +2706,8 @@ export function renderServerView(
       const btn = content.querySelector<HTMLButtonElement>("#create-backup-btn")!;
       btn.disabled = true;
       try {
-        await api.createBackup(serverId);
-        showToast(t("mentes_elkeszult"));
+        const backup = await api.createBackup(serverId);
+        showToast(backup.skipped?.length ? tf("sh_skipped", { n: backup.skipped.length }) : t("mentes_elkeszult"));
         await renderBackupsList(content);
       } catch (err) {
         showToast(err instanceof ApiError ? err.message : t("mentes_sikertelen"), "error");
@@ -2699,6 +2716,7 @@ export function renderServerView(
       }
     };
     void renderBackupsList(content);
+    if (takeFocus() === "backups") flash(content.querySelector<HTMLElement>("#backups")!);
   }
 
   async function renderBackupsList(content: HTMLElement) {
@@ -2798,6 +2816,7 @@ export function renderServerView(
 
   return () => {
     disposed = true;
+    root.classList.remove("simple-view", "simple-home");
     stopListening();
     mapHandle?.destroy();
     mapHandle = null;

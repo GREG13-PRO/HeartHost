@@ -1,4 +1,5 @@
 const { Notification, nativeImage } = require("electron");
+const { t } = require("./strings");
 
 /**
  * Polls the active server's dashboard API in the background so the tray icon
@@ -30,6 +31,11 @@ function notify(title, body) {
   new Notification({ title, body, silent: false }).show();
 }
 
+function publish(snapshot) {
+  for (const l of listeners) l(snapshot);
+  return snapshot;
+}
+
 async function poll(session, baseUrl) {
   if (!baseUrl) return null;
   let servers;
@@ -40,10 +46,10 @@ async function poll(session, baseUrl) {
       headers: cookieHeader ? { Cookie: cookieHeader } : {},
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return { reachable: res.status !== 401 ? false : true, authed: res.status !== 401, servers: [] };
+    if (!res.ok) return publish({ reachable: res.status === 401, authed: res.status !== 401, servers: [] });
     ({ servers } = await res.json());
   } catch {
-    return { reachable: false, authed: false, servers: [] };
+    return publish({ reachable: false, authed: false, servers: [] });
   }
 
   const snapshot = { reachable: true, authed: true, servers };
@@ -55,20 +61,19 @@ async function poll(session, baseUrl) {
       const before = previous.get(s.id);
       if (!before) continue;
       if (before.running && !s.running) {
-        notify("Szerver leállt", `${s.name} nem fut tovább.`);
+        notify(t("server_down"), t("server_down_text", { name: s.name }));
       }
       const beforeNames = before.players?.names ?? [];
       const nowNames = s.players?.names ?? [];
       for (const name of nowNames) {
-        if (!beforeNames.includes(name)) notify("Játékos csatlakozott", `${name} · ${s.name}`);
+        if (!beforeNames.includes(name)) notify(t("joined"), `${name} · ${s.name}`);
       }
     }
   }
   firstPoll = false;
   previous = new Map(servers.map((s) => [s.id, s]));
 
-  for (const l of listeners) l(snapshot);
-  return snapshot;
+  return publish(snapshot);
 }
 
 function start(session, getBaseUrl) {

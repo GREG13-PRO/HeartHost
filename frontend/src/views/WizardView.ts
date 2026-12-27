@@ -1,0 +1,385 @@
+import { api, ApiError } from "../api";
+import { allowPlayer, PLAYER_NAME_RE, renderInvitePanel } from "../components/InvitePanel";
+import { PROBLEM_TEXT } from "../components/SimpleHome";
+import { showToast } from "../components/Toast";
+import { requestTour } from "../components/Tour";
+import { escapeHtml } from "../lib/escape";
+import { t, tf, type LocaleKey } from "../lib/i18n";
+import { icon } from "../lib/icons";
+import { logoMark } from "../lib/logo";
+import { openAddServerModal } from "./AddServerModal";
+import type { InstallDefaults, InstallProgress, ServerInstallType, ServerTypeOption } from "../types";
+
+/**
+ * From nothing to a running server that friends can join.
+ *
+ * Asks only what nobody else can answer: a name, a version, who you are in the
+ * game, and Mojang's licence. Folder, port and memory are worked out by the
+ * backend and shown under Advanced for whoever cares.
+ *
+ * Three screens in one place: the questions, the work, and the invitation.
+ */
+
+const FIRST_START_TIMEOUT_MS = 8 * 60_000;
+const MEMORY_CHOICES = [1024, 2048, 3072, 4096, 6144, 8192, 12288];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const onWindows = navigator.userAgent.includes("Windows");
+
+type Step = "java" | "server" | "start";
+const STEPS: { id: Step; label: LocaleKey }[] = [
+  { id: "java", label: "wz_step_java" },
+  { id: "server", label: "wz_step_server" },
+  { id: "start", label: "wz_step_start" },
+];
+
+export function renderWizard(
+  root: HTMLElement,
+  options: { first: boolean; onCreated: () => void }
+): () => void {
+  let disposed = false;
+  let disposeInvite: (() => void) | null = null;
+
+  const page = (body: string) => {
+    root.innerHTML = `<div class="wz"><div class="wz-inner">${body}</div></div>`;
+  };
+  const part = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+
+  // ------------------------------------------------------------ the questions
+
+  page(`
+    <header class="wz-head">
+      ${options.first ? logoMark(52) : ""}
+      <h2>${escapeHtml(t("wz_title"))}</h2>
+      <p>${escapeHtml(t("wz_sub"))}</p>
+    </header>
+    <form class="wz-card" id="wz-form">
+      <div class="field">
+        <label for="wz-name">${escapeHtml(t("wz_name"))}</label>
+        <input id="wz-name" maxlength="40" autocomplete="off" value="${escapeHtml(t("wz_name_default"))}" />
+      </div>
+      <div class="field">
+        <label for="wz-version">${escapeHtml(t("wz_version"))}</label>
+        <select id="wz-version"><option value="">${escapeHtml(t("verziok_betoltese"))}</option></select>
+        <p class="wz-hint">${escapeHtml(t("wz_version_hint"))}</p>
+      </div>
+      <div class="field" id="wz-player-field">
+        <label for="wz-player">${escapeHtml(t("wz_player"))}</label>
+        <input id="wz-player" maxlength="16" autocomplete="off" spellcheck="false" />
+        <p class="wz-hint">${escapeHtml(t("wz_player_hint"))}</p>
+      </div>
+      <details class="wz-more">
+        <summary>${escapeHtml(t("kat_halado"))}</summary>
+        <div class="field">
+          <label for="wz-type">${escapeHtml(t("wz_type"))}</label>
+          <select id="wz-type"><option value="paper">Paper</option></select>
+        </div>
+        <div class="field">
+          <label for="wz-folder">${escapeHtml(t("mappa"))}</label>
+          <input id="wz-folder" spellcheck="false" />
+        </div>
+        <div class="wz-two">
+          <div class="field">
+            <label for="wz-port">${escapeHtml(t("port"))}</label>
+            <input id="wz-port" type="number" min="1" max="65535" />
+          </div>
+          <div class="field">
+            <label for="wz-memory">${escapeHtml(t("memoria"))}</label>
+            <select id="wz-memory"></select>
+          </div>
+        </div>
+        <button type="button" class="btn" id="wz-existing">${escapeHtml(t("wz_existing"))}</button>
+      </details>
+      <div class="checkbox-row wz-eula" id="wz-eula-row">
+        <input type="checkbox" id="wz-eula" />
+        <label for="wz-eula">${escapeHtml(t("eula_elfogadas"))}
+          <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">${escapeHtml(t("eula_link"))}</a></label>
+      </div>
+      <p class="error-text" id="wz-error" role="alert"></p>
+      <button class="btn btn-primary btn-big wz-go">${escapeHtml(t("wz_create"))}</button>
+    </form>`);
+
+  const nameInput = part<HTMLInputElement>("#wz-name");
+  const playerInput = part<HTMLInputElement>("#wz-player");
+  const versionSelect = part<HTMLSelectElement>("#wz-version");
+  const typeSelect = part<HTMLSelectElement>("#wz-type");
+  const folderInput = part<HTMLInputElement>("#wz-folder");
+  const portInput = part<HTMLInputElement>("#wz-port");
+  const memorySelect = part<HTMLSelectElement>("#wz-memory");
+  const eulaBox = part<HTMLInputElement>("#wz-eula");
+  const errorLine = part<HTMLElement>("#wz-error");
+  nameInput.select();
+
+  let types: ServerTypeOption[] = [];
+  let defaults: InstallDefaults | null = null;
+  let defaultsFor = "";
+  /** Typed in by hand, so a changed name no longer moves it. */
+  let ownFolder = false;
+  folderInput.oninput = () => (ownFolder = folderInput.value.trim() !== "");
+
+  const isProxy = () => types.find((type) => type.id === typeSelect.value)?.kind === "proxy";
+
+  async function loadDefaults() {
+    const name = nameInput.value.trim();
+    if (!name || name === defaultsFor) return;
+    const found = await api.installDefaults(name);
+    if (!defaults) {
+      portInput.value = String(found.port);
+      const choices = [...new Set([...MEMORY_CHOICES, found.memoryMb])].sort((a, b) => a - b);
+      memorySelect.innerHTML = choices
+        .map((mb) => `<option value="${mb}" ${mb === found.memoryMb ? "selected" : ""}>${mb / 1024} GB</option>`)
+        .join("");
+    }
+    defaults = found;
+    defaultsFor = name;
+    if (!ownFolder) folderInput.value = found.folder;
+  }
+
+  async function loadVersions() {
+    const type = typeSelect.value as ServerInstallType;
+    versionSelect.innerHTML = `<option value="">${escapeHtml(t("verziok_betoltese"))}</option>`;
+    try {
+      const versions = await api.listServerVersions(type);
+      if (disposed || typeSelect.value !== type) return;
+      versionSelect.innerHTML = versions
+        .map((version) => `<option value="${escapeHtml(version)}">${escapeHtml(version)}</option>`)
+        .join("");
+    } catch {
+      if (!disposed) {
+        versionSelect.innerHTML = `<option value="">${escapeHtml(t("nem_sikerult_betolteni_a_verziokat"))}</option>`;
+      }
+    }
+  }
+
+  const reportDefaults = (err: unknown) => {
+    if (!disposed) errorLine.textContent = err instanceof ApiError ? err.message : t("nem_sikerult_betolteni");
+  };
+  let nameTimer: ReturnType<typeof setTimeout> | undefined;
+  nameInput.oninput = () => {
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => void loadDefaults().catch(reportDefaults), 400);
+  };
+  typeSelect.onchange = () => {
+    // A proxy runs no world: there is nobody to let in and no licence to it.
+    part("#wz-player-field").hidden = isProxy();
+    part("#wz-eula-row").hidden = isProxy();
+    void loadVersions();
+  };
+  part("#wz-existing").onclick = () =>
+    openAddServerModal(() => {
+      options.onCreated();
+      location.hash = "";
+    });
+
+  void loadDefaults().catch(reportDefaults);
+  void loadVersions();
+  void api.listServerTypes().then((found) => {
+    if (disposed) return;
+    types = found;
+    typeSelect.innerHTML = found
+      .map(({ id, label }) => `<option value="${id}" ${id === "paper" ? "selected" : ""}>${escapeHtml(label)}</option>`)
+      .join("");
+  });
+
+  part<HTMLFormElement>("#wz-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fail = (message: string, field?: HTMLElement) => {
+      errorLine.textContent = message;
+      field?.focus();
+    };
+    fail("");
+    const name = nameInput.value.trim();
+    const player = isProxy() ? "" : playerInput.value.trim();
+    if (!name) return fail(t("wz_name"), nameInput);
+    if (!versionSelect.value) return fail(t("valassz_verziot"), versionSelect);
+    if (player && !PLAYER_NAME_RE.test(player)) return fail(t("wz_player_bad"), playerInput);
+    if (!isProxy() && !eulaBox.checked) return fail(t("eula_kotelezo"), eulaBox);
+
+    const button = part<HTMLButtonElement>(".wz-go");
+    button.disabled = true;
+    try {
+      // The name may have been typed a moment ago, and the port may be gone.
+      await loadDefaults();
+    } catch (err) {
+      reportDefaults(err);
+      button.disabled = false;
+      return;
+    }
+    const chosen = {
+      name,
+      player,
+      proxy: isProxy(),
+      type: typeSelect.value as ServerInstallType,
+      version: versionSelect.value,
+      folder: folderInput.value.trim() || defaults!.folder,
+      port: Number(portInput.value) || defaults!.port,
+      memoryMb: Number(memorySelect.value) || defaults!.memoryMb,
+      rcon: { enabled: true, port: defaults!.rconPort, password: defaults!.rconPassword },
+    };
+    void build(chosen);
+  };
+
+  // ----------------------------------------------------------------- the work
+
+  interface Chosen {
+    name: string;
+    player: string;
+    proxy: boolean;
+    type: ServerInstallType;
+    version: string;
+    folder: string;
+    port: number;
+    memoryMb: number;
+    rcon: { enabled: boolean; port: number; password: string };
+  }
+
+  /** Marks where it is; everything above is done, everything below is waiting. */
+  function showStep(current: Step, progress?: InstallProgress) {
+    const at = STEPS.findIndex((step) => step.id === current);
+    root.querySelectorAll<HTMLElement>(".wz-step").forEach((el, index) => {
+      el.dataset.state = index < at ? "done" : index === at ? "now" : "next";
+      const share = index === at && progress?.totalBytes ? progress.receivedBytes / progress.totalBytes : null;
+      const bar = el.querySelector<HTMLElement>(".wz-bar")!;
+      bar.hidden = share === null;
+      if (share === null) return;
+      bar.firstElementChild!.setAttribute("style", `width:${Math.min(100, share * 100)}%`);
+      el.querySelector(".wz-mb")!.textContent =
+        `${Math.round(progress!.receivedBytes / 1024 ** 2)} / ${Math.round(progress!.totalBytes! / 1024 ** 2)} MB`;
+    });
+    root.querySelectorAll<HTMLElement>(".wz-step:not([data-state=now]) .wz-mb").forEach((el) => (el.textContent = ""));
+  }
+
+  async function follow(progressId: string, stillInstalling: () => boolean) {
+    while (stillInstalling() && !disposed) {
+      const progress = await api.installProgress(progressId).catch(() => null);
+      if (progress && stillInstalling() && !disposed) {
+        showStep(progress.phase === "java" ? "java" : "server", progress);
+      }
+      await sleep(400);
+    }
+  }
+
+  function showFailure(message: string, serverId?: string) {
+    if (disposed) return;
+    page(`
+      <div class="wz-card wz-failed">
+        <h2>${escapeHtml(t("wz_failed"))}</h2>
+        <p>${escapeHtml(message)}</p>
+        <div class="sh-actions">
+          ${
+            serverId
+              ? `<a class="btn btn-primary btn-big" href="#/server/${encodeURIComponent(serverId)}">${escapeHtml(t("wz_continue"))}</a>`
+              : `<button type="button" class="btn btn-primary btn-big" id="wz-again">${escapeHtml(t("wz_retry"))}</button>`
+          }
+        </div>
+      </div>`);
+    // Nothing was created, so the way on is the same questions again.
+    root.querySelector<HTMLButtonElement>("#wz-again")?.addEventListener("click", () => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+  }
+
+  async function build(chosen: Chosen) {
+    page(`
+      <header class="wz-head">
+        <h2>${escapeHtml(t("wz_working"))}</h2>
+        <p>${escapeHtml(t("wz_working_sub"))}</p>
+      </header>
+      <div class="wz-card">
+        <ol class="wz-steps">
+          ${STEPS.map(
+            ({ label }) => `
+            <li class="wz-step" data-state="next">
+              <span class="wz-mark">${icon("check", 14)}</span>
+              <span class="wz-label">${escapeHtml(t(label))}</span>
+              <span class="wz-mb"></span>
+              <span class="wz-bar" hidden><span></span></span>
+            </li>`
+          ).join("")}
+        </ol>
+        ${onWindows ? `<p class="wz-hint">${escapeHtml(t("wz_firewall"))}</p>` : ""}
+      </div>`);
+    showStep("java");
+
+    let installing = true;
+    const progressId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    void follow(progressId, () => installing);
+    let id: string;
+    try {
+      const server = await api.installServer({
+        name: chosen.name,
+        folder: chosen.folder,
+        type: chosen.type,
+        version: chosen.version,
+        settings: chosen.proxy
+          ? { memoryMb: chosen.memoryMb }
+          : { memoryMb: chosen.memoryMb, port: chosen.port, motd: chosen.name },
+        rcon: chosen.proxy ? undefined : chosen.rcon,
+        acceptEula: !chosen.proxy,
+        progressId,
+      });
+      id = server.id;
+    } catch (err) {
+      installing = false;
+      return showFailure(err instanceof ApiError ? err.message : t("ismeretlen_hiba_tortent"));
+    }
+    installing = false;
+    if (!disposed) showStep("start");
+
+    try {
+      // New servers only let in the people on their list. Older versions leave
+      // the door open, which is no way to start on a public address.
+      if (!chosen.proxy) await api.setWhitelistMode(id, true);
+      await api.startServer(id);
+    } catch (err) {
+      return showFailure(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), id);
+    } finally {
+      options.onCreated();
+    }
+
+    const deadline = Date.now() + FIRST_START_TIMEOUT_MS;
+    while (!disposed) {
+      await sleep(1500);
+      const server = await api.getServer(id).catch(() => null);
+      if (!server) continue;
+      if (server.running && (server.players || chosen.proxy)) break;
+      if (!server.running || Date.now() > deadline) {
+        const problem = await api.startProblem(id).catch(() => null);
+        return showFailure(t(PROBLEM_TEXT[problem ?? "other"]), id);
+      }
+    }
+    if (disposed) return;
+
+    requestTour();
+    if (chosen.player) {
+      try {
+        if (await allowPlayer(id, chosen.player)) await api.playerAction(id, chosen.player, "op");
+        else showToast(tf("inv_unknown", { name: chosen.player }), "error");
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), "error");
+      }
+    }
+    if (!disposed) invite(id);
+  }
+
+  // ----------------------------------------------------------- the invitation
+
+  function invite(id: string) {
+    options.onCreated();
+    page(`
+      <header class="wz-head">
+        <span class="wz-tick">${icon("check", 30)}</span>
+        <h2>${escapeHtml(t("wz_done"))}</h2>
+        <p>${escapeHtml(t("wz_done_sub"))}</p>
+      </header>
+      <div id="wz-invite"></div>
+      <a class="btn btn-primary btn-big wz-go" href="#/server/${encodeURIComponent(id)}">${escapeHtml(t("wz_continue"))}</a>`);
+    disposeInvite = renderInvitePanel(part("#wz-invite"), id);
+  }
+
+  return () => {
+    disposed = true;
+    clearTimeout(nameTimer);
+    disposeInvite?.();
+  };
+}

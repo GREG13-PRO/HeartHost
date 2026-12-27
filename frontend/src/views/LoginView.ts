@@ -8,7 +8,7 @@ export function renderLoginView(root: HTMLElement, onSuccess: () => void) {
     <div class="login-screen">
       <div class="login-card">
         <div class="login-brand">${logoMark(44)}</div>
-        <h1>Minecraft Dashboard</h1>
+        <h1>Hearthost</h1>
         <div class="field">
           <label for="username">${t("felhasznalonev")}</label>
           <input id="username" type="text" autocomplete="username" />

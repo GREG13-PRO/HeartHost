@@ -50,6 +50,11 @@ jobs:
       - name: Install root dependencies
         run: npm ci || npm install
 
+      # On both systems, because several of these tests are about Windows paths
+      # and only mean something there.
+      - name: Test the backend
+        run: npm test --workspace backend
+
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm ci || npm install
@@ -61,6 +66,16 @@ jobs:
           # Unsigned builds: there is no Apple Developer ID or Windows
           # certificate for this project, so skip signing rather than fail.
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      # Dashboards up to 3.x look for the installers by their old name and would
+      # offer no update at all without these. New ones prefer the new name.
+      - name: Add copies under the old name
+        working-directory: desktop/release
+        shell: bash
+        run: |
+          for file in Hearthost*.${{ matrix.artifact }}; do
+            cp "$file" "Minecraft Dashboard${file#Hearthost}"
+          done
 
       - name: Publish to the release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -113,6 +128,9 @@ jobs:
         working-directory: android
         run: |
           mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk \
+            "out/hearthost-${GITHUB_REF_NAME:-dev}.apk"
+          # The old name too, for dashboards up to 3.x.
           cp app/build/outputs/apk/release/app-release.apk \
             "out/mc-dashboard-${GITHUB_REF_NAME:-dev}.apk"
           rm -f release.jks

@@ -78,6 +78,24 @@ function upsert(app, { name, host, port }) {
   return activeProfile(app);
 }
 
+/**
+ * The panel on this machine: one entry, whatever port it is on.
+ *
+ * Older versions saved it as an ordinary 127.0.0.1 address, so that entry is
+ * taken over instead of being listed beside the new one.
+ */
+function setLocal(app, { name, port }) {
+  const state = read(app);
+  const known =
+    state.profiles.find((p) => p.id === "local") ??
+    state.profiles.find((p) => p.host === "127.0.0.1" && Number(p.port) === Number(port));
+  const local = { id: "local", name, host: "127.0.0.1", port };
+  state.profiles = [local, ...state.profiles.filter((p) => p !== known)];
+  state.activeId = local.id;
+  write(app, state);
+  return local;
+}
+
 function setActive(app, id) {
   const state = read(app);
   if (!state.profiles.some((p) => p.id === id)) return null;
@@ -94,4 +112,4 @@ function remove(app, id) {
   return read(app);
 }
 
-module.exports = { read, upsert, setActive, remove, activeProfile };
+module.exports = { read, upsert, setLocal, setActive, remove, activeProfile };

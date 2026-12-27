@@ -66,6 +66,8 @@ import type {
   Schedule,
   ServerOverview,
   InstallDefaults,
+  InstallProgress,
+  StartProblem,
   SecurityFixPreview,
 } from "./types";
 
@@ -244,6 +246,17 @@ export const api = {
       body: JSON.stringify(input),
     });
     return server;
+  },
+
+  /** Null once it has finished, or before it has begun. */
+  async installProgress(id: string): Promise<InstallProgress | null> {
+    const { progress } = await request<{ progress: InstallProgress | null }>(`/install-server/progress/${id}`);
+    return progress;
+  },
+  /** Null while it runs, and when it was stopped on purpose. */
+  async startProblem(serverId: string): Promise<StartProblem | null> {
+    const { problem } = await request<{ problem: StartProblem | null }>(`/servers/${serverId}/start-problem`);
+    return problem;
   },
 
   async getAdminXp(): Promise<{ leaderboard: AdminXp[]; rules: { label: string; points: number }[] }> {
@@ -552,10 +565,6 @@ export const api = {
   },
   async stopTunnel(serverId: string): Promise<TunnelState> {
     const { tunnel } = await request<{ tunnel: TunnelState }>(`/servers/${serverId}/tunnel/stop`, { method: "POST" });
-    return tunnel;
-  },
-  async claimTunnel(serverId: string): Promise<TunnelState> {
-    const { tunnel } = await request<{ tunnel: TunnelState }>(`/servers/${serverId}/tunnel/claim`, { method: "POST" });
     return tunnel;
   },
   async resetTunnel(serverId: string): Promise<TunnelState> {

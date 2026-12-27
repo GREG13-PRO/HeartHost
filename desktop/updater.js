@@ -1,15 +1,12 @@
 const { app, dialog, shell } = require("electron");
 const profiles = require("./profiles");
+const { t } = require("./strings");
 
 /**
  * Update check, against the dashboard first and GitHub as a fallback.
  *
- * The GitHub check on its own never found anything: this project's repository
- * is private, so an unauthenticated request for its latest release returns 404
- * - which the code below has always handled quietly, meaning the feature has
- * looked like it worked while doing nothing at all. The dashboard the app is
- * already connected to can serve the installer instead, and does not need a
- * token that would have to be shipped inside the app to be useful.
+ * The dashboard this app is connected to usually has the installer already, on
+ * the same network, so it is asked first.
  *
  * Deliberately *not* electron-updater: that installs silently in the
  * background, which needs signed builds to be safe, and these are unsigned
@@ -38,7 +35,7 @@ async function fromDashboard() {
     });
     if (!res.ok) return null;
     const build = await res.json();
-    return { version: build.version, url: `${base}${build.url}`, source: "dashboard" };
+    return { version: build.version, url: `${base}${build.url}` };
   } catch {
     // An unreachable dashboard is the normal state when working away from the
     // server; it is not worth interrupting anyone over.
@@ -63,69 +60,56 @@ function isNewer(remote, local) {
   return false;
 }
 
-async function checkForUpdates(interactive) {
-  const published = await fromDashboard();
-  if (published) {
-    if (isNewer(published.version, app.getVersion())) {
-      const { response } = await dialog.showMessageBox({
-        type: "info",
-        title: "Elérhető frissítés",
-        message: `Új verzió érhető el: ${published.version}`,
-        detail: `A jelenlegi verzió ${app.getVersion()}. A telepítőt a dashboard szolgálja ki.`,
-        buttons: ["Letöltés", "Később"],
-        defaultId: 0,
-      });
-      if (response === 0) shell.openExternal(published.url);
-    } else if (interactive) {
-      dialog.showMessageBox({
-        type: "info",
-        title: "Frissítéskeresés",
-        message: "Ez a legfrissebb verzió.",
-        detail: `Verzió: ${app.getVersion()}`,
-      });
-    }
-    return;
-  }
+async function offer(version, url) {
+  const { response } = await dialog.showMessageBox({
+    type: "info",
+    title: t("update_title"),
+    message: t("update_message", { version }),
+    detail: t("update_detail", { version: app.getVersion() }),
+    buttons: [t("download"), t("later")],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) shell.openExternal(url);
+}
 
-  let release;
+/** The newest version on offer: { version, url }. Throws when nobody answers. */
+async function newest() {
+  const published = await fromDashboard();
+  if (published) return published;
+  const res = await fetch(RELEASES_API, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "hearthost-desktop" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const release = await res.json();
+  return { version: String(release.tag_name).replace(/^v/, ""), url: release.html_url };
+}
+
+/** Only an update is worth interrupting for, unless the user asked. */
+async function checkForUpdates(interactive) {
+  let found;
   try {
-    const res = await fetch(RELEASES_API, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "mc-dashboard-desktop" },
-      signal: AbortSignal.timeout(8000),
-    });
-    // A private repo returns 404 to an unauthenticated request, which is not
-    // an error worth interrupting anyone over on the automatic check.
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    release = await res.json();
+    found = await newest();
   } catch (err) {
     if (interactive) {
       dialog.showMessageBox({
         type: "info",
-        title: "Frissítéskeresés",
-        message: "Nem sikerült lekérdezni a frissítéseket.",
-        detail: String(err.message ?? err),
+        title: "Hearthost",
+        message: t("update_failed"),
+        detail: String(err?.message ?? err),
       });
     }
     return;
   }
-
-  const latest = release.tag_name;
-  if (isNewer(latest, app.getVersion())) {
-    const { response } = await dialog.showMessageBox({
-      type: "info",
-      title: "Elérhető frissítés",
-      message: `Új verzió érhető el: ${latest}`,
-      detail: `A jelenlegi verzió ${app.getVersion()}. A letöltéshez nyisd meg a kiadási oldalt.`,
-      buttons: ["Letöltés megnyitása", "Később"],
-      defaultId: 0,
-    });
-    if (response === 0) shell.openExternal(release.html_url);
+  if (isNewer(found.version, app.getVersion())) {
+    await offer(found.version, found.url);
   } else if (interactive) {
     dialog.showMessageBox({
       type: "info",
-      title: "Frissítéskeresés",
-      message: "Ez a legfrissebb verzió.",
-      detail: `Verzió: ${app.getVersion()}`,
+      title: "Hearthost",
+      message: t("latest"),
+      detail: t("update_detail", { version: app.getVersion() }),
     });
   }
 }

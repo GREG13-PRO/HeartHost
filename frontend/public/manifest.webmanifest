@@ -1,7 +1,7 @@
 {
-  "name": "Minecraft Dashboard",
-  "short_name": "MC Dashboard",
-  "description": "Minecraft szerverek kezelése",
+  "name": "Hearthost",
+  "short_name": "Hearthost",
+  "description": "Saját játékszerver, amin a barátaiddal játszhatsz",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

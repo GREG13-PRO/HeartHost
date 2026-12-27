@@ -101,7 +101,12 @@ export interface BackupInfo {
   filename: string;
   size: number;
   createdAt: string;
+  /** Files the running server held open, right after a backup was made. */
+  skipped?: string[];
 }
+
+/** Why a server is stopped when nobody stopped it. */
+export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "other";
 
 export type PlayerAction =
   | "kill"
@@ -112,7 +117,8 @@ export type PlayerAction =
   | "ban"
   | "pardon"
   | "whitelist_add"
-  | "whitelist_remove";
+  | "whitelist_remove"
+  | "op";
 
 // Only the in-game moderation verbs; ban/whitelist live in their own tab so
 // this row of buttons stays short next to every online player.
@@ -137,6 +143,8 @@ export interface AccessLists {
   bannedPlayers: AccessEntry[];
   bannedIps: AccessEntry[];
   whitelistEnforced: boolean;
+  /** False for a proxy, which has no whitelist to keep. */
+  supported: boolean;
 }
 
 export interface FileEntryInfo {
@@ -207,6 +215,14 @@ export interface ServerInstallInput {
   rcon?: { enabled: boolean; port: number; password: string };
   /** The person creating the server accepted Mojang's EULA. */
   acceptEula?: boolean;
+  /** Made up by the caller, to ask how far it has got while it waits. */
+  progressId?: string;
+}
+
+export interface InstallProgress {
+  phase: "java" | "server" | "configure";
+  receivedBytes: number;
+  totalBytes: number | null;
 }
 
 export type PluginSource = "modrinth" | "hangar";
@@ -449,9 +465,11 @@ export interface TunnelState {
   running: boolean;
   claimed: boolean;
   claimUrl: string | null;
+  address: string | null;
+  /** A code the interface explains, or a plain sentence. */
+  problem: string | null;
   agentVersion: string;
   log: string[];
-  serverId: string | null;
 }
 
 export type CheckStatus = "ok" | "problem" | "warning" | "unknown";
@@ -927,4 +945,5 @@ export interface InstallDefaults {
   port: number;
   rconPort: number;
   rconPassword: string;
+  memoryMb: number;
 }
