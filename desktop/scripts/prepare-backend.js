@@ -76,6 +76,14 @@ function tscEntry() {
 console.log("[prepare-backend] fordítás");
 run(process.execPath, [tscEntry(), "-p", "tsconfig.json"], backend);
 
+// The backend serves the interface as well as the API, and looks for it in a
+// frontend/dist folder beside its own. package.json ships this build to that
+// place; without it an installed app starts a server that has no page to show.
+console.log("[prepare-backend] felület fordítása");
+run(NPM, ["run", "build", "--workspace", "frontend"], repo);
+const page = path.join(repo, "frontend", "dist", "index.html");
+if (!fs.existsSync(page)) throw new Error("A lefordított felület hiányzik: " + page);
+
 console.log("[prepare-backend] staging:", staging);
 fs.rmSync(staging, { recursive: true, force: true });
 fs.mkdirSync(staging, { recursive: true });

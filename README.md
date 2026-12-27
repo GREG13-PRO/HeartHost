@@ -184,8 +184,8 @@ mappát, és add meg:
   de a wrapper script újraindíthatja. Ilyenkor a `screen -S <name> -X quit`
   (amit a dashboard 30 mp timeout után automatikusan megtesz) az egész
   session-t, és vele a wrapper scriptet is leállítja.
-- Az asztali alkalmazás 3.0.8-as kiadásában a beállító képernyő hibás, lásd a
-  [desktop/README.md](desktop/README.md) fájlt. Addig használd böngészőből.
+- Az asztali alkalmazás 3.0.8-as telepítőjében a beállító képernyő hibás. A kódban
+  már javítva van, lásd a [desktop/README.md](desktop/README.md) fájlt.
 - Linuxon a dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
   `screen` session-ökben tovább futnak), de a konzol WebSocket kapcsolat
   automatikusan újracsatlakozik pár másodpercen belül.

@@ -64,6 +64,10 @@
       {
         "from": "backend-bundle",
         "to": "backend"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend/dist"
       }
     ]
   }

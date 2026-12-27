@@ -7,15 +7,10 @@ A dashboard asztali változata Windowsra és macOS-re. Kétféleképpen használ
 - **Saját szerver**: az app a csomagolt backendet ezen a gépen indítja el. A panel
   ilyenkor csak erről a gépről érhető el (`127.0.0.1`).
 
-> **Ismert hibák a 3.0.8-ban**
->
-> - A beállító képernyő (`setup.html`) szkriptje szintaktikai hibás, ezért a
->   gombjai nem működnek, és új kapcsolatot nem lehet felvenni. A már elmentett
->   profilokat ez nem érinti.
-> - A telepítőbe csak a backend kerül bele, a felület (`frontend/dist`) nem, így a
->   Saját szerver mód telepített appban nem tudja megjeleníteni a panelt.
->
-> A javításig nyisd meg a dashboardot böngészőből.
+> **A 3.0.8-as telepítő hibás.** A beállító képernyő gombjai nem működnek, a
+> Saját szerver mód pedig nem tudja megjeleníteni a panelt. A kódban mindkettő
+> javítva van, és a 3.0.8 utáni kiadásokban már jó lesz. Addig nyisd meg a
+> dashboardot böngészőből, vagy készíts saját telepítőt az itteni leírás szerint.
 
 ## Első indítás
 
@@ -54,8 +49,8 @@ npm run dist:mac   # .dmg (csak macOS-en fut le)
 npm run dist:win   # .exe (Windows runner kell hozzá, lásd a workflow-t)
 ```
 
-Mindkettő előbb lefordítja és a `backend-bundle/` mappába csomagolja a backendet,
-ehhez a gyökérben is kell az `npm install`.
+Mindkettő előbb lefordítja a backendet és a felületet, és becsomagolja őket az app
+mellé. Ehhez a gyökérben is kell az `npm install`.
 
 A kimenet a `release/` mappába kerül. Tagre a
 `.github/workflows/desktop-release.yml` mindkettőt legyártja.
