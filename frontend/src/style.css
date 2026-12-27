@@ -5278,6 +5278,10 @@ table.file-table tr.file-row:hover {
   text-align: left;
 }
 
+.cat .wz-head .logo-mark {
+  margin-left: 0;
+}
+
 .cat-search {
   position: relative;
   color: var(--text-faint);
