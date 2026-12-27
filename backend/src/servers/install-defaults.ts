@@ -66,7 +66,7 @@ export function serverRoot(): string {
   return best ?? process.env.SERVERS_ROOT ?? path.join(os.homedir(), "servers");
 }
 
-function uniqueFolder(name: string): string {
+export function uniqueFolder(name: string): string {
   const root = serverRoot();
   const base = slugify(name);
   let candidate = path.join(root, base);
@@ -85,6 +85,7 @@ function uniqueFolder(name: string): string {
 function claimedPorts(): Set<number> {
   const ports = new Set<number>();
   for (const entry of serverRegistry.list()) {
+    if (entry.game !== "minecraft") continue;
     ports.add(entry.rcon.port);
     const props = readProperties(path.join(entry.folder, "server.properties"));
     for (const key of ["server-port", "rcon.port", "query.port"]) {

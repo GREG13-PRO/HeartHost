@@ -69,7 +69,11 @@ import type {
   InstallProgress,
   StartProblem,
   SecurityFixPreview,
+  ValheimAccess,
+  ValheimOffer,
+  ValheimPreset,
 } from "./types";
+import { rememberGame } from "./lib/games";
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -126,7 +130,7 @@ export const api = {
 
   async listServers(): Promise<ServerWithStatus[]> {
     const { servers } = await request<{ servers: ServerWithStatus[] }>("/servers");
-    return servers;
+    return servers.map(rememberGame);
   },
   async getServer(id: string): Promise<ServerWithStatus> {
     const { server, running, players, resources } = await request<{
@@ -135,7 +139,7 @@ export const api = {
       players: ServerWithStatus["players"];
       resources: ServerWithStatus["resources"];
     }>(`/servers/${id}`);
-    return { ...server, running, players, resources };
+    return rememberGame({ ...server, running, players, resources });
   },
   async createServer(input: ServerEntryInput): Promise<ServerWithStatus> {
     const { server } = await request<{ server: ServerWithStatus }>("/servers", {
@@ -246,6 +250,31 @@ export const api = {
       body: JSON.stringify(input),
     });
     return server;
+  },
+
+  async valheimOffer(): Promise<ValheimOffer> {
+    return request("/install-server/valheim");
+  },
+  async installValheim(input: {
+    name: string;
+    folder: string;
+    preset: ValheimPreset;
+    progressId: string;
+  }): Promise<ServerWithStatus> {
+    const { server } = await request<{ server: ServerWithStatus }>("/install-server/valheim", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return server;
+  },
+  async getValheim(serverId: string): Promise<ValheimAccess> {
+    return request(`/servers/${serverId}/valheim`);
+  },
+  async updateValheim(
+    serverId: string,
+    input: { name: string; password: string; preset: ValheimPreset }
+  ): Promise<void> {
+    await request(`/servers/${serverId}/valheim`, { method: "PUT", body: JSON.stringify(input) });
   },
 
   /** Null once it has finished, or before it has begun. */

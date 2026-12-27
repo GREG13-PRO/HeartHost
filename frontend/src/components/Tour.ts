@@ -1,5 +1,6 @@
 import { escapeHtml } from "../lib/escape";
 import { t, type LocaleKey } from "../lib/i18n";
+import type { Game } from "../types";
 
 /**
  * Five pointers at the simple view, shown once and skippable at any point.
@@ -11,12 +12,12 @@ import { t, type LocaleKey } from "../lib/i18n";
 const WANTED_KEY = "mc-dashboard-tour";
 const GAP = 12;
 
-const STEPS: { target: string; title: LocaleKey; text: LocaleKey }[] = [
+const STEPS: { target: string; title: LocaleKey; text: LocaleKey; valheim?: LocaleKey }[] = [
   { target: "#sh-power", title: "tour_power", text: "tour_power_text" },
-  { target: "#sh-players", title: "sh_players", text: "tour_players_text" },
-  { target: "#sh-invite", title: "sh_invite", text: "tour_invite_text" },
+  { target: "#sh-players", title: "sh_players", text: "tour_players_text", valheim: "tour_vh_players_text" },
+  { target: "#sh-invite", title: "sh_invite", text: "tour_invite_text", valheim: "tour_vh_invite_text" },
   { target: "#sh-backup", title: "sh_backup", text: "tour_backup_text" },
-  { target: "#sidebar-mode", title: "tour_full", text: "tour_full_text" },
+  { target: "#sidebar-mode", title: "tour_full", text: "tour_full_text", valheim: "tour_vh_full_text" },
 ];
 
 /**
@@ -33,7 +34,7 @@ export function requestTour(again = false): void {
 export const tourWanted = () => localStorage.getItem(WANTED_KEY) === "wanted";
 
 /** Starts it, and returns what takes it down when the page is left. */
-export function startTour(): () => void {
+export function startTour(game: Game): () => void {
   const overlay = document.createElement("div");
   overlay.className = "tour";
   overlay.innerHTML = `
@@ -77,10 +78,10 @@ export function startTour(): () => void {
   }
 
   function show() {
-    const { target, title, text } = STEPS[step];
+    const { target, title, text, valheim } = STEPS[step];
     document.querySelector(target)?.scrollIntoView({ block: "nearest" });
     overlay.querySelector("#tour-title")!.textContent = t(title);
-    overlay.querySelector("#tour-text")!.textContent = t(text);
+    overlay.querySelector("#tour-text")!.textContent = t((game === "valheim" && valheim) || text);
     overlay.querySelector(".tour-count")!.textContent = `${step + 1} / ${STEPS.length}`;
     const last = step === STEPS.length - 1;
     next.textContent = t(last ? "tour_done" : "tour_next");

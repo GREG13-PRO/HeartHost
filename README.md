@@ -1,6 +1,6 @@
 # Hearthost
 
-Saját Minecraft-szerver pár kattintással, amin a barátaiddal játszhatsz. Windowson
+Saját Minecraft- vagy Valheim-szerver pár kattintással, amin a barátaiddal játszhatsz. Windowson
 egy alkalmazás, Linuxon egy böngészőből kezelhető panel, egy vagy több szerverhez.
 
 *(A 3.x verziókig Minecraft Dashboard volt a neve.)*
@@ -19,6 +19,16 @@ megmutatja a címet, amit elküldhetsz a barátaidnak, és azt, hogy ki léphet 
 
 A telepítő nincs aláírva, ezért a Windows figyelmeztethet: **További információ** →
 **Futtatás mindenképp**.
+
+### Valheim
+
+Windowson a varázsló elején a Valheim is választható. Ehhez csak név és nehézség
+kell. A program a Steamről letölti a szervert (nagyjából 2 GB), és minden
+indításkor frissíti. A barátaid egy hatjegyű kóddal és egy jelszóval lépnek be,
+porttovábbítás nélkül. A kód indításkor változhat, a jelszó nem.
+
+A szerver nagyjából 1,5 GB memóriát használ. Ha ugyanazon a gépen játszol is,
+legalább 16 GB ajánlott. Modokat egyelőre nem kezel, és Linuxon még nem érhető el.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —

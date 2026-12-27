@@ -29,6 +29,7 @@ import { openCommandPalette } from "../components/CommandPalette";
 import { requestTour } from "../components/Tour";
 import { adoptSimpleForNewcomers, getSimpleMode, setSimpleMode } from "../lib/display";
 import { BEGINNER_TABS, groupsWithTabs, tabLabel, type Tab, type TabVisibility } from "../lib/server-tabs";
+import { gameOf } from "../lib/games";
 import { jumpTo } from "../lib/navigate";
 import type { LocaleKey } from "../lib/i18n";
 import type { ServerWithStatus } from "../types";
@@ -365,12 +366,14 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
             const isOpen = group.id === openGroup?.group.id;
             const single = tabs.length === 1;
             const active = tabs.includes(serverTabState.activeTab as Tab);
+            // Named after what is in it where only one of its tabs exists.
+            const label = single && gameOf(serverId) !== "minecraft" ? tabLabel(tabs[0]) : group.label();
             const head = `
               <button class="sidebar-tab ${active && single ? "active" : ""} ${isOpen && !single ? "open" : ""}"
                       data-group="${group.id}" data-tab="${single ? tabs[0] : ""}"
-                      role="tab" aria-selected="${active}" title="${escapeHtml(group.label())}">
+                      role="tab" aria-selected="${active}" title="${escapeHtml(label)}">
                 <span class="nav-icon">${icon(group.icon, 16)}</span>
-                <span class="nav-text">${escapeHtml(group.label())}</span>
+                <span class="nav-text">${escapeHtml(label)}</span>
                 ${single ? "" : `<span class="sidebar-caret">${icon("chevronDown", 13)}</span>`}
               </button>`;
             const children =
@@ -548,7 +551,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
           </span>
         </div>
         <div class="server-meta">${
-          s.rcon.enabled && s.players ? `${s.players.online}/${s.players.max} játékos` : s.running ? "fut" : t("leallitva")
+          s.players ? `${s.players.online}/${s.players.max} játékos` : s.running ? "fut" : t("leallitva")
         }${s.running && s.resources ? ` · ${s.resources.cpuPercent.toFixed(0)}% CPU · ${s.resources.memoryMb} MB` : ""}</div>
       </div>`
       )
@@ -613,7 +616,7 @@ export function renderDashboard(root: HTMLElement, onLogout: () => void): () => 
         <strong class="home-card-name">${escapeHtml(s.name)}</strong>
         <span class="home-card-meta">
           ${
-            s.rcon.enabled && s.players
+            s.players
               ? `${icon("users", 13)} ${s.players.online}/${s.players.max}`
               : `<span>${s.running ? t("fut") : t("leallitva")}</span>`
           }

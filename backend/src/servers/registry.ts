@@ -10,17 +10,18 @@ import type {
   ServerEntry,
   ServerEntryInput,
   TimeMachineConfig,
+  ValheimConfig,
 } from "../types";
 
 /**
- * Strips the RCON password before an entry is sent to a client. Shared by
+ * Strips the passwords before an entry is sent to a client. Shared by
  * every route that returns a server, so a new secret added to ServerEntry
  * only has to be stripped in one place.
  */
-export function toPublicEntry(entry: ServerEntry): Omit<ServerEntry, "rcon"> & {
+export function toPublicEntry(entry: ServerEntry): Omit<ServerEntry, "rcon" | "valheim"> & {
   rcon: { enabled: boolean; host: string; port: number };
 } {
-  const { rcon, ...rest } = entry;
+  const { rcon, valheim: _valheim, ...rest } = entry;
   return { ...rest, rcon: { enabled: rcon.enabled, host: rcon.host, port: rcon.port } };
 }
 
@@ -98,6 +99,7 @@ class ServerRegistry {
       // Servers registered before the scheduled-restart feature existed
       // won't have this field in the persisted JSON - backfill a disabled
       // default so downstream code never has to null-check it.
+      entry.game ??= "minecraft";
       if (!entry.scheduledRestart) {
         entry.scheduledRestart = { enabled: false, time: "04:00" };
       }
@@ -140,6 +142,7 @@ class ServerRegistry {
     const now = new Date().toISOString();
     const entry: ServerEntry = {
       id,
+      game: "minecraft",
       name: input.name.trim(),
       folder,
       startScript: input.startScript,
@@ -165,6 +168,46 @@ class ServerRegistry {
     return entry;
   }
 
+  /**
+   * A Valheim server has no start script, no console to type "stop" into and no
+   * RCON; what it does have is its own settings.
+   */
+  createValheim(name: string, folder: string, valheim: ValheimConfig): ServerEntry {
+    this.ensureLoaded();
+    const id = uuidv4();
+    const now = new Date().toISOString();
+    const entry: ServerEntry = {
+      id,
+      game: "valheim",
+      valheim,
+      name: name.trim(),
+      folder: path.resolve(folder),
+      startScript: "",
+      screenName: `valheim-${slugify(name)}-${id.slice(0, 8)}`,
+      stopCommand: "",
+      rcon: { enabled: false, host: "127.0.0.1", port: 25575, password: "" },
+      scheduledRestart: { enabled: false, time: "04:00" },
+      crashRestart: { ...DEFAULT_CRASH_RESTART },
+      timeMachine: { ...DEFAULT_TIME_MACHINE },
+      createdAt: now,
+      updatedAt: now,
+      order: this.entries.size,
+    };
+    this.entries.set(id, entry);
+    this.persist();
+    return entry;
+  }
+
+  updateValheim(id: string, name: string, valheim: ValheimConfig): ServerEntry {
+    this.ensureLoaded();
+    const existing = this.entries.get(id);
+    if (!existing?.valheim) throw new Error(`Server not found: ${id}`);
+    const updated = { ...existing, name, valheim, updatedAt: new Date().toISOString() };
+    this.entries.set(id, updated);
+    this.persist();
+    return updated;
+  }
+
   update(id: string, input: Partial<ServerEntryInput>): ServerEntry {
     this.ensureLoaded();
     const existing = this.entries.get(id);
@@ -179,7 +222,7 @@ class ServerRegistry {
       }
     }
     const startScript = input.startScript ?? existing.startScript;
-    assertFileInsideRoot(folder, startScript);
+    if (existing.game === "minecraft") assertFileInsideRoot(folder, startScript);
 
     const updated: ServerEntry = {
       ...existing,

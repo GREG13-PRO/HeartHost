@@ -24,9 +24,11 @@ import { renderPlayerProfiles } from "../components/PlayerProfiles";
 import { renderConnectionDoctor } from "../components/ConnectionDoctor";
 import { renderInvitePanel } from "../components/InvitePanel";
 import { renderSimpleHome } from "../components/SimpleHome";
+import { renderValheimInvite, renderValheimSettings } from "../components/ValheimPanels";
 import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
 import { getSimpleMode, setSimpleMode } from "../lib/display";
+import { gameHasTab, gameOf } from "../lib/games";
 import { flash, onJump, takeJump } from "../lib/navigate";
 import {
   ALL_TABS,
@@ -59,6 +61,9 @@ export function renderServerView(
   let tabDirection: "fwd" | "back" | null = null;
 
   const perms = permissionsFor(serverId);
+  const valheim = gameOf(serverId) === "valheim";
+  /** The full overview is about ticks and plugins, which Valheim has none of. */
+  const simpleHome = () => getSimpleMode() || valheim;
 
   /** What the sidebar needs to draw the same menu this view is showing. */
   const tabState = (): TabVisibility => ({ luckPermsInstalled, activeTab });
@@ -264,7 +269,7 @@ export function renderServerView(
     // The simple view has its own, larger controls; two sets of the same
     // buttons on one screen is one question too many.
     root.classList.toggle("simple-view", getSimpleMode());
-    root.classList.toggle("simple-home", activeTab === "overview" && getSimpleMode());
+    root.classList.toggle("simple-home", activeTab === "overview" && simpleHome());
     // Some tabs add to what is there instead of replacing it.
     content.replaceChildren();
     if (activeTab === "console") {
@@ -272,8 +277,13 @@ export function renderServerView(
         <div class="console-container">
           <div class="terminal-wrap" id="terminal-wrap"></div>
           <div class="console-input-row">
-            <input id="console-input" placeholder="${t("parancs_a_szerver_konzoljaba")}" />
-            <button class="btn btn-primary" id="console-send">${t("kuldes")}</button>
+            ${
+              // Valheim prints to its console but does not read from it.
+              valheim
+                ? ""
+                : `<input id="console-input" placeholder="${t("parancs_a_szerver_konzoljaba")}" />
+            <button class="btn btn-primary" id="console-send">${t("kuldes")}</button>`
+            }
             <button class="btn" id="console-history" title="${t("korabbi_futasok_naploi")}">${t("elozmenyek")}</button>
           </div>
         </div>
@@ -302,6 +312,8 @@ export function renderServerView(
       void renderStats(content);
     } else if (activeTab === "schematics") {
       void renderSchematics(content);
+    } else if (activeTab === "connection" && valheim) {
+      disposeTab = renderValheimInvite(content, serverId);
     } else if (activeTab === "connection") {
       // Two panels on one tab: how to get somebody in, then the checks for
       // when they still cannot.
@@ -329,12 +341,12 @@ export function renderServerView(
     } else if (activeTab === "properties") {
       renderPropertiesEditor(content, serverId, takeFocus());
     } else if (activeTab === "overview") {
-      if (!getSimpleMode()) {
+      if (!simpleHome()) {
         disposeTab = renderOverview(content, serverId);
         return;
       }
       const stopHome = renderSimpleHome(content, serverId, callbacks.onChanged);
-      const stopTour = tourWanted() ? startTour() : () => {};
+      const stopTour = tourWanted() ? startTour(gameOf(serverId)) : () => {};
       disposeTab = () => {
         stopHome();
         stopTour();
@@ -356,7 +368,8 @@ export function renderServerView(
     terminal = new ConsoleLogView(wrap);
     connectSocket();
 
-    const input = root.querySelector<HTMLInputElement>("#console-input")!;
+    const input = root.querySelector<HTMLInputElement>("#console-input");
+    if (!input) return;
     // Shell-like history: Up/Down cycle through previously sent commands for
     // this tab session (not persisted - resets on reload, that's fine).
     let draft = "";
@@ -2650,8 +2663,9 @@ export function renderServerView(
 
   function renderSettings(content: HTMLElement) {
     if (!server) return;
-    content.innerHTML = `
-      <div class="field"><label>${t("mappa")}</label><div>${server.folder}</div></div>
+    const scriptFields = () => {
+      if (!server || valheim) return "";
+      return `
       <div class="field"><label>Start script</label><div>${server.startScript}</div></div>
       <div class="field"><label>${t("stop_parancs")}</label><div>${server.stopCommand}</div></div>
       <div class="field"><label>Screen session</label><div>${server.screenName}</div></div>
@@ -2663,9 +2677,14 @@ export function renderServerView(
         server.crashRestart?.enabled
           ? `bekapcsolva (max ${server.crashRestart.maxAttempts} próbálkozás 10 percen belül)`
           : "kikapcsolva"
-      }</div></div>
+      }</div></div>`;
+    };
+    content.innerHTML = `
+      ${valheim ? `<div id="vh-settings"></div>` : ""}
+      <div class="field"><label>${t("mappa")}</label><div>${escapeHtml(server.folder)}</div></div>
+      ${scriptFields()}
       <div style="display:flex;gap:0.5rem;margin-top:1rem;">
-        <button class="btn" id="edit-btn">${t("szerkesztes")}</button>
+        ${valheim ? "" : `<button class="btn" id="edit-btn">${t("szerkesztes")}</button>`}
         ${
           isAdmin()
             ? `<button class="btn btn-danger" id="delete-btn" ${server.running ? t("disabled_title_allitsd_le_elobb") : ""}>${t("torles")}</button>`
@@ -2679,19 +2698,20 @@ export function renderServerView(
         </div>
         <div id="backups-list"><div class="empty-state" style="padding:0.5rem 0;">${t("betoltes")}</div></div>
       </div>
-      ${renderConfigHistorySection()}
-      ${renderDnaSection()}
-      ${renderMigrationSection()}
+      ${valheim ? "" : renderConfigHistorySection() + renderDnaSection() + renderMigrationSection()}
     `;
-    bindConfigHistory(content);
-    bindDnaSection(content);
-    bindMigrationSection(content);
-    content.querySelector<HTMLButtonElement>("#edit-btn")!.onclick = () => {
-      openAddServerModal(async () => {
-        await load();
-        callbacks.onChanged();
-      }, server!);
+    const reload = async () => {
+      await load();
+      callbacks.onChanged();
     };
+    if (valheim) {
+      void renderValheimSettings(content.querySelector<HTMLElement>("#vh-settings")!, server, () => void reload());
+    } else {
+      bindConfigHistory(content);
+      bindDnaSection(content);
+      bindMigrationSection(content);
+      content.querySelector<HTMLButtonElement>("#edit-btn")!.onclick = () => openAddServerModal(reload, server!);
+    }
     content.querySelector<HTMLButtonElement>("#delete-btn")?.addEventListener("click", async () => {
       if (await confirmModal(`Biztosan törlöd a(z) <strong>${server!.name}</strong> szervert a listából?`)) {
         try {
@@ -2793,6 +2813,7 @@ export function renderServerView(
    */
   const stopListening = onJump((jump) => {
     if (disposed || jump.serverId !== serverId) return false;
+    if (!gameHasTab(serverId, jump.tab as Tab)) return true;
     pendingFocus = jump.focus ?? null;
     // Beginner mode hides most tabs, and a search result that silently did
     // nothing would be worse than one that shows the tab it promised.

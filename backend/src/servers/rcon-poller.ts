@@ -2,6 +2,7 @@ import { serverRegistry } from "./registry";
 import { rconCommand } from "./rcon";
 import type { ServerEntry } from "../types";
 import { isServerRunning } from "./process-manager";
+import { valheimPlayers } from "../games/valheim-state";
 
 interface PlayersSnapshot {
   online: number;
@@ -79,5 +80,6 @@ export function stopRconPoller(): void {
 }
 
 export function getCachedPlayers(serverId: string): PlayersSnapshot | undefined {
-  return cache.get(serverId);
+  // Valheim says it on its console instead of answering a question.
+  return cache.get(serverId) ?? valheimPlayers(serverId);
 }

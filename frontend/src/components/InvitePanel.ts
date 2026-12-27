@@ -63,13 +63,21 @@ async function copy(text: string): Promise<void> {
   showToast(t("inv_copied"));
 }
 
-function addressRow(label: string, address: string): string {
+export function addressRow(label: string, address: string): string {
   return `
     <div class="inv-row">
       <span class="inv-label">${escapeHtml(label)}</span>
       <code class="inv-address">${escapeHtml(address)}</code>
       <button type="button" class="btn" data-copy="${escapeHtml(address)}">${icon("copy", 14)} ${escapeHtml(t("inv_copy"))}</button>
     </div>`;
+}
+
+/** Makes every copy button inside work, including ones drawn later. */
+export function copyOnClick(panel: HTMLElement): void {
+  panel.addEventListener("click", (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLElement>("[data-copy]");
+    if (button) void copy(button.dataset.copy!);
+  });
 }
 
 export function renderInvitePanel(root: HTMLElement, serverId: string): () => void {
@@ -91,10 +99,7 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   const far = root.querySelector<HTMLElement>("#inv-far")!;
   const who = root.querySelector<HTMLElement>("#inv-who")!;
 
-  root.querySelector<HTMLElement>(".inv")!.addEventListener("click", (e) => {
-    const button = (e.target as HTMLElement).closest<HTMLElement>("[data-copy]");
-    if (button) void copy(button.dataset.copy!);
-  });
+  copyOnClick(root.querySelector<HTMLElement>(".inv")!);
 
   // ------------------------------------------------------------- addresses
 

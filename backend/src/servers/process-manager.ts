@@ -11,6 +11,9 @@ import {
   pidsDirect,
 } from "./process-direct";
 import { processTable, type ProcessRow } from "./host-info";
+import { pressCtrlC } from "../games/ctrl-c";
+import { launchValheim, updateValheim } from "../games/valheim";
+import { valheimState, watchValheim } from "../games/valheim-state";
 import type { ResourceUsage, ServerEntry } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -175,8 +178,39 @@ async function notify(event: string, message: string): Promise<void> {
   }
 }
 
+/** Valheim servers being brought up to date, which comes before they run. */
+const preparing = new Set<string>();
+
+/**
+ * Updates the game, then starts the server.
+ *
+ * Not while another one is running: its files are in use and cannot be
+ * replaced. That one was updated when it started.
+ */
+async function startValheim(entry: ServerEntry, logFile: string): Promise<void> {
+  if (preparing.has(entry.id)) return;
+  preparing.add(entry.id);
+  try {
+    const { serverRegistry } = await import("./registry");
+    const up = runningIdsDirect();
+    if (!serverRegistry.list().some((other) => other.game === "valheim" && up.has(other.id))) {
+      await updateValheim();
+    }
+    if (shuttingDown) throw new Error("A program éppen leáll.");
+    // The settings may have been changed while that went on.
+    const current = serverRegistry.get(entry.id);
+    if (!current) throw new Error("A szerver közben törölve lett.");
+    startDirect(current, logFile, { ...launchValheim(current), ...watchValheim(current.id) });
+  } finally {
+    preparing.delete(entry.id);
+  }
+}
+
 export async function startServer(entry: ServerEntry): Promise<void> {
   if (shuttingDown) throw new Error("A program éppen leáll.");
+  if (entry.game === "valheim" && (await hasScreen())) {
+    throw new Error("Valheim-szerver egyelőre csak Windowson indítható.");
+  }
   const useScreen = await hasScreen();
   if (useScreen) await assertScreenInstalled();
   // Starting it is the clearest possible statement that it should be up.
@@ -206,7 +240,8 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   if (!useScreen) {
     // No screen means the dashboard owns the process itself - see
     // process-direct for what that costs and why it is right there.
-    startDirect(entry, logFile);
+    if (entry.game === "valheim") await startValheim(entry, logFile);
+    else startDirect(entry, logFile);
     void notify("server.started", `${entry.name} elindult.`);
     return;
   }
@@ -229,6 +264,7 @@ export async function startServer(entry: ServerEntry): Promise<void> {
  * the console. Independent of whether a console-stream viewer is attached.
  */
 export async function sendCommand(entry: ServerEntry, command: string): Promise<void> {
+  if (entry.game === "valheim") throw new Error("A Valheim szervere nem fogad parancsokat.");
   if (!(await hasScreen())) {
     sendCommandDirect(entry, command);
     return;
@@ -236,14 +272,50 @@ export async function sendCommand(entry: ServerEntry, command: string): Promise<
   await execFileAsync("screen", ["-S", entry.screenName, "-X", "stuff", `${command}\n`]);
 }
 
+/** The longest a Valheim server gets to load, save and close. */
+const VALHEIM_STOP_MS = 120_000;
+/** How long before that limit it is asked even if it never finished loading. */
+const VALHEIM_LAST_CHANCE_MS = 25_000;
+
+/**
+ * Asks a Valheim server to save and close, and waits until it has.
+ *
+ * One that is still loading is left to finish first. It does save when it is
+ * interrupted there, but then crashes on the way out.
+ */
+async function stopValheim(entry: ServerEntry, timeoutMs: number): Promise<void> {
+  const start = Date.now();
+  let lastAsked = 0;
+  while (Date.now() - start < timeoutMs) {
+    const state = valheimState(entry.id);
+    const pid = pidsDirect().get(entry.id);
+    const lastChance = Date.now() - start > timeoutMs - VALHEIM_LAST_CHANCE_MS;
+    if (pid !== undefined && !state?.quitting && (state?.ready || lastChance) && Date.now() - lastAsked > 10_000) {
+      lastAsked = Date.now();
+      await pressCtrlC(pid).catch((err) => console.error(`[valheim] Could not ask "${entry.name}" to stop:`, err));
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    if (!isRunningDirect(entry)) {
+      void notify("server.stopped", `${entry.name} leállt.`);
+      return;
+    }
+  }
+  await killDirect(entry);
+  void notify("server.stopped", `${entry.name} leállt (a türelmi idő letelte után kilőve).`);
+}
+
 /** How often an unanswered stop command is repeated. */
 const STOP_REPEAT_MS = 5_000;
 
-export async function stopServer(entry: ServerEntry, timeoutMs = 60_000): Promise<void> {
+export async function stopServer(
+  entry: ServerEntry,
+  timeoutMs = entry.game === "valheim" ? VALHEIM_STOP_MS : 60_000
+): Promise<void> {
   markIntentionalStop(entry.id);
   if (!(await isServerRunning(entry))) {
     return;
   }
+  if (entry.game === "valheim") return stopValheim(entry, timeoutMs);
   await sendCommand(entry, entry.stopCommand);
 
   const start = Date.now();
@@ -468,7 +540,10 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
       if (seen.has(pid)) continue;
       seen.add(pid);
       const children = byPpid.get(pid) ?? [];
-      const javaProc = children.find((c) => c.name.toLowerCase().includes("java"));
+      // A Valheim server is started directly, so it is the process itself.
+      const javaProc =
+        children.find((c) => c.name.toLowerCase().includes("java")) ??
+        (entry.game === "valheim" ? rows.find((row) => row.pid === rootPid) : undefined);
       if (javaProc) {
         livePids.add(javaProc.pid);
         result.set(entry.id, {

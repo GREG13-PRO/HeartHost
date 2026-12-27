@@ -4613,6 +4613,35 @@ table.file-table tr.file-row:hover {
   font-size: 13px;
 }
 
+[data-only="valheim"] {
+  margin-bottom: 18px;
+}
+
+.wz-warning {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--yellow) 14%, transparent);
+  font-size: 13px;
+}
+
+.vh-settings {
+  max-width: 420px;
+  margin-bottom: 28px;
+}
+
+.vh-hint {
+  margin: 5px 0 0;
+}
+
+.vh-hint:not(.error-text) {
+  color: var(--text-dim);
+}
+
+#wz-games .segment.active {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 .wz-more {
   margin-bottom: 18px;
 }
@@ -4908,7 +4937,8 @@ table.file-table tr.file-row:hover {
 }
 
 #inv-near,
-#inv-far {
+#inv-far,
+.vh-access {
   display: grid;
   gap: 12px;
 }

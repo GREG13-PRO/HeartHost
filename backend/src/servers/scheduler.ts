@@ -83,6 +83,7 @@ async function runAction(entry: ServerEntry, schedule: Schedule): Promise<string
       return `mentés kész: ${backup.filename}`;
     }
     case "snapshot": {
+      if (entry.game !== "minecraft") return "kihagyva: ehhez a játékhoz nincs pillanatkép";
       const snapshot = await takeSnapshot(entry);
       return `pillanatkép kész: ${snapshot.id}`;
     }

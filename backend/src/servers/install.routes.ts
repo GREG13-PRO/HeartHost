@@ -6,9 +6,12 @@ import { serverRegistry, toPublicEntry } from "./registry";
 import { suggestDefaults } from "./install-defaults";
 import { installProgress, trackInstall } from "./install-progress";
 import { requireAdmin } from "../auth/auth.middleware";
+import { valheimInstallRouter } from "../games/valheim.routes";
 import type { ServerInstallType } from "../types";
 
 export const installRouter = Router();
+
+installRouter.use("/valheim", valheimInstallRouter);
 
 const VALID_TYPES = new Set(SERVER_TYPES.map((t) => t.id));
 

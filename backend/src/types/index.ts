@@ -24,8 +24,22 @@ export interface TimeMachineConfig {
   maxSnapshots: number;
 }
 
+export type Game = "minecraft" | "valheim";
+
+export type ValheimPreset = "casual" | "easy" | "normal" | "hard" | "hardcore";
+
+export interface ValheimConfig {
+  port: number;
+  password: string;
+  preset: ValheimPreset;
+}
+
 export interface ServerEntry {
   id: string;
+  /** Entries from before there was a choice are Minecraft; see the registry. */
+  game: Game;
+  /** Only for game "valheim". Holds the password, so it never leaves as it is. */
+  valheim?: ValheimConfig;
   name: string;
   folder: string;
   startScript: string;

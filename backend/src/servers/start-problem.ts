@@ -10,9 +10,11 @@ import type { ServerEntry } from "../types";
  * those are recognised here and named by a code the interface can explain.
  */
 
-export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "other";
+export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "online" | "other";
 
 const CAUSES: [StartProblem, RegExp][] = [
+  // Valheim shuts itself down in an orderly way when it cannot sign in.
+  ["online", /Failed to login server to PlayFab backend/],
   ["port", /FAILED TO BIND TO PORT/i],
   ["memory", /OutOfMemoryError|Could not reserve enough space|insufficient memory for the Java Runtime/i],
   ["eula", /You need to agree to the EULA/i],
@@ -24,7 +26,7 @@ const CAUSES: [StartProblem, RegExp][] = [
 ];
 
 /** What the server prints when it was asked to stop. */
-const STOPPED_ON_REQUEST = /Stopping (?:the )?server|Closing pending connections|Shutting down the proxy/i;
+const STOPPED_ON_REQUEST = /Stopping (?:the )?server|Closing pending connections|Shutting down the proxy|Game - OnApplicationQuit/i;
 
 const TAIL_BYTES = 64 * 1024;
 

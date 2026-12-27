@@ -109,6 +109,7 @@ function record(entry: ServerEntry, byIp: Map<string, number>): void {
 
 async function sampleAll(): Promise<void> {
   for (const entry of serverRegistry.list()) {
+    if (entry.game !== "minecraft") continue;
     const port = portFor(entry);
     if (port === null) continue;
     record(entry, await connectionsOnPort(port));

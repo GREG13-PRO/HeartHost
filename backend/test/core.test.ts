@@ -21,6 +21,15 @@ import { parseHelperRows, parseNetstat } from "../src/servers/host-info";
 import { suggestedMemoryMb } from "../src/servers/install-defaults";
 import { installProgress, trackInstall } from "../src/servers/install-progress";
 import { identify, pickAssets } from "../src/app-dist/app-dist";
+import {
+  assertPassword,
+  bytesToWrite,
+  launchArguments,
+  manifestComplete,
+  newPassword,
+  steamAccepts,
+} from "../src/games/valheim";
+import { emptyState, readLine, valheimPlayers, watchValheim } from "../src/games/valheim-state";
 import { desktopLinkActive, isDesktopToken, setDesktopToken } from "../src/auth/desktop-link";
 
 let dir = "";
@@ -178,4 +187,79 @@ test("a stopped server's log is turned into a reason", () => {
   assert.equal(readProblem("Error: Could not reserve enough space for 4194304KB object heap"), "memory");
   assert.equal(readProblem("Unable to initialise RCON on 0.0.0.0:25575\nStopping server"), null);
   assert.equal(readProblem("Exception in thread main"), "other");
+});
+
+test("a Valheim server is followed through its own log", () => {
+  const state = emptyState();
+  const say = (line: string) => readLine(state, `12/27/2026 14:23:05: ${line}`);
+  say("Load world: world (world)");
+  assert.equal(state.ready, false);
+  say("Game server connected");
+  assert.equal(state.ready, true);
+  say('New session server "Teszt" that has join code , now 0 player(s)');
+  assert.equal(state.joinCode, null);
+  say('Session "Teszt" registered with join code 288698');
+  say('Created new join code 818452 for session "Teszt"');
+  say('Session "Teszt" with join code 818452 and IP 192.0.2.7:2456 is active with 3 player(s)');
+  assert.deepEqual([state.joinCode, state.players, state.quitting], ["818452", 3, false]);
+  say("Game - OnApplicationQuit");
+  assert.equal(state.quitting, true);
+});
+
+test("a server's name cannot pass for what the server says", () => {
+  const state = emptyState();
+  readLine(state, '12/27/2026 14:23:05: Session "x" with join code 111111 and 9 player(s) "y" registered with join code 222222');
+  assert.deepEqual([state.joinCode, state.players], ["222222", 0]);
+  readLine(state, "12/27/2026 14:23:05: Got character ZDOID from Game server connected : 1:2");
+  assert.equal(state.ready, false);
+});
+
+test("a log line cut in two is still one line", () => {
+  const watched = watchValheim("v1");
+  watched.output(Buffer.from("12/27/2026 14:23:02: Game server con"));
+  assert.equal(valheimPlayers("v1"), undefined);
+  watched.output(Buffer.from("nected\r\n"));
+  assert.equal(valheimPlayers("v1")?.online, 0);
+  watched.ended();
+  assert.equal(valheimPlayers("v1"), undefined);
+});
+
+test("Valheim gets its settings, and a name cannot add one", () => {
+  const args = launchArguments('-public "1"', "0ecdeb10-e8ee-4ebd-a394-9a31f8c2d1cd", "C:\\Őrség", {
+    port: 2458,
+    password: "titok7",
+    preset: "hard",
+  });
+  const after = (key: string) => args[args.indexOf(key) + 1];
+  assert.equal(after("-name"), "public 1");
+  assert.equal(after("-port"), "2458");
+  assert.equal(after("-preset"), "hard");
+  assert.ok(after("-instanceid").length <= 12);
+  assert.equal(args.filter((arg) => arg === "-public").length, 1);
+  const normal = launchArguments("A", "b", "c", { port: 1, password: "titok7", preset: "normal" });
+  assert.ok(!normal.includes("-preset"));
+});
+
+test("passwords the game would refuse are refused first", () => {
+  assert.doesNotThrow(() => assertPassword(newPassword(), "Szerver"));
+  for (const bad of ["rövid", "abcd", "van benne", 'idéz"ő', "-public", "szerv", 12345, undefined]) {
+    assert.throws(() => assertPassword(bad, "Gergő Szervere"), String(bad));
+  }
+});
+
+test("Steam's notes and its dislike of accents are understood", () => {
+  assert.equal(manifestComplete('"StateFlags"\t\t"4"'), true);
+  assert.equal(manifestComplete('"StateFlags"\t\t"6"'), true);
+  assert.equal(manifestComplete('"StateFlags"\t\t"1026"'), false);
+  assert.equal(manifestComplete(""), false);
+  assert.equal(bytesToWrite('"BytesToStage"\t\t"2112876241"'), 2112876241);
+  assert.equal(bytesToWrite(""), null);
+  assert.equal(steamAccepts("C:\\Users\\Bela\\Hearthost"), true);
+  assert.equal(steamAccepts("C:\\Users\\Gergő\\Hearthost"), false);
+});
+
+test("a Valheim server that could not sign in says so", () => {
+  const log = "Failed to login server to PlayFab backend\nGame - OnApplicationQuit\n";
+  assert.equal(readProblem(log), "online");
+  assert.equal(readProblem("Game - OnApplicationQuit\n"), null);
 });

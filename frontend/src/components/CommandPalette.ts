@@ -1,7 +1,9 @@
 import { escapeHtml } from "../lib/escape";
+import { gameHasTab, gameOf } from "../lib/games";
 import { t, currentLocale } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
+import type { Tab } from "../lib/server-tabs";
 import type { ServerWithStatus } from "../types";
 
 /**
@@ -37,7 +39,7 @@ export interface PaletteEntry {
 }
 
 /** Tabs, in the order the interface lays them out, with the group they sit in. */
-const TAB_INDEX: { tab: string; label: () => string; group: () => string; icon: string; keywords?: string }[] = [
+const TAB_INDEX: { tab: Tab; label: () => string; group: () => string; icon: string; keywords?: string }[] = [
   { tab: "overview", label: () => t("attekintes"), group: () => t("attekintes"), icon: "gauge" },
   { tab: "console", label: () => t("konzol"), group: () => t("konzol"), icon: "terminal", keywords: "log parancs command" },
   { tab: "players", label: () => t("jatekosok"), group: () => t("jatekosok"), icon: "users", keywords: "ban kick op" },
@@ -121,7 +123,7 @@ function gameRuleEntries(serverId: string): PaletteEntry[] {
 }
 
 function tabEntries(serverId: string): PaletteEntry[] {
-  return TAB_INDEX.map((entry) => ({
+  return TAB_INDEX.filter(({ tab }) => gameHasTab(serverId, tab)).map((entry) => ({
     title: entry.label(),
     where: entry.group() === entry.label() ? t("fulek") : `${t("fulek")} › ${entry.group()}`,
     keywords: `${entry.tab} ${entry.keywords ?? ""}`,
@@ -200,7 +202,10 @@ export function openCommandPalette(servers: ServerWithStatus[], currentServerId:
   const entries: PaletteEntry[] = [
     ...serverEntries(servers),
     ...(serverId
-      ? [...tabEntries(serverId), ...propertyEntries(serverId), ...gameRuleEntries(serverId)]
+      ? [
+          ...tabEntries(serverId),
+          ...(gameOf(serverId) === "minecraft" ? [...propertyEntries(serverId), ...gameRuleEntries(serverId)] : []),
+        ]
       : []),
   ];
 

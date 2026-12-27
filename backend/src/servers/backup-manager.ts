@@ -6,6 +6,7 @@ import { env } from "../config/env";
 import { resolveSafePath } from "../files/safe-path";
 import { isServerRunning, sendCommand } from "./process-manager";
 import { extractZip, isReadable } from "../files/zip";
+import { restoreValheimWorld, saveDir } from "../games/valheim";
 import type { BackupInfo, ServerEntry } from "../types";
 
 
@@ -44,8 +45,10 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
   const running = await isServerRunning(entry);
   // Pause world saving for a consistent snapshot rather than zipping files
   // mid-write - this goes through the console like any other command, no
-  // RCON needed.
-  if (running) await sendCommand(entry, "save-off").catch(() => undefined);
+  // RCON needed. Valheim takes no commands and needs none: each save goes into
+  // new files, and the one before stays complete until they are.
+  const pausable = running && entry.game === "minecraft";
+  if (pausable) await sendCommand(entry, "save-off").catch(() => undefined);
 
   const filename = backupFilename();
   const fullPath = path.join(dir, filename);
@@ -59,8 +62,10 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
       archive.on("error", reject);
       output.on("error", reject);
       archive.pipe(output);
-      archive.directory(entry.folder, false, (item) => {
-        const file = path.join(entry.folder, item.name);
+      const valheim = entry.game === "valheim";
+      const source = valheim ? saveDir(entry) : entry.folder;
+      archive.directory(source, valheim ? "save" : false, (item) => {
+        const file = path.join(source, item.name);
         // Belongs to the running process and means nothing in a copy.
         if (path.basename(item.name) === "session.lock") return false;
         if (item.stats?.isDirectory() || isReadable(file)) return item;
@@ -70,7 +75,7 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
       void archive.finalize();
     });
   } finally {
-    if (running) {
+    if (pausable) {
       await sendCommand(entry, "save-on").catch(() => undefined);
       await sendCommand(entry, "save-all").catch(() => undefined);
     }
@@ -98,7 +103,8 @@ export async function restoreBackup(entry: ServerEntry, filename: string): Promi
   if (!fs.existsSync(zipPath)) {
     throw new Error("Backup not found");
   }
-  await extractZip(zipPath, entry.folder);
+  if (entry.game === "valheim") await restoreValheimWorld(entry, zipPath);
+  else await extractZip(zipPath, entry.folder);
 }
 
 export async function deleteBackup(entry: ServerEntry, filename: string): Promise<void> {

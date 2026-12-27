@@ -1,6 +1,7 @@
 import { api, ApiError } from "../api";
 import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
+import { gameOf } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
@@ -23,6 +24,7 @@ export const PROBLEM_TEXT: Record<StartProblem, LocaleKey> = {
   eula: "prob_eula",
   java: "prob_java",
   locked: "prob_locked",
+  online: "prob_online",
   other: "prob_other",
 };
 
@@ -40,6 +42,7 @@ const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : t("
 
 export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged: () => void): () => void {
   const perms = permissionsFor(serverId);
+  const valheim = gameOf(serverId) === "valheim";
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** What was just asked for, until the server's own state catches up. */
@@ -66,7 +69,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
         <section class="sh-card" id="sh-invite" ${perms.players ? "" : "hidden"}>
           <span class="sh-icon">${icon("globe", 20)}</span>
           <h3>${escapeHtml(t("sh_invite"))}</h3>
-          <p>${escapeHtml(t("sh_invite_text"))}</p>
+          <p>${escapeHtml(t(valheim ? "vh_card_text" : "sh_invite_text"))}</p>
           <div class="sh-actions">
             <button type="button" class="btn btn-primary" id="sh-invite-btn">${escapeHtml(t("sh_open"))}</button>
           </div>
@@ -94,7 +97,8 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     if (asked === "stopping") return "stopping";
     if (server.running) {
       // Its first answer to "who is there" is the sign that it has loaded.
-      return server.players || !server.rcon.enabled ? "running" : "starting";
+      // Without RCON a Minecraft server never answers, so there it is assumed.
+      return server.players || (!valheim && !server.rcon.enabled) ? "running" : "starting";
     }
     if (asked === "starting") return "starting";
     return problem ? "problem" : "stopped";
@@ -103,7 +107,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
   function draw(server: ServerWithStatus) {
     const phase = phaseOf(server);
     const names = server.running ? (server.players?.names ?? []) : [];
-    const key = JSON.stringify([phase, problem, names, server.running]);
+    const key = JSON.stringify([phase, problem, names, server.players?.online, server.running]);
     if (key === drawn) return;
     drawn = key;
 
@@ -127,7 +131,10 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     part("sh-names").innerHTML =
       names.length > 0
         ? names.map((name) => `<span class="sh-name">${escapeHtml(name)}</span>`).join("")
-        : `<p>${escapeHtml(t("sh_nobody"))}</p>`;
+        : // Valheim says how many are in, but not who.
+          `<p>${escapeHtml(
+            server.running && server.players?.online ? tf("sh_count", { n: server.players.online }) : t("sh_nobody")
+          )}</p>`;
   }
 
   async function press(what: string) {

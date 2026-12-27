@@ -75,25 +75,40 @@ function launcher(startScript: string): { command: string; args: string[] } {
   throw new Error(`Nem tudom, hogyan kell futtatni: ${startScript}`);
 }
 
-export function startDirect(entry: ServerEntry, logFile: string): void {
+/** For a server that is a program of its own rather than a script in its folder. */
+export interface DirectLaunch {
+  command: string;
+  args: string[];
+  cwd: string;
+  env: Record<string, string>;
+  output: (chunk: Buffer) => void;
+  ended: () => void;
+}
+
+export function startDirect(entry: ServerEntry, logFile: string, launch?: DirectLaunch): void {
   if (isRunningDirect(entry)) return;
 
-  const { command, args } = launcher(entry.startScript);
+  const { command, args } = launch ?? launcher(entry.startScript);
   // Appended rather than truncated: the caller has already archived and
   // cleared the previous run's log, and the console tail is reading this file
   // as it grows.
   const log = fs.createWriteStream(logFile, { flags: "a" });
   const child = spawn(command, args, {
-    cwd: entry.folder,
+    cwd: launch?.cwd ?? entry.folder,
     // stdin stays open: it is how commands reach the server, in place of
     // screen's `stuff`.
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
-    env: { ...process.env, TERM: "xterm-256color" },
+    env: { ...process.env, TERM: "xterm-256color", ...launch?.env },
   });
 
   child.stdout?.pipe(log, { end: false });
   child.stderr?.pipe(log, { end: false });
+  if (launch) {
+    child.stdout?.on("data", launch.output);
+    child.on("exit", launch.ended);
+    child.on("error", launch.ended);
+  }
   child.on("exit", () => {
     log.end();
     running.delete(entry.id);

@@ -1,6 +1,7 @@
 import { t } from "./i18n";
 import { getSimpleMode } from "./display";
 import { permissionsFor } from "../auth-state";
+import { gameHasTab } from "./games";
 
 /**
  * Which tabs a server has, who may see them, and how they are grouped.
@@ -154,7 +155,7 @@ export interface TabVisibility {
 /** Every tab this user may open on this server, before mode filtering. */
 export function permittedTabs(serverId: string): Tab[] {
   const perms = permissionsFor(serverId);
-  return ALL_TABS.filter((tab) => perms[capabilityFor(tab)]);
+  return ALL_TABS.filter((tab) => perms[capabilityFor(tab)] && gameHasTab(serverId, tab));
 }
 
 /**

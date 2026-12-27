@@ -169,9 +169,29 @@ import {
 } from "./plugin-manager";
 import { filesRouter } from "../files/fs.routes";
 import { requireAdmin, requirePermission } from "../auth/auth.middleware";
+import { valheimRouter } from "../games/valheim.routes";
 import type { ServerEntryInput } from "../types";
 
 export const serversRouter = Router();
+
+/**
+ * What works for a server of any game. Everything else here reads or writes
+ * Minecraft's own files and commands, so a server of another game is refused
+ * rather than given a server.properties it has no use for.
+ */
+const ANY_GAME =
+  /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|valheim|(?:backups|schedules|console-logs|files)(?:\/.*)?)?\/?$/;
+
+serversRouter.use("/:id", (req, res, next) => {
+  const entry = serverRegistry.get(req.params.id);
+  if (entry && entry.game !== "minecraft" && !ANY_GAME.test(req.path)) {
+    res.status(400).json({ error: "Ez a művelet csak Minecraft-szervernél érhető el." });
+    return;
+  }
+  next();
+});
+
+serversRouter.use("/:id/valheim", valheimRouter);
 
 function hasAnyPermission(req: Request, serverId: string): boolean {
   if (req.user?.isAdmin) return true;

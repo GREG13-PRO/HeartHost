@@ -27,8 +27,30 @@ export interface TimelineSnapshot {
   addedBytes: number;
 }
 
+export type Game = "minecraft" | "valheim";
+export type ValheimPreset = "casual" | "easy" | "normal" | "hard" | "hardcore";
+
+/** Whether this machine can have a Valheim server, asked before offering one. */
+export interface ValheimOffer {
+  supported: boolean;
+  presets: ValheimPreset[];
+  memoryMb: number;
+  enoughDisk: boolean;
+}
+
+/** How to get into one that exists. The code is null until the game gives one. */
+export interface ValheimAccess {
+  running: boolean;
+  ready: boolean;
+  joinCode: string | null;
+  password: string;
+  preset: ValheimPreset;
+  presets: ValheimPreset[];
+}
+
 export interface ServerEntry {
   id: string;
+  game: Game;
   name: string;
   folder: string;
   startScript: string;
@@ -106,7 +128,7 @@ export interface BackupInfo {
 }
 
 /** Why a server is stopped when nobody stopped it. */
-export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "other";
+export type StartProblem = "port" | "memory" | "eula" | "java" | "locked" | "online" | "other";
 
 export type PlayerAction =
   | "kill"
