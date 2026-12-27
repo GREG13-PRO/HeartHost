@@ -33,7 +33,8 @@
       "updater.js",
       "strings.js",
       "local-server.js",
-      "build/icon.*"
+      "build/icon.*",
+      "build/tray.png"
     ],
     "directories": {
       "output": "release"

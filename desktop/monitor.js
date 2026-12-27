@@ -1,3 +1,4 @@
+const path = require("node:path");
 const { Notification, nativeImage } = require("electron");
 const { t } = require("./strings");
 
@@ -60,7 +61,7 @@ async function poll(session, baseUrl) {
     for (const s of servers) {
       const before = previous.get(s.id);
       if (!before) continue;
-      if (before.running && !s.running) {
+      if (before.running && !s.running && !s.asleep) {
         notify(t("server_down"), t("server_down_text", { name: s.name }));
       }
       const beforeNames = before.players?.names ?? [];
@@ -96,27 +97,36 @@ function resetBaseline() {
 }
 
 /**
- * Tray glyph drawn as a coloured dot rather than shipping icon files: it has
- * to change with status, and a template image cannot carry colour on macOS.
+ * The app's own icon with a coloured dot in its corner for the status.
+ *
+ * Put together here for each size a screen may ask for, because the dot changes
+ * and has to stay a clean circle. A ring around it is left clear, so that it
+ * stands out from the icon on a light and on a dark taskbar alike.
  */
 function statusIcon(color) {
-  const size = 16;
-  const canvas = Buffer.alloc(size * size * 4);
+  const logo = nativeImage.createFromPath(path.join(__dirname, "build", "tray.png"));
+  const icon = nativeImage.createEmpty();
   const [r, g, b] = color;
-  const cx = 7.5;
-  const cy = 7.5;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const d = Math.hypot(x - cx, y - cy);
-      const alpha = d <= 5 ? 255 : d <= 6 ? Math.round(255 * (6 - d)) : 0;
-      const i = (y * size + x) * 4;
-      canvas[i] = b;
-      canvas[i + 1] = g;
-      canvas[i + 2] = r;
-      canvas[i + 3] = alpha;
+  for (const scaleFactor of [1, 1.25, 1.5, 2, 3]) {
+    const size = 16 * scaleFactor;
+    const canvas = Buffer.from(logo.resize({ width: size, height: size, quality: "best" }).toBitmap());
+    const radius = size * 0.23;
+    const center = size - radius - 0.5;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const d = Math.hypot(x - center, y - center);
+        const dot = Math.min(1, Math.max(0, radius + 0.5 - d));
+        const logoLeft = Math.min(1, Math.max(0, d - radius - size * 0.07 + 0.5));
+        const i = (y * size + x) * 4;
+        // Colours are stored multiplied by how solid they are.
+        for (const [at, value] of [b, g, r, 255].entries()) {
+          canvas[i + at] = Math.round(canvas[i + at] * logoLeft + value * dot);
+        }
+      }
     }
+    icon.addRepresentation({ scaleFactor, width: size, height: size, buffer: canvas });
   }
-  return nativeImage.createFromBuffer(canvas, { width: size, height: size });
+  return icon;
 }
 
 const COLORS = {

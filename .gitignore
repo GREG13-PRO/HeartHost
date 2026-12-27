@@ -22,6 +22,7 @@ desktop/release/
 !desktop/build/
 desktop/build/*
 !desktop/build/icon.png
+!desktop/build/tray.png
 
 # Android build output
 android/.gradle/

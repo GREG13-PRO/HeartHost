@@ -73,6 +73,8 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: "Hearthost",
+    // For the taskbar, also when the program file has no icon of its own.
+    icon: path.join(__dirname, "build", "icon.png"),
     // No title bar: the page's own top bar is the top of the window. macOS keeps
     // its three buttons over it, everywhere else preload.js draws ours.
     ...(process.platform === "darwin"
