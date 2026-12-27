@@ -79,6 +79,25 @@ export async function withStaging<T>(work: (folder: string) => Promise<T>): Prom
   }
 }
 
+/** A server's name inside the folder its game shares with the others. */
+export const folderName = (serverId: string) => `hh-${serverId.replace(/-/g, "").slice(0, 12)}`;
+
+/**
+ * Makes a place inside a game's folder lead to a server's own.
+ *
+ * Some games only save inside their own folder. With this the world still ends
+ * up beside the server it belongs to, where the backups look for it. Something
+ * real in that place is moved aside, never deleted.
+ */
+export async function linkFolder(place: string, target: string): Promise<void> {
+  await fsp.mkdir(target, { recursive: true });
+  await fsp.mkdir(path.dirname(place), { recursive: true });
+  const there = await fsp.lstat(place).catch(() => null);
+  if (there?.isSymbolicLink()) await fsp.unlink(place);
+  else if (there) await fsp.rename(place, `${place}-${Date.now()}`);
+  await fsp.symlink(path.resolve(target), place, "junction");
+}
+
 // -------------------------------------------------------------------- ports
 
 export function isUdpFree(port: number): Promise<boolean> {
@@ -104,7 +123,9 @@ export async function freePort(
   others: ServerEntry[],
   isFree: (port: number) => Promise<boolean>
 ): Promise<number> {
-  const taken = new Set(others.flatMap((entry) => (entry.hosted?.port ? [entry.hosted.port] : [])));
+  const taken = new Set(
+    others.flatMap(({ hosted }) => [hosted?.port, hosted?.queryPort, hosted?.filePort, hosted?.controlPort])
+  );
   for (let port = first; port < first + 200; port += step) {
     if (!taken.has(port) && (await isFree(port))) return port;
   }

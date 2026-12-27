@@ -4630,6 +4630,10 @@ table.file-table tr.file-row:hover {
   margin-bottom: 28px;
 }
 
+#game-access:empty {
+  display: none;
+}
+
 .game-hint {
   margin: 5px 0 0;
 }

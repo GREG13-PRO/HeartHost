@@ -36,6 +36,10 @@ gamesInstallRouter.get("/", requireAdmin, async (_req, res) => {
       downloadMb: game.downloadMb,
       neededGb: Math.round(game.neededBytes / 1024 ** 3),
       tightMemory: memoryMb < game.roomyMemoryMb,
+      memoryNeededMb: memoryMb < (game.minimumMemoryMb ?? 0) ? game.minimumMemoryMb : null,
+      untested: game.untested ?? false,
+      licence: game.licence ?? null,
+      ownCopy: game.ownCopy ? { found: game.ownCopy.find() } : null,
       enoughDisk: game.installed() || disk === null || disk.freeBytes >= game.neededBytes,
     })),
   });
@@ -47,7 +51,7 @@ gamesInstallRouter.post("/:game", requireAdmin, async (req, res) => {
     res.status(404).json({ error: "Unknown game" });
     return;
   }
-  const { name, folder, preset = game.defaultPreset, progressId } = req.body ?? {};
+  const { name, folder, preset = game.defaultPreset, progressId, gameDir, acceptLicence } = req.body ?? {};
   if (typeof name !== "string" || !name.trim()) {
     res.status(400).json({ error: "name is required" });
     return;
@@ -59,6 +63,16 @@ gamesInstallRouter.post("/:game", requireAdmin, async (req, res) => {
   const progress = trackInstall(progressId);
   try {
     assertPreset(game, preset);
+    if (game.licence && acceptLicence !== true) {
+      throw new GameError(`A ${game.label} szerveréhez el kell fogadni a készítője licencét.`);
+    }
+    // Before anything is fetched or made: the folder of the game may be wrong.
+    const config = await game.newConfig(
+      name,
+      preset,
+      serverRegistry.list(),
+      typeof gameDir === "string" ? gameDir.trim() : undefined
+    );
     const target =
       typeof folder === "string" && folder.trim() ? path.resolve(folder.trim()) : uniqueFolder(name);
     if (fs.existsSync(target) && (await fsp.readdir(target)).length > 0) {
@@ -67,7 +81,6 @@ gamesInstallRouter.post("/:game", requireAdmin, async (req, res) => {
     // First, so that a failed download leaves no empty server behind.
     await prepareGame(game, progress.report);
     await fsp.mkdir(path.join(target, "save"), { recursive: true });
-    const config = await game.newConfig(name, preset, serverRegistry.list());
     const entry = serverRegistry.createHosted(game.id, name, target, config);
     res.status(201).json({ server: toPublicEntry(entry) });
   } catch (err) {
@@ -90,13 +103,26 @@ gameRouter.get("/", requirePermission("players"), async (req, res) => {
     return;
   }
   const state = gameState(entry.id);
+  // These two put somebody in charge, so not everybody who may invite gets them.
+  const inCharge = Boolean(req.user?.isAdmin || req.user?.permissions[entry.id]?.settings);
+  const panel = game.panel?.(entry);
   res.json({
     running: await isServerRunning(entry),
     ready: state?.ready ?? false,
     // One that was chosen here is good at any time; the other has to be waited for.
     joinCode: entry.hosted.gameId ?? state?.joinCode ?? null,
     password: entry.hosted.password ?? null,
-    address: game.joinBy === "address" ? { port: entry.hosted.port, lan: lanAddress() } : null,
+    address:
+      game.joinBy === "address"
+        ? {
+            port: entry.hosted.port ?? null,
+            lan: lanAddress(),
+            tunnel: game.tunnelType !== undefined,
+            routerPorts: game.routerPorts?.(entry.hosted) ?? null,
+          }
+        : null,
+    ownerKey: inCharge ? (state?.ownerKey ?? null) : null,
+    panel: panel && inCharge ? panel : null,
     preset: entry.hosted.preset,
     presets: game.presets,
     presetFixed: game.presetFixed,

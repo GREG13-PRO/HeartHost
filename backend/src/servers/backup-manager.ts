@@ -53,6 +53,8 @@ async function assertWorldSaved(entry: ServerEntry, game: HostedGame): Promise<v
 }
 
 export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
+  const game = hostedGame(entry.game);
+  if (game?.noBackup) throw new GameError(game.noBackup);
   const dir = backupsDir(entry);
   await fsp.mkdir(dir, { recursive: true });
 
@@ -62,10 +64,9 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
   // RCON needed. The other games write a new file and then swap it in, so what
   // is there is always complete.
   const pausable = running && entry.game === "minecraft";
-  const game = hostedGame(entry.game);
   if (running && game?.savesOnClose) {
     throw new GameError(
-      `A ${game.label} a világot biztosan csak leállításkor menti el, ezért futás közben régi másolat készülne. Állítsd le a szervert, és utána készíts másolatot.`
+      `A ${game.label} biztosan csak leállításkor ment el mindent, ezért futás közben hiányos másolat készülne. Állítsd le a szervert, és utána készíts másolatot.`
     );
   }
   if (running) {

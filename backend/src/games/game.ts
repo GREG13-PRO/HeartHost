@@ -24,6 +24,8 @@ export interface HostedGame {
   joinBy: "code" | "address";
   /** What playit.gg calls it, for games that need an address from there. */
   tunnelType?: string;
+  /** What a router has to let through, such as "UDP 7777", for the rest of them. */
+  routerPorts?(config: HostedConfig): string;
   /** Whether the server reads commands from its console. */
   commands: boolean;
   /** Roughly, to be told before anything is fetched. */
@@ -32,16 +34,35 @@ export interface HostedGame {
   neededBytes: number;
   /** With less than this, playing on the same machine is worth a warning. */
   roomyMemoryMb: number;
+  /** With less than this it will hardly run at all. */
+  minimumMemoryMb?: number;
+  /** Written from the makers' descriptions, and never seen running yet. */
+  untested?: boolean;
+  /** A licence that has to be agreed to before there is a server. */
+  licence?: string;
+  /** Servers that name the same thing here cannot run side by side. */
+  oneAtATime?: string;
+  /** The server comes with the game; nothing is downloaded, but it has to be found. */
+  ownCopy?: { find(): string | null };
 
   supported(): boolean;
   installed(): boolean;
   /** Fetches the server or brings it up to date; runs before every start. */
   update(report?: ReportProgress): Promise<void>;
-  newConfig(name: string, preset: string, others: ServerEntry[]): Promise<HostedConfig>;
+  newConfig(name: string, preset: string, others: ServerEntry[], gameDir?: string): Promise<HostedConfig>;
   assertConfig(name: string, config: HostedConfig): void;
   launch(entry: ServerEntry): Launch | Promise<Launch>;
   /** Takes in one line of output. */
   read(state: GameState, line: string): void;
+  /** For one that writes its output to a file instead; null until there is one. */
+  logFile?(entry: ServerEntry): string | null;
+  /**
+   * Asks a running one how it is, every few seconds. Failing is an answer too:
+   * it has not loaded yet.
+   */
+  probe?(entry: ServerEntry, state: GameState): Promise<void>;
+  /** A web page of its own that it is run from. */
+  panel?(entry: ServerEntry): { port: number; username: string | null; passphrase: string | null };
   /** Output nobody needs to see or keep, such as a thousand lines of progress. */
   isNoise?(line: string): boolean;
   /** Whether it can be asked to stop before it has loaded. */
@@ -52,8 +73,17 @@ export interface HostedGame {
   savesOnClose?: boolean;
   /** Its world, among the files of the save folder. */
   worldFile: RegExp;
+  /** Why its world cannot be copied from here at all. */
+  noBackup?: string;
+  /** Why it must not be stopped right now, or null. */
+  cannotStop?(pid: number): Promise<string | null>;
   /** Asks it to save and close. */
-  askToStop(pid: number, type: (command: string) => void): Promise<void>;
+  askToStop(
+    pid: number,
+    type: (command: string) => void,
+    entry: ServerEntry,
+    state: GameState | null
+  ): Promise<void>;
   /** Has a running one write its world out, for a backup that is up to date. */
   saveNow?(entry: ServerEntry, type: (command: string) => void): Promise<void>;
 }
@@ -79,6 +109,8 @@ export interface GameState {
   players: number;
   /** Who is in, by the game's own key for them, where it says that. */
   names: Map<string, string>;
+  /** Makes whoever uses it first the owner, in TeamSpeak. */
+  ownerKey: string | null;
 }
 
 export const emptyState = (): GameState => ({
@@ -87,6 +119,7 @@ export const emptyState = (): GameState => ({
   joinCode: null,
   players: 0,
   names: new Map(),
+  ownerKey: null,
 });
 
 /** Something the person can act on, as opposed to a fault in the program. */
@@ -116,6 +149,22 @@ export function assertPassword(password: unknown, serverName: string): asserts p
   }
 }
 
+/** For the games that put it into a line of their own, where any sign may mean something. */
+export function assertSimplePassword(password: unknown): asserts password is string {
+  if (typeof password !== "string" || !/^[A-Za-z0-9]{5,32}$/.test(password)) {
+    throw new GameError("A jelszó 5-32 betű vagy szám legyen, ékezet, szóköz és írásjel nélkül.");
+  }
+}
+
 /** A name that cannot turn into a switch or a second line of settings. */
 export const plainName = (name: string) =>
   name.replace(/^[-\s]+/, "").replace(/["\\\p{Cc}]/gu, "").trim() || "Hearthost";
+
+/** The same in plain letters, for games that make a mess of accents. */
+export const asciiName = (name: string) =>
+  plainName(
+    name
+      .normalize("NFD")
+      .replace(/[^\x20-\x7e]/g, "")
+      .replace(/ {2,}/g, " ")
+  );

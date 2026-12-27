@@ -79,7 +79,42 @@ function launcher(startScript: string): { command: string; args: string[] } {
 }
 
 /** For a server that is a program of its own rather than a script in its folder. */
-export type DirectLaunch = Launch & Watcher;
+export type DirectLaunch = Launch & Watcher & { ownLog?: () => string | null };
+
+/**
+ * Follows a file that is being written, and hands over what is new in it.
+ *
+ * Gives back a last round, for what was written just before the end.
+ */
+export function followFile(file: () => string | null, onData: (chunk: Buffer) => void, everyMs = 500): () => void {
+  let read = 0;
+  const round = () => {
+    const name = file();
+    if (!name) return;
+    let handle: number;
+    try {
+      handle = fs.openSync(name, "r");
+    } catch {
+      return;
+    }
+    try {
+      const chunk = Buffer.alloc(256 * 1024);
+      for (let got; (got = fs.readSync(handle, chunk, 0, chunk.length, read)) > 0; read += got) {
+        onData(Buffer.from(chunk.subarray(0, got)));
+      }
+    } catch {
+      // Read again in the next round, from where this one got to.
+    } finally {
+      fs.closeSync(handle);
+    }
+  };
+  const timer = setInterval(round, everyMs);
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+    round();
+  };
+}
 
 export function startDirect(entry: ServerEntry, logFile: string, launch?: DirectLaunch): void {
   if (isRunningDirect(entry)) return;
@@ -100,9 +135,21 @@ export function startDirect(entry: ServerEntry, logFile: string, launch?: Direct
 
   child.stderr?.pipe(log, { end: false });
   if (launch) {
-    child.stdout?.on("data", (chunk: Buffer) => log.write(launch.output(chunk)));
+    const keep = (chunk: Buffer) => {
+      const kept = launch.output(chunk);
+      if (!log.writableEnded) log.write(kept);
+    };
+    // One that writes a file says at most a few words here, and not in lines.
+    const lastRound = launch.ownLog && followFile(launch.ownLog, keep);
+    child.on("error", () => {
+      lastRound?.();
+      launch.ended();
+    });
+    if (lastRound) child.stdout?.pipe(log, { end: false });
+    else child.stdout?.on("data", keep);
     // Once its output is through, which can be a moment after it has gone.
     child.on("close", () => {
+      lastRound?.();
       const rest = launch.ended();
       if (!log.writableEnded) log.end(rest);
     });

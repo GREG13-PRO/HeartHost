@@ -258,7 +258,14 @@ export const api = {
   },
   async installGame(
     game: HostedGame,
-    input: { name: string; folder: string; preset: string; progressId: string }
+    input: {
+      name: string;
+      folder: string;
+      preset: string;
+      progressId: string;
+      gameDir?: string;
+      acceptLicence?: boolean;
+    }
   ): Promise<ServerWithStatus> {
     const { server } = await request<{ server: ServerWithStatus }>(`/install-server/games/${game}`, {
       method: "POST",

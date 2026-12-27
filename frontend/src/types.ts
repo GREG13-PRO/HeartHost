@@ -27,7 +27,20 @@ export interface TimelineSnapshot {
   addedBytes: number;
 }
 
-export type HostedGame = "valheim" | "terraria" | "core-keeper";
+export type HostedGame =
+  | "valheim"
+  | "terraria"
+  | "core-keeper"
+  | "palworld"
+  | "ark-se"
+  | "ark-sa"
+  | "rust"
+  | "7-days-to-die"
+  | "teamspeak"
+  | "farming-17"
+  | "farming-19"
+  | "farming-22"
+  | "farming-25";
 export type Game = "minecraft" | HostedGame;
 
 /** A game this machine can host a server of, besides Minecraft. */
@@ -39,6 +52,14 @@ export interface GameOffer {
   downloadMb: number;
   neededGb: number;
   tightMemory: boolean;
+  /** What it needs at the least, where this machine has less than that. */
+  memoryNeededMb: number | null;
+  /** Written from the makers' descriptions, and never seen running yet. */
+  untested: boolean;
+  /** Where to read the licence that has to be agreed to. */
+  licence: string | null;
+  /** The server comes with the game, so it has to be on this machine already. */
+  ownCopy: { found: string | null } | null;
   enoughDisk: boolean;
 }
 
@@ -49,7 +70,19 @@ export interface GameAccess {
   /** Null until the game gives one, where it is the game that does. */
   joinCode: string | null;
   password: string | null;
-  address: { port: number; lan: string | null } | null;
+  address: {
+    /** Null where the game's own page decides it. */
+    port: number | null;
+    lan: string | null;
+    /** Whether playit.gg can give it a public address. */
+    tunnel: boolean;
+    /** What to let through on the router, such as "UDP 8211". */
+    routerPorts: string | null;
+  } | null;
+  /** Makes whoever uses it first the owner. Only for those who run the server. */
+  ownerKey: string | null;
+  /** The web page the game is run from, and how to sign in there the first time. */
+  panel: { port: number; username: string | null; passphrase: string | null } | null;
   preset: string;
   presets: string[];
   /** The world was made with it, so it cannot change any more. */

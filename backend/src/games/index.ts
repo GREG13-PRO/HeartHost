@@ -1,11 +1,31 @@
+import { arkAscended, arkEvolved } from "./ark";
 import { coreKeeper } from "./core-keeper";
+import { farming17, farming19, farming22, farming25 } from "./farming";
 import { emptyState, type GameState, type HostedGame } from "./game";
+import { palworld } from "./palworld";
+import { rust } from "./rust";
+import { sevenDays } from "./seven-days";
+import { teamspeak } from "./teamspeak";
 import { terraria } from "./terraria";
 import { valheim } from "./valheim";
 import type { Game, ServerEntry } from "../types";
 
 /** Every game besides Minecraft, in the order they are offered. */
-export const HOSTED_GAMES: HostedGame[] = [valheim, terraria, coreKeeper];
+export const HOSTED_GAMES: HostedGame[] = [
+  valheim,
+  terraria,
+  coreKeeper,
+  palworld,
+  teamspeak,
+  arkAscended,
+  arkEvolved,
+  rust,
+  sevenDays,
+  farming25,
+  farming22,
+  farming19,
+  farming17,
+];
 
 export const hostedGame = (id: Game | string): HostedGame | undefined => HOSTED_GAMES.find((game) => game.id === id);
 
@@ -47,6 +67,21 @@ export function watchGame(game: HostedGame, serverId: string): Watcher {
       return rest;
     },
   };
+}
+
+const PROBE_MS = 5_000;
+
+/** Keeps asking a server how it is, for as long as this run of it lasts. */
+export function probeGame(game: HostedGame, entry: ServerEntry, everyMs = PROBE_MS): void {
+  const state = states.get(entry.id);
+  if (!game.probe || !state) return;
+  const ask = async () => {
+    if (states.get(entry.id) !== state) return;
+    // It does not answer while it loads, or while it is busy saving.
+    await game.probe!(entry, state).catch(() => undefined);
+    setTimeout(() => void ask(), everyMs).unref();
+  };
+  void ask();
 }
 
 export const gameState = (serverId: string): GameState | null => states.get(serverId) ?? null;

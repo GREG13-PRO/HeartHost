@@ -1,10 +1,10 @@
 import { api, ApiError } from "../api";
-import { GAME_NOTE, presetOptions, problemText, renderInvite } from "../components/GamePanels";
+import { GAME_NOTE, presetLabel, presetOptions, problemText, renderInvite } from "../components/GamePanels";
 import { allowPlayer, PLAYER_NAME_RE } from "../components/InvitePanel";
 import { showToast } from "../components/Toast";
 import { requestTour } from "../components/Tour";
 import { escapeHtml } from "../lib/escape";
-import { sizeText } from "../lib/games";
+import { isFarming, sizeText } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { logoMark } from "../lib/logo";
@@ -32,6 +32,8 @@ import type {
  */
 
 const FIRST_START_TIMEOUT_MS = 8 * 60_000;
+/** ARK and Rust build or load a whole island first. */
+const HOSTED_START_TIMEOUT_MS = 20 * 60_000;
 const MEMORY_CHOICES = [1024, 2048, 3072, 4096, 6144, 8192, 12288];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -43,15 +45,29 @@ const STEPS: { id: Step; label: LocaleKey }[] = [
   { id: "server", label: "wz_step_server" },
   { id: "start", label: "wz_step_start" },
 ];
-/** Only Minecraft runs on Java. */
-const stepsOf = (game: Game) => STEPS.filter((step) => game === "minecraft" || step.id !== "java");
+/** Only Minecraft runs on Java, and Farming Simulator is already installed. */
+const stepsOf = (game: Game) =>
+  STEPS.filter((step) => (step.id === "java" ? game === "minecraft" : step.id !== "server" || !isFarming(game)));
 
 const GAME_TEXT: Record<Game, LocaleKey> = {
   minecraft: "game_minecraft_text",
   valheim: "game_valheim_text",
   terraria: "game_terraria_text",
   "core-keeper": "game_core_keeper_text",
+  palworld: "game_palworld_text",
+  "ark-se": "game_ark_text",
+  "ark-sa": "game_ark_text",
+  rust: "game_rust_text",
+  "7-days-to-die": "game_7dtd_text",
+  teamspeak: "game_ts_text",
+  "farming-17": "game_fs_text",
+  "farming-19": "game_fs_text",
+  "farming-22": "game_fs_text",
+  "farming-25": "game_fs_text",
 };
+
+/** Shown right away; the rest are one click away, on the page of all games. */
+const UP_FRONT: Game[] = ["minecraft", "valheim", "terraria", "core-keeper", "palworld", "teamspeak"];
 
 /** Chosen on the page of all games, for the wizard that opens next. */
 let wanted: Game | null = null;
@@ -95,12 +111,18 @@ export function renderWizard(
         <input id="wz-name" maxlength="40" autocomplete="off" value="${escapeHtml(t("wz_name_default"))}" />
       </div>
       <div data-only="hosted" hidden>
-        <div class="field">
-          <label for="wz-preset">${escapeHtml(t("nehezseg"))}</label>
+        <div class="field" id="wz-preset-field">
+          <label for="wz-preset" id="wz-preset-label">${escapeHtml(t("nehezseg"))}</label>
           <select id="wz-preset"></select>
           <p class="wz-hint" id="wz-preset-hint">${escapeHtml(t("preset_fixed"))}</p>
         </div>
+        <div class="field" id="wz-gamedir-field" hidden>
+          <label for="wz-gamedir" id="wz-gamedir-label"></label>
+          <input id="wz-gamedir" spellcheck="false" autocomplete="off" />
+          <p class="wz-hint">${escapeHtml(t("game_folder_hint"))}</p>
+        </div>
         <p class="wz-hint" id="wz-needs"></p>
+        <p class="wz-warning" id="wz-untested" hidden>${escapeHtml(t("game_untested"))}</p>
         <p class="wz-warning" id="wz-memory-warning" hidden></p>
       </div>
       <div class="field" data-only="minecraft">
@@ -139,6 +161,11 @@ export function renderWizard(
         <input type="checkbox" id="wz-eula" />
         <label for="wz-eula">${escapeHtml(t("eula_elfogadas"))}
           <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">${escapeHtml(t("eula_link"))}</a></label>
+      </div>
+      <div class="checkbox-row wz-eula" id="wz-licence-row" hidden>
+        <input type="checkbox" id="wz-licence" />
+        <label for="wz-licence"><span id="wz-licence-text"></span>
+          <a id="wz-licence-link" target="_blank" rel="noopener noreferrer">${escapeHtml(t("eula_link"))}</a></label>
       </div>
       <p class="error-text" id="wz-error" role="alert"></p>
       <button class="btn btn-primary btn-big wz-go">${escapeHtml(t("wz_create"))}</button>
@@ -181,15 +208,35 @@ export function renderWizard(
     errorLine.textContent = "";
 
     const chosen = offer();
+    part("#wz-licence-row").hidden = !chosen?.licence;
     if (!chosen) return;
+    if (chosen.licence) {
+      part<HTMLInputElement>("#wz-licence").checked = false;
+      part("#wz-licence-text").textContent = tf("licence_accept", { game: chosen.label });
+      part<HTMLAnchorElement>("#wz-licence-link").href = chosen.licence;
+    }
+    part("#wz-gamedir-field").hidden = !chosen.ownCopy;
+    part("#wz-gamedir-label").textContent = tf("game_folder", { game: chosen.label });
+    part<HTMLInputElement>("#wz-gamedir").value = chosen.ownCopy?.found ?? "";
+    part("#wz-preset-field").hidden = chosen.presets.length < 2;
+    part("#wz-preset-label").textContent = t(presetLabel(chosen.presets));
+    part("#wz-untested").hidden = !chosen.untested;
     part("#wz-preset").innerHTML = presetOptions(chosen.presets, chosen.defaultPreset);
     part("#wz-preset-hint").hidden = game !== "terraria";
     const note = GAME_NOTE[game];
-    part("#wz-needs").textContent =
-      tf("game_needs", { game: chosen.label, size: sizeText(chosen.downloadMb) }) + (note ? ` ${t(note)}` : "");
+    // TeamSpeak is free, and Farming Simulator has nothing to fetch.
+    const needs = chosen.ownCopy
+      ? ""
+      : game === "teamspeak"
+        ? tf("game_download", { size: sizeText(chosen.downloadMb) })
+        : tf("game_needs", { game: chosen.label, size: sizeText(chosen.downloadMb) });
+    part("#wz-needs").textContent = [needs, note ? t(note) : ""].filter(Boolean).join(" ");
     const warning = part("#wz-memory-warning");
-    warning.hidden = !chosen.tightMemory;
-    warning.textContent = tf("game_memory_warning", { n: Math.round(memoryMb / 1024) });
+    const have = Math.round(memoryMb / 1024);
+    warning.hidden = !chosen.tightMemory && !chosen.memoryNeededMb;
+    warning.textContent = chosen.memoryNeededMb
+      ? tf("game_memory_short", { n: have, need: Math.round(chosen.memoryNeededMb / 1000) })
+      : tf("game_memory_warning", { n: have });
   }
 
   void api
@@ -198,8 +245,10 @@ export function renderWizard(
       if (disposed || found.games.length === 0 || !root.querySelector("#wz-games")) return;
       offers = found.games;
       memoryMb = found.memoryMb;
+      if (asked && offers.some((found) => found.id === asked)) game = asked;
       part("#wz-games").hidden = false;
       part(".wz-games").innerHTML = [{ id: "minecraft" as Game, label: "Minecraft" }, ...offers]
+        .filter(({ id }) => UP_FRONT.includes(id) || id === game)
         .map(
           ({ id, label }) => `
           <button type="button" class="wz-game" data-game="${id}" aria-pressed="${id === game}">
@@ -214,10 +263,7 @@ export function renderWizard(
           showFields();
         };
       });
-      if (asked && offers.some((found) => found.id === asked)) {
-        game = asked;
-        showFields();
-      }
+      if (game !== "minecraft") showFields();
     })
     // Without an answer there is nothing to choose from, and Minecraft it is.
     .catch(() => undefined);
@@ -297,6 +343,10 @@ export function renderWizard(
     if (!name) return fail(t("wz_name"), nameInput);
     if (hosted) {
       if (!hosted.enoughDisk) return fail(tf("game_no_disk", { size: sizeText(hosted.neededGb * 1000) }));
+      const gameDir = part<HTMLInputElement>("#wz-gamedir");
+      if (hosted.ownCopy && !gameDir.value.trim()) return fail(tf("game_folder", { game: hosted.label }), gameDir);
+      const licence = part<HTMLInputElement>("#wz-licence");
+      if (hosted.licence && !licence.checked) return fail(t("licence_needed"), licence);
     } else {
       if (!versionSelect.value) return fail(t("valassz_verziot"), versionSelect);
       if (player && !PLAYER_NAME_RE.test(player)) return fail(t("wz_player_bad"), playerInput);
@@ -317,6 +367,8 @@ export function renderWizard(
       name,
       player,
       preset: part<HTMLSelectElement>("#wz-preset").value,
+      gameDir: hosted?.ownCopy ? part<HTMLInputElement>("#wz-gamedir").value.trim() : undefined,
+      acceptLicence: hosted?.licence ? part<HTMLInputElement>("#wz-licence").checked : undefined,
       proxy: !hosted && isProxy(),
       type: typeSelect.value as ServerInstallType,
       version: versionSelect.value,
@@ -334,6 +386,8 @@ export function renderWizard(
     name: string;
     player: string;
     preset: string;
+    gameDir?: string;
+    acceptLicence?: boolean;
     proxy: boolean;
     type: ServerInstallType;
     version: string;
@@ -418,7 +472,14 @@ export function renderWizard(
     try {
       const server =
         game !== "minecraft"
-          ? await api.installGame(game, { name: chosen.name, folder: chosen.folder, preset: chosen.preset, progressId })
+          ? await api.installGame(game, {
+              name: chosen.name,
+              folder: chosen.folder,
+              preset: chosen.preset,
+              progressId,
+              gameDir: chosen.gameDir,
+              acceptLicence: chosen.acceptLicence,
+            })
           : await api.installServer({
               name: chosen.name,
               folder: chosen.folder,
@@ -450,7 +511,7 @@ export function renderWizard(
       options.onCreated();
     }
 
-    const deadline = Date.now() + FIRST_START_TIMEOUT_MS;
+    const deadline = Date.now() + (game === "minecraft" ? FIRST_START_TIMEOUT_MS : HOSTED_START_TIMEOUT_MS);
     while (!disposed) {
       await sleep(1500);
       const server = await api.getServer(id).catch(() => null);
@@ -483,7 +544,7 @@ export function renderWizard(
       <header class="wz-head">
         <span class="wz-tick">${icon("check", 30)}</span>
         <h2>${escapeHtml(t("wz_done"))}</h2>
-        <p>${escapeHtml(t("wz_done_sub"))}</p>
+        <p>${escapeHtml(t(isFarming(game) ? "fs_running" : "wz_done_sub"))}</p>
       </header>
       <div id="wz-invite"></div>
       <a class="btn btn-primary btn-big wz-go" href="#/server/${encodeURIComponent(id)}">${escapeHtml(t("wz_continue"))}</a>`);

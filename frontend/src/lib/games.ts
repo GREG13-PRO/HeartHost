@@ -23,6 +23,9 @@ const HOSTED_TABS: Tab[] = ["overview", "console", "connection", "files", "sched
 export const gameHasTab = (serverId: string, tab: Tab): boolean =>
   gameOf(serverId) === "minecraft" || HOSTED_TABS.includes(tab);
 
+/** Run from a web page of the game's own, which tells us nothing about who is in. */
+export const isFarming = (game: Game): boolean => game.startsWith("farming-");
+
 /** Whether its console can be typed into. The others only print. */
 export const gameTakesCommands = (serverId: string): boolean =>
   ["minecraft", "terraria"].includes(gameOf(serverId));

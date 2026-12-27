@@ -43,10 +43,20 @@ export const CATALOG: CatalogGame[] = [
   { name: "Valheim", category: "survival", status: "ready", game: "valheim", also: "viking" },
   { name: "Terraria", category: "building", status: "ready", game: "terraria" },
   { name: "Core Keeper", category: "building", status: "ready", game: "core-keeper" },
+  { name: "Palworld", category: "survival", status: "ready", game: "palworld" },
+  { name: "ARK: Survival Ascended", category: "survival", status: "ready", game: "ark-sa", also: "asa" },
+  { name: "ARK: Survival Evolved", category: "survival", status: "ready", game: "ark-se", also: "ase" },
+  { name: "Rust", category: "survival", status: "ready", game: "rust" },
+  { name: "7 Days to Die", category: "survival", status: "ready", game: "7-days-to-die", also: "7dtd seven zombi" },
+  { name: "Farming Simulator 25", category: "driving", status: "ready", game: "farming-25", also: "fs25 ls25 traktor" },
+  { name: "Farming Simulator 22", category: "driving", status: "ready", game: "farming-22", also: "fs22 ls22 traktor" },
+  { name: "Farming Simulator 19", category: "driving", status: "ready", game: "farming-19", also: "fs19 ls19 traktor" },
+  { name: "Farming Simulator 17", category: "driving", status: "ready", game: "farming-17", also: "fs17 ls17 traktor" },
+  { name: "TeamSpeak", category: "voice", status: "ready", game: "teamspeak", also: "ts ts3 ts6" },
   ...list(
     "survival",
     "planned",
-    "Palworld|ARK: Survival Ascended=asa|ARK: Survival Evolved=ase|ATLAS|Rust|7 Days to Die=7dtd seven zombi|SCUM|Conan Exiles|Enshrouded|V Rising=vrising|Sons of the Forest|The Forest|Project Zomboid=pz zombi|Icarus|Abiotic Factor|The Isle|Soulmask|Myth of Empires|Last Oasis|Don't Starve Together=dst|Unturned|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
+    "ATLAS|SCUM|Conan Exiles|Enshrouded|V Rising=vrising|Sons of the Forest|The Forest|Project Zomboid=pz zombi|Icarus|Abiotic Factor|The Isle|Soulmask|Myth of Empires|Last Oasis|Don't Starve Together=dst|Unturned|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
   ),
   ...list("survival", "account", "DayZ"),
   ...list("survival", "rent", "Rust Console Edition=playstation xbox ps5"),
@@ -79,12 +89,7 @@ export const CATALOG: CatalogGame[] = [
     "planned",
     "Euro Truck Simulator 2=ets2 kamion|American Truck Simulator=ats kamion|Wreckfest=autó"
   ),
-  ...list(
-    "driving",
-    "account",
-    "Assetto Corsa Competizione=acc autó|Farming Simulator 25=fs25 ls25 traktor|Farming Simulator 22=fs22 ls22 traktor|Farming Simulator 19=fs19 ls19 traktor|Farming Simulator 17=fs17 ls17 traktor"
-  ),
-  ...list("voice", "planned", "TeamSpeak=ts ts3 ts6"),
+  ...list("driving", "account", "Assetto Corsa Competizione=acc autó"),
 ];
 
 const ORDER: Status[] = ["ready", "planned", "account", "rent", "unknown"];

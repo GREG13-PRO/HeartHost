@@ -116,7 +116,7 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   /** Terraria asks for the address and the port one after the other. */
   async function loadNearTerraria() {
     const { address, password } = await api.getGame(serverId);
-    if (disposed || !address) return;
+    if (disposed || !address?.port) return;
     port = address.port;
     lan = address.lan;
     near.innerHTML =

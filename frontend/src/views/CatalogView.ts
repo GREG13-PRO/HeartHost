@@ -28,6 +28,7 @@ export function renderCatalog(root: HTMLElement): () => void {
   let category: Category | null = null;
   /** Where the other games' servers cannot run, only Minecraft can be made. */
   let offered = new Set<Game>(["minecraft"]);
+  let untested = new Set<Game>();
 
   const chip = (id: Category | "", label: string) =>
     `<button type="button" class="cat-chip" data-category="${id}" aria-pressed="${id === ""}">${escapeHtml(label)}</button>`;
@@ -56,7 +57,8 @@ export function renderCatalog(root: HTMLElement): () => void {
         <p class="cat-kind">${escapeHtml(t(CATEGORY_LABEL[entry.category]))}</p>
         ${
           here && isAdmin()
-            ? `<button type="button" class="btn btn-primary" data-make="${entry.game}">${escapeHtml(t("wz_create"))}</button>`
+            ? `${untested.has(entry.game!) ? `<p class="cat-status">${escapeHtml(t("cat_untested"))}</p>` : ""}
+               <button type="button" class="btn btn-primary" data-make="${entry.game}">${escapeHtml(t("wz_create"))}</button>`
             : `<p class="cat-status">${escapeHtml(status)}</p>`
         }
       </article>`;
@@ -90,6 +92,7 @@ export function renderCatalog(root: HTMLElement): () => void {
       .then(({ games }) => {
         if (disposed) return;
         offered = new Set<Game>(["minecraft", ...games.map((game) => game.id)]);
+        untested = new Set<Game>(games.filter((game) => game.untested).map((game) => game.id));
         draw();
       })
       .catch(() => undefined);

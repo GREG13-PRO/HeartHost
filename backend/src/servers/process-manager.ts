@@ -11,7 +11,7 @@ import {
   pidsDirect,
 } from "./process-direct";
 import { processTable, type ProcessRow } from "./host-info";
-import { gameState, hostedGame, watchGame } from "../games/index";
+import { gameState, hostedGame, probeGame, watchGame } from "../games/index";
 import type { HostedGame } from "../games/game";
 import type { ReportProgress } from "./install-progress";
 import type { ResourceUsage, ServerEntry } from "../types";
@@ -194,17 +194,35 @@ export async function prepareGame(game: HostedGame, report?: ReportProgress): Pr
   if (!inUse || !game.installed()) await game.update(report);
 }
 
+/** Some games keep one thing that two of their servers would both want. */
+async function assertAlone(entry: ServerEntry, game: HostedGame): Promise<void> {
+  if (!game.oneAtATime) return;
+  const { serverRegistry } = await import("./registry");
+  const up = runningIdsDirect();
+  const other = serverRegistry
+    .list()
+    .find(({ id, game: its }) => id !== entry.id && up.has(id) && hostedGame(its)?.oneAtATime === game.oneAtATime);
+  if (other) throw new Error(`Ebből egyszerre csak egy szerver futhat. Előbb állítsd le ezt: ${other.name}`);
+}
+
 async function startHosted(entry: ServerEntry, game: HostedGame, logFile: string): Promise<void> {
   if (preparing.has(entry.id)) return;
   preparing.add(entry.id);
   try {
+    await assertAlone(entry, game);
     await prepareGame(game);
     // The settings may have been changed while that went on.
     const current = (await import("./registry")).serverRegistry.get(entry.id);
     if (!current) throw new Error("A szerver közben törölve lett.");
+    await assertAlone(current, game);
     const launch = await game.launch(current);
     if (shuttingDown) throw new Error("A program éppen leáll.");
-    startDirect(current, logFile, { ...launch, ...watchGame(game, current.id) });
+    startDirect(current, logFile, {
+      ...launch,
+      ...watchGame(game, current.id),
+      ownLog: game.logFile && (() => game.logFile!(current)),
+    });
+    probeGame(game, current);
   } finally {
     preparing.delete(entry.id);
   }
@@ -290,10 +308,12 @@ const HOSTED_LAST_CHANCE_MS = 25_000;
  * being asked then.
  */
 async function stopHosted(entry: ServerEntry, game: HostedGame, timeoutMs: number): Promise<void> {
+  const stopped = () =>
+    // Otherwise the log would look like that of a server that broke off.
+    fs.appendFile(consoleLogPath(entry), "\n[dashboard] leállítva\n").catch(() => undefined);
   if (game.nothingToLose?.(entry)) {
     await killDirect(entry);
-    // Otherwise the log would look like that of a server that broke off.
-    await fs.appendFile(consoleLogPath(entry), "\n[dashboard] leállítva\n").catch(() => undefined);
+    await stopped();
     void notify("server.stopped", `${entry.name} leállt.`);
     return;
   }
@@ -307,11 +327,12 @@ async function stopHosted(entry: ServerEntry, game: HostedGame, timeoutMs: numbe
     if (pid !== undefined && !state?.quitting && willListen && Date.now() - lastAsked > 10_000) {
       lastAsked = Date.now();
       await game
-        .askToStop(pid, (command) => sendCommandDirect(entry, command))
+        .askToStop(pid, (command) => sendCommandDirect(entry, command), entry, state)
         .catch((err) => console.error(`[${game.id}] Could not ask "${entry.name}" to stop:`, err));
     }
     await new Promise((r) => setTimeout(r, 500));
     if (!isRunningDirect(entry)) {
+      await stopped();
       void notify("server.stopped", `${entry.name} leállt.`);
       return;
     }
@@ -327,11 +348,15 @@ export async function stopServer(
   entry: ServerEntry,
   timeoutMs = entry.game === "minecraft" ? 60_000 : HOSTED_STOP_MS
 ): Promise<void> {
+  const game = hostedGame(entry.game);
+  const pid = pidsDirect().get(entry.id);
+  // When the whole program closes there is nobody left to act on it.
+  const reason = shuttingDown || pid === undefined ? null : await game?.cannotStop?.(pid);
+  if (reason) throw new Error(reason);
   markIntentionalStop(entry.id);
   if (!(await isServerRunning(entry))) {
     return;
   }
-  const game = hostedGame(entry.game);
   if (game) return stopHosted(entry, game, timeoutMs);
   await sendCommand(entry, entry.stopCommand);
 
@@ -521,6 +546,17 @@ function pruneCpuSamples(livePids: Set<number>): void {
   }
 }
 
+/** Whichever of a process and the ones below it uses the most memory. */
+function largestUnder(rootPid: number, rows: ProcessRow[]): ProcessRow | undefined {
+  const under = new Set([rootPid]);
+  let before = 0;
+  while (under.size > before) {
+    before = under.size;
+    for (const row of rows) if (under.has(row.ppid)) under.add(row.pid);
+  }
+  return rows.filter((row) => under.has(row.pid)).sort((a, b) => b.rssKb - a.rssKb)[0];
+}
+
 /**
  * Resource usage (CPU%, RAM) for every currently running server, keyed by
  * server id. A single `ps` + `screen -ls` call is shared across all servers
@@ -552,15 +588,15 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
     const rootPid = screenPids.get(entry.screenName)!;
     const queue = [rootPid];
     const seen = new Set<number>();
+    // Other games' servers are started directly, but what is started may only be
+    // there to start the real one: that is the one with the memory.
+    const own = entry.game === "minecraft" ? undefined : largestUnder(rootPid, rows);
     while (queue.length > 0) {
       const pid = queue.shift()!;
       if (seen.has(pid)) continue;
       seen.add(pid);
       const children = byPpid.get(pid) ?? [];
-      // Other games' servers are started directly, so that is the process itself.
-      const javaProc =
-        children.find((c) => c.name.toLowerCase().includes("java")) ??
-        (entry.game !== "minecraft" ? rows.find((row) => row.pid === rootPid) : undefined);
+      const javaProc = own ?? children.find((c) => c.name.toLowerCase().includes("java"));
       if (javaProc) {
         livePids.add(javaProc.pid);
         result.set(entry.id, {

@@ -24,7 +24,20 @@ export interface TimeMachineConfig {
   maxSnapshots: number;
 }
 
-export type HostedGameId = "valheim" | "terraria" | "core-keeper";
+export type HostedGameId =
+  | "valheim"
+  | "terraria"
+  | "core-keeper"
+  | "palworld"
+  | "ark-se"
+  | "ark-sa"
+  | "rust"
+  | "7-days-to-die"
+  | "teamspeak"
+  | "farming-17"
+  | "farming-19"
+  | "farming-22"
+  | "farming-25";
 export type Game = "minecraft" | HostedGameId;
 
 /** What a server of another game is told; which of these depends on the game. */
@@ -35,6 +48,17 @@ export interface HostedConfig {
   password?: string;
   /** What friends type in to find it, where that can be chosen. */
   gameId?: string;
+  /** Where the game announces itself, when that is a port of its own. */
+  queryPort?: number;
+  /** For passing files around, in TeamSpeak. */
+  filePort?: number;
+  /** Where this program talks to the server, and the password it does that with. */
+  controlPort?: number;
+  adminPassword?: string;
+  /** What Rust makes its map out of. */
+  seed?: number;
+  /** Where the game is installed, for a server that comes with it. */
+  gameDir?: string;
 }
 
 export interface ServerEntry {

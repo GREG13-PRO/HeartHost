@@ -1,7 +1,7 @@
 import { api, ApiError } from "../api";
 import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
-import { gameOf } from "../lib/games";
+import { gameOf, isFarming } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
@@ -52,7 +52,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
         <div class="sh-actions" id="sh-power" ${perms.console ? "" : "hidden"}></div>
       </section>
       <div class="sh-cards">
-        <section class="sh-card" id="sh-players">
+        <section class="sh-card" id="sh-players" ${isFarming(game) ? "hidden" : ""}>
           <span class="sh-icon">${icon("users", 20)}</span>
           <h3>${escapeHtml(t("sh_players"))}</h3>
           <div id="sh-names" class="sh-names"></div>
@@ -65,7 +65,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
             <button type="button" class="btn btn-primary" id="sh-invite-btn">${escapeHtml(t("sh_open"))}</button>
           </div>
         </section>
-        <section class="sh-card" id="sh-backup" ${perms.settings ? "" : "hidden"}>
+        <section class="sh-card" id="sh-backup" ${perms.settings && !isFarming(game) ? "" : "hidden"}>
           <span class="sh-icon">${icon("copy", 20)}</span>
           <h3>${escapeHtml(t("sh_backup"))}</h3>
           <p>${escapeHtml(t("sh_backup_text"))}</p>
@@ -102,7 +102,9 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     if (key === drawn) return;
     drawn = key;
 
-    const { title, text } = PHASES[phase];
+    const { title } = PHASES[phase];
+    // Only the page is up then; the farm is started on it.
+    const text = phase === "running" && isFarming(game) ? "fs_running" : PHASES[phase].text;
     part("sh-status").dataset.phase = phase;
     part("sh-title").textContent = t(title);
     part("sh-text").textContent =
@@ -176,7 +178,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     part("sh-last").textContent = newest ? tf("sh_backup_last", { when: new Date(newest).toLocaleString() }) : "";
   }
 
-  if (perms.settings) {
+  if (perms.settings && !isFarming(game)) {
     api
       .listBackups(serverId)
       .then((backups) => {

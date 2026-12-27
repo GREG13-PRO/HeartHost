@@ -1,7 +1,7 @@
 import { api, ApiError } from "../api";
 import { escapeHtml } from "../lib/escape";
-import { gameOf } from "../lib/games";
-import { t, type LocaleKey } from "../lib/i18n";
+import { gameOf, isFarming } from "../lib/games";
+import { t, tf, type LocaleKey } from "../lib/i18n";
 import { addressRow, copyOnClick, renderInvitePanel } from "./InvitePanel";
 import { showToast } from "./Toast";
 import type { Game, GameAccess, StartProblem } from "../types";
@@ -18,7 +18,12 @@ const PRESET_LABEL: Record<string, LocaleKey> = {
   expert: "preset_expert",
   master: "preset_master",
   journey: "preset_journey",
+  pve: "preset_pve",
+  pvp: "preset_pvp",
 };
+
+/** ARK is asked who fights whom, the others how hard it should be. */
+export const presetLabel = (presets: string[]): LocaleKey => (presets.includes("pvp") ? "jatekmod" : "nehezseg");
 
 export const presetOptions = (presets: string[], chosen: string): string =>
   presets
@@ -32,6 +37,12 @@ export const presetOptions = (presets: string[], chosen: string): string =>
 export const GAME_NOTE: Partial<Record<Game, LocaleKey>> = {
   terraria: "tr_note",
   "core-keeper": "ck_note",
+  rust: "rust_note",
+  teamspeak: "ts_note",
+  "farming-17": "fs_note",
+  "farming-19": "fs_note",
+  "farming-22": "fs_note",
+  "farming-25": "fs_note",
 };
 
 export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
@@ -39,6 +50,16 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   valheim: "vh_card_text",
   terraria: "tr_card_text",
   "core-keeper": "ck_card_text",
+  palworld: "pw_card_text",
+  "ark-se": "ark_card_text",
+  "ark-sa": "ark_card_text",
+  rust: "rust_card_text",
+  "7-days-to-die": "tr_card_text",
+  teamspeak: "pw_card_text",
+  "farming-17": "fs_card_text",
+  "farming-19": "fs_card_text",
+  "farming-22": "fs_card_text",
+  "farming-25": "fs_card_text",
 };
 
 const PROBLEM_TEXT: Record<StartProblem, LocaleKey> = {
@@ -61,10 +82,148 @@ const CODE_TEXTS: Partial<Record<Game, { title: LocaleKey; label: LocaleKey; how
   "core-keeper": { title: "ck_invite", label: "ck_id", how: "ck_how", keeps: "ck_id_stays" },
 };
 
+/** The games joined by an address that only the router can open to the outside. */
+interface DirectJoin {
+  how: LocaleKey;
+  /** Asks for the address and the port one after the other. */
+  split?: boolean;
+  /** What to type in front of the address. */
+  before?: string;
+  /** Found by its name in the game's own list. */
+  named?: boolean;
+}
+const DIRECT: Partial<Record<Game, DirectJoin>> = {
+  palworld: { how: "pw_how" },
+  "ark-se": { how: "ark_how", named: true },
+  "ark-sa": { how: "ark_how", named: true },
+  rust: { how: "rust_how", before: "connect " },
+  "7-days-to-die": { how: "sd_how", split: true },
+  teamspeak: { how: "ts_how" },
+  "farming-17": { how: "fs_how" },
+  "farming-19": { how: "fs_how" },
+  "farming-22": { how: "fs_how" },
+  "farming-25": { how: "fs_how" },
+};
+
 /** How friends get in, whichever way the server's game does it. */
 export function renderInvite(root: HTMLElement, serverId: string): () => void {
-  const texts = CODE_TEXTS[gameOf(serverId)];
-  return texts ? renderCodeInvite(root, serverId, texts) : renderInvitePanel(root, serverId);
+  const game = gameOf(serverId);
+  const texts = CODE_TEXTS[game];
+  if (texts) return renderCodeInvite(root, serverId, texts);
+  const direct = DIRECT[game];
+  return direct ? renderDirectInvite(root, serverId, direct) : renderInvitePanel(root, serverId);
+}
+
+/** Asks for the way in over and over, and says so if the first time fails. */
+function watchAccess(serverId: string, box: HTMLElement, draw: (access: GameAccess) => void): () => void {
+  let disposed = false;
+  let answered = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  async function poll() {
+    try {
+      const access = await api.getGame(serverId);
+      if (disposed) return;
+      answered = true;
+      draw(access);
+    } catch (err) {
+      if (!disposed && !answered) {
+        box.innerHTML = `<p class="error-text">${escapeHtml(err instanceof ApiError ? err.message : t("nem_sikerult"))}</p>`;
+      }
+    }
+    if (!disposed) timer = setTimeout(() => void poll(), POLL_MS);
+  }
+  void poll();
+  return () => {
+    disposed = true;
+    if (timer) clearTimeout(timer);
+  };
+}
+
+/** Accents are left out of the name the server goes by, as in the backend. */
+const listedName = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[^\x20-\x7e]|["\\?=]/g, "")
+    .replace(/ {2,}/g, " ")
+    .replace(/^[-\s]+/, "")
+    .trim() || "Hearthost";
+
+/** An address at home, and what the router needs for everybody else. */
+function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoin): () => void {
+  const farming = isFarming(gameOf(serverId));
+  const here = ["localhost", "127.0.0.1"].includes(location.hostname);
+  let drawn = "";
+  let name = "";
+
+  root.innerHTML = `
+    <div class="inv">
+      <section class="inv-card" id="game-panel" hidden></section>
+      <section class="inv-card">
+        <h3>${escapeHtml(t(farming ? "sh_invite" : "tr_invite"))}</h3>
+        <div id="game-access"><p class="inv-note">${escapeHtml(t("betoltes"))}</p></div>
+        <p class="inv-note">${escapeHtml(t(join.how))}</p>
+        <div id="game-router"></div>
+      </section>
+      <section class="inv-card" id="game-owner" hidden></section>
+    </div>`;
+  const part = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
+  copyOnClick(root.querySelector<HTMLElement>(".inv")!);
+
+  function draw(access: GameAccess) {
+    const { address, password, ownerKey, panel, running } = access;
+    const key = JSON.stringify([address, password, ownerKey, panel, running, name]);
+    if (key === drawn) return;
+    drawn = key;
+
+    const row = (label: LocaleKey, host: string) =>
+      addressRow(t(label), join.split ? host : `${join.before ?? ""}${host}:${address!.port}`);
+    part("game-access").innerHTML =
+      (join.named && name ? addressRow(t("nev"), listedName(name)) : "") +
+      (address?.port
+        ? (here ? row("inv_here", "127.0.0.1") : "") +
+          (address.lan ? row("inv_lan", address.lan) : "") +
+          (join.split ? addressRow(t("port"), String(address.port)) : "")
+        : "") +
+      (password === null ? "" : addressRow(t("jelszo"), password));
+
+    part("game-router").innerHTML = address?.routerPorts
+      ? `<h4>${escapeHtml(t("inv_far"))}</h4>
+         <p class="inv-note">${escapeHtml(tf("inv_router_ports", { ports: address.routerPorts, address: address.lan ?? "—" }))}</p>`
+      : "";
+
+    const owner = part("game-owner");
+    owner.hidden = !ownerKey;
+    owner.innerHTML = ownerKey
+      ? `<h3>${escapeHtml(t("ts_owner"))}</h3>
+         ${addressRow(t("ts_owner_key"), ownerKey)}
+         <p class="inv-note">${escapeHtml(t("ts_owner_text"))}</p>`
+      : "";
+
+    const page = part("game-panel");
+    page.hidden = !panel;
+    page.innerHTML = panel
+      ? `<h3>${escapeHtml(t("fs_title"))}</h3>
+         <p>${escapeHtml(t("fs_steps"))}</p>
+         ${
+           running
+             ? `<div class="inv-actions"><a class="btn btn-primary" target="_blank" rel="noopener noreferrer"
+                  href="http://${here ? "localhost" : escapeHtml(location.hostname)}:${panel.port}/">${escapeHtml(t("fs_open"))}</a></div>`
+             : `<p>${escapeHtml(t("fs_stopped"))}</p>`
+         }
+         ${panel.username ? addressRow(t("felhasznalonev"), panel.username) : ""}
+         ${panel.passphrase ? addressRow(t("jelszo"), panel.passphrase) : ""}
+         ${panel.username || panel.passphrase ? `<p class="inv-note">${escapeHtml(t("fs_first"))}</p>` : ""}
+         <p class="inv-note">${escapeHtml(t("fs_admin"))}</p>`
+      : "";
+  }
+
+  if (join.named) {
+    void api
+      .getServer(serverId)
+      .then((server) => (name = server.name))
+      .catch(() => undefined);
+  }
+  return watchAccess(serverId, part("game-access"), draw);
 }
 
 /**
@@ -79,8 +238,6 @@ function renderCodeInvite(
   serverId: string,
   texts: NonNullable<(typeof CODE_TEXTS)[Game]>
 ): () => void {
-  let disposed = false;
-  let timer: ReturnType<typeof setTimeout> | null = null;
   let drawn = "";
 
   root.innerHTML = `
@@ -107,23 +264,7 @@ function renderCodeInvite(
     box.innerHTML = code + (access.password === null ? "" : addressRow(t("jelszo"), access.password));
   }
 
-  async function poll() {
-    try {
-      const access = await api.getGame(serverId);
-      if (!disposed) draw(access);
-    } catch (err) {
-      if (!disposed && drawn === "") {
-        box.innerHTML = `<p class="error-text">${escapeHtml(err instanceof ApiError ? err.message : t("nem_sikerult"))}</p>`;
-      }
-    }
-    if (!disposed) timer = setTimeout(() => void poll(), POLL_MS);
-  }
-  void poll();
-
-  return () => {
-    disposed = true;
-    if (timer) clearTimeout(timer);
-  };
+  return watchAccess(serverId, box, draw);
 }
 
 /** The few things a server of another game can be told, on its settings tab. */
@@ -139,6 +280,8 @@ export async function renderGameSettings(
     root.innerHTML = `<p class="error-text">${escapeHtml(err instanceof ApiError ? err.message : t("nem_sikerult"))}</p>`;
     return;
   }
+  // These put it into a line of their own, where any sign may mean something.
+  const simple = DIRECT[gameOf(server.id)] !== undefined;
   root.innerHTML = `
     <form class="game-settings">
       <div class="field">
@@ -151,11 +294,11 @@ export async function renderGameSettings(
           : `<div class="field">
         <label for="game-password">${escapeHtml(t("jelszo"))}</label>
         <input id="game-password" maxlength="32" aria-describedby="game-password-hint" autocomplete="off" spellcheck="false" value="${escapeHtml(access.password)}" />
-        <p class="game-hint" id="game-password-hint">${escapeHtml(t("game_password_hint"))}</p>
+        <p class="game-hint" id="game-password-hint">${escapeHtml(t(simple ? "game_password_simple" : "game_password_hint"))}</p>
       </div>`
       }
-      <div class="field">
-        <label for="game-preset">${escapeHtml(t("nehezseg"))}</label>
+      <div class="field" ${access.presets.length > 1 ? "" : "hidden"}>
+        <label for="game-preset">${escapeHtml(t(presetLabel(access.presets)))}</label>
         <select id="game-preset" ${access.presetFixed ? "disabled" : ""}>${presetOptions(access.presets, access.preset)}</select>
         ${access.presetFixed ? `<p class="game-hint">${escapeHtml(t("preset_fixed"))}</p>` : ""}
       </div>
@@ -172,7 +315,9 @@ export async function renderGameSettings(
     const password = access.password === null ? undefined : value("#game-password");
     if (password !== undefined) {
       // The game would refuse to start on these, so they are caught here.
-      const bad = !/^(?!-)[!#-~]{5,32}$/.test(password) || name.toLowerCase().includes(password.toLowerCase());
+      const bad = simple
+        ? !/^[A-Za-z0-9]{5,32}$/.test(password)
+        : !/^(?!-)[!#-~]{5,32}$/.test(password) || name.toLowerCase().includes(password.toLowerCase());
       // The rules are already on screen; they only have to stand out.
       root.querySelector("#game-password-hint")!.classList.toggle("error-text", bad);
       root.querySelector("#game-password")!.setAttribute("aria-invalid", String(bad));

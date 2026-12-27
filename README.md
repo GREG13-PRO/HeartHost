@@ -1,6 +1,6 @@
 # Hearthost
 
-Saját Minecraft-, Valheim-, Terraria- vagy Core Keeper-szerver pár kattintással,
+Saját Minecraft-, Valheim-, Terraria- vagy más játékszerver pár kattintással,
 amin a barátaiddal játszhatsz. Windowson egy alkalmazás, Linuxon egy böngészőből
 kezelhető panel, egy vagy több szerverhez.
 
@@ -43,6 +43,29 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
   napi újraindítást ütemezni.
 - Ha ugyanazon a gépen játszol is, a Valheimhez legalább 16 GB memória ajánlott.
 - Modokat ezeknél egyelőre nem kezel, és Linuxon még nem érhetők el.
+
+#### Újak, élesben még nem próbáltuk ki
+
+Ezeket a készítők leírása alapján építettük be, és csak automata tesztekkel
+ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
+
+| Játék | Így lépnek be a barátaid | Letöltés | Memória a szervernek |
+| --- | --- | --- | --- |
+| Palworld | címmel és jelszóval | 5,4 GB | legalább 8 GB |
+| ARK: Survival Evolved | a szerver nevével és jelszóval | 21 GB | legalább 7 GB |
+| ARK: Survival Ascended | a szerver nevével és jelszóval | 14 GB | legalább 14 GB |
+| Rust | címmel, jelszó nélkül | 6 GB | legalább 12 GB |
+| 7 Days to Die | címmel, porttal és jelszóval | 16 GB | legalább 8 GB |
+| TeamSpeak 6 | címmel és jelszóval | 20 MB | kevés |
+| Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
+
+- Ezeknél a távoli barátokhoz a **routeren kell portot átirányítani**. A program
+  kiírja, melyikeket.
+- A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni.
+- A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A
+  farmot a játék saját weboldalán kell beállítani, elindítani és leállítani, a
+  mentéseit is a játék kezeli.
+- A **TeamSpeak** szerveréhez el kell fogadni a készítője licencét.
 
 > **New to running a Minecraft server?** Read
 > [**Your first Minecraft server, start to finish**](docs/getting-started.md) —
