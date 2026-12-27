@@ -131,3 +131,11 @@ A "+ Új szerver" gombbal add meg:
 - A dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
   `screen` session-ökben tovább futnak), de a konzol WebSocket kapcsolat
   automatikusan újracsatlakozik pár másodpercen belül.
+
+## License / Licenc
+
+[MIT](LICENSE): szabadon használható, módosítható és terjeszthető, a szerzői jogi
+sor és a licencszöveg megtartásával.
+
+Free to use, modify and distribute, as long as the copyright and license notice
+are kept.

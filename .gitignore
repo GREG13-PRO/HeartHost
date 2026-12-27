@@ -39,3 +39,12 @@ desktop/backend-bundle/
 # Python leaves these behind next to any script that gets imported
 __pycache__/
 *.pyc
+
+# TypeScript's incremental build cache
+*.tsbuildinfo
+
+# File-sync clients and Windows leave these in the folder
+.sync_*.db*
+.nextcloudsync.log
+Desktop.ini
+Thumbs.db
