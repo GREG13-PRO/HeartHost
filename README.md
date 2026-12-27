@@ -31,6 +31,8 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
 | Valheim | hatjegyű kóddal és jelszóval | 2 GB | 1,5 GB |
 | Terraria | címmel, porttal és jelszóval | 60 MB | 0,6 GB |
 | Core Keeper | játékazonosítóval (Game ID) | 500 MB | 1,1 GB |
+| Palworld | címmel és jelszóval | 5,4 GB | 1,5 GB üresen |
+| Rust | címmel, jelszó nélkül | 6 GB | 3 GB üresen, kis világgal |
 | TeamSpeak 6 (beszélgetés) | címmel és jelszóval | 20 MB | 0,1 GB |
 
 - A program a szervert a játék hivatalos forrásából tölti le, és minden indításkor
@@ -46,30 +48,33 @@ A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézs
   barátokhoz ingyenes nyilvános cím kérhető a playit.gg-től; ezen a beszélgetés
   megy, a fájlküldés nem. A szervert kipróbáltuk, de a TeamSpeak programjával
   belépni és a nyilvános címet használni még nem.
+- A **Palworld** és a **Rust** szerverét egy 8 GB-os gépen próbáltuk ki, játékosok
+  nélkül; velük több memória kell. A játékkal belépni még nem próbáltunk.
+- A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni. 12 GB memória alatt
+  kisebb világot kap. Nyilvános címet ehhez is lehet kérni a playit.gg-től, de
+  másoknak előfordult, hogy a barátaik így nem tudtak belépni.
 - Ha ugyanazon a gépen játszol is, a Valheimhez legalább 16 GB memória ajánlott.
 - Modokat ezeknél egyelőre nem kezel, és Linuxon még nem érhetők el.
 
 #### Újak, élesben még nem próbáltuk ki
 
 Ezeket a készítők leírása alapján építettük be, és csak automata tesztekkel
-ellenőriztük. Valódi szerverrel és játékkal még nem próbáltuk ki őket.
+ellenőriztük. Kettőnek a szerverét el is indítottuk, de nem jutott el odáig, hogy
+be lehessen lépni: az **ARK: Survival Evolvednek** kevés volt a 8 GB memória, a
+**7 Days to Die** pedig nem tudott bejelentkezni az Epic szolgáltatásába.
 
 | Játék | Így lépnek be a barátaid | Letöltés | Memória a szervernek |
 | --- | --- | --- | --- |
-| Palworld | címmel és jelszóval | 5,4 GB | legalább 8 GB |
-| ARK: Survival Evolved | a szerver nevével és jelszóval | 21 GB | legalább 7 GB |
+| ARK: Survival Evolved | a szerver nevével és jelszóval | 21 GB | legalább 12 GB |
 | ARK: Survival Ascended | a konzolba illesztett címmel | 14 GB | legalább 14 GB |
-| Rust | címmel, jelszó nélkül | 6 GB | legalább 12 GB |
 | 7 Days to Die | címmel, porttal és jelszóval | 16 GB | legalább 8 GB |
 | Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
 
 - A távoli barátokhoz mindegyiknél kérhető ingyenes nyilvános cím a playit.gg-től,
-  kivéve a Farming Simulatort. A Rustnál másoknak előfordult, hogy a
-  barátaik így nem tudtak belépni.
+  kivéve a Farming Simulatort.
 - A Hearthost a **routert is meg tudja kérni** (UPnP), hogy engedje be a barátokat; a
   Farming Simulatorhoz ez kell. Akkor működik, ha a routerben be van kapcsolva az
   UPnP, és a szolgáltató saját nyilvános IP-címet ad.
-- A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni.
 - A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A
   farmot a játék saját weboldalán kell beállítani, elindítani és leállítani, a
   mentéseit is a játék kezeli.

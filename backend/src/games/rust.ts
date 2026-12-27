@@ -91,7 +91,6 @@ export const rust: HostedGame = {
   neededBytes: 15 * 1024 ** 3,
   minimumMemoryMb: 7_000,
   roomyMemoryMb: 24_000,
-  untested: true,
 
   supported: onWindows,
   installed: app.installed,

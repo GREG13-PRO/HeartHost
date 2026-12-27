@@ -168,7 +168,8 @@ export const arkEvolved = ark({
   exe: "ShooterGameServer.exe",
   downloadMb: 21_300,
   neededGb: 25,
-  minimumMemoryMb: 7_000,
+  // Had taken 8.3 GB and was still loading when it was tried.
+  minimumMemoryMb: 12_000,
   roomyMemoryMb: 16_000,
   args: evolvedArguments,
 });
