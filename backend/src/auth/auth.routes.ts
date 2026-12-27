@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { userStore } from "./user-store";
 import { requireAuth, userToPublic } from "./auth.middleware";
 import { recordAudit } from "../audit/audit-log";
+import { desktopLinkActive, isDesktopToken } from "./desktop-link";
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -56,6 +57,28 @@ authRouter.post("/login", loginLimiter, (req, res) => {
       ok: true,
     });
     res.json({ ok: true, user: userToPublic(user) });
+  });
+});
+
+/**
+ * Signs in the person sitting at the machine, on the desktop app's word.
+ *
+ * Coming from 127.0.0.1 is not enough: every program and every web page on this
+ * computer can do that. Only the app that started this process knows the token.
+ */
+authRouter.post("/desktop", loginLimiter, (req, res) => {
+  const admin = userStore.list().find((user) => user.isAdmin);
+  if (!desktopLinkActive() || !admin || !isDesktopToken(req.get("x-hearthost-token"))) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  req.session.regenerate((err) => {
+    if (err) {
+      res.status(500).json({ error: "Failed to establish session" });
+      return;
+    }
+    req.session.userId = admin.id;
+    res.json({ ok: true });
   });
 });
 

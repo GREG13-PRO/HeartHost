@@ -3,7 +3,7 @@ import fsp from "node:fs/promises";
 import https from "node:https";
 import path from "node:path";
 import { env } from "../config/env";
-import { identify, saveBuild, publishedFor, compareVersions, type PublishedBuild } from "./app-dist";
+import { pickAssets, saveBuild, publishedFor, compareVersions, type PublishedBuild } from "./app-dist";
 
 /**
  * Pulls the release artefacts from GitHub so they do not have to be downloaded
@@ -174,9 +174,7 @@ export async function latestRelease(): Promise<RemoteRelease> {
     version: release.tag_name.replace(/^v/, ""),
     // Only the artefacts this dashboard knows how to publish; the release also
     // carries source archives nobody here wants.
-    assets: release.assets
-      .filter((a) => identify(a.name))
-      .map((a) => ({ name: a.name, sizeBytes: a.size })),
+    assets: pickAssets(release.assets).map((a) => ({ name: a.name, sizeBytes: a.size })),
   };
 }
 
@@ -186,7 +184,7 @@ export async function syncLatestRelease(): Promise<PublishedBuild[]> {
     (await request(API, token, "application/vnd.github+json")).toString("utf-8")
   ) as Release;
 
-  const wanted = release.assets.filter((asset) => identify(asset.name));
+  const wanted = pickAssets(release.assets);
   if (wanted.length === 0) {
     throw new GithubSyncError(`A(z) ${release.tag_name} kiadásban nincs publikálható build.`);
   }

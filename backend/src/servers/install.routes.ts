@@ -4,6 +4,7 @@ import { SERVER_TYPES, kindOf, listVersions, installServer } from "./server-inst
 import { writeProperties } from "./properties";
 import { serverRegistry, toPublicEntry } from "./registry";
 import { suggestDefaults } from "./install-defaults";
+import { installProgress, trackInstall } from "./install-progress";
 import { requireAdmin } from "../auth/auth.middleware";
 import type { ServerInstallType } from "../types";
 
@@ -38,8 +39,12 @@ installRouter.get("/defaults", requireAdmin, async (req, res) => {
   res.json(await suggestDefaults(name));
 });
 
+installRouter.get("/progress/:id", requireAdmin, (req, res) => {
+  res.json({ progress: installProgress(req.params.id) });
+});
+
 installRouter.post("/", requireAdmin, async (req, res) => {
-  const { name, folder, type, version, settings, rcon, acceptEula } = req.body ?? {};
+  const { name, folder, type, version, settings, rcon, acceptEula, progressId } = req.body ?? {};
   if (!name || !folder || !type) {
     res.status(400).json({ error: "name, folder and type are required" });
     return;
@@ -58,6 +63,7 @@ installRouter.post("/", requireAdmin, async (req, res) => {
     });
     return;
   }
+  const progress = trackInstall(progressId);
   try {
     const resolvedFolder = path.resolve(folder);
     const { startScript, stopCommand } = await installServer({
@@ -66,6 +72,7 @@ installRouter.post("/", requireAdmin, async (req, res) => {
       version: version ?? "latest",
       settings,
       acceptEula: acceptEula === true,
+      onProgress: progress.report,
     });
     // syncRconToServerProperties, which registry.create calls, deliberately
     // no-ops when there is no server.properties - a proxy has none and never
@@ -106,8 +113,10 @@ installRouter.post("/", requireAdmin, async (req, res) => {
     res.status(201).json({ server: toPublicEntry(entry) });
   } catch (err) {
     const message = (err as NodeJS.ErrnoException).code === "EACCES"
-      ? `Nincs jogosultság ide írni: ${folder}. A dashboard a "minecraft" felhasználóként fut, ezért olyan mappát adj meg, amit az elér (pl. /home/minecraft/Documents/Server/...).`
+      ? `Nincs jogosultság ide írni: ${folder}. Olyan mappát adj meg, amelyet a program is elér.`
       : (err as Error).message;
     res.status(500).json({ error: message });
+  } finally {
+    progress.done();
   }
 });

@@ -5,6 +5,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fetchText, fetchJson, downloadFile } from "./http-download";
 import { writeProperties } from "./properties";
+import { ensureJava, managedJavaCommand, windowsJavaPreamble, UTF8_FLAGS } from "./java-runtime";
+import type { ReportProgress } from "./install-progress";
 import type { ServerInstallSettings, ServerInstallType } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -192,18 +194,18 @@ function applyServerProperties(folder: string, settings: ServerInstallSettings):
  * both: LF-only batch files misbehave, and without the echo suppression every
  * line of the script is printed into the console the dashboard is tailing.
  */
-async function writeLaunchScript(
-  folder: string,
-  jarName: string,
-  memoryMb: number,
-  nogui: boolean
-): Promise<string> {
-  const command = `java -Xmx${memoryMb}M -jar ${jarName}${nogui ? " -nogui" : ""}`;
+async function writeLaunchScript(target: InstallTarget, jarName: string, nogui: boolean): Promise<string> {
+  const { folder, java, memoryMb } = target;
+  const args = `-Xmx${memoryMb}M -jar ${jarName}${nogui ? " -nogui" : ""}`;
   if (process.platform === "win32") {
-    await fsp.writeFile(path.join(folder, "start.bat"), `@echo off\r\n${command}\r\n`);
+    const lines = [
+      ...windowsJavaPreamble(folder, java ?? "java"),
+      managedJavaCommand(`${UTF8_FLAGS} ${args}`),
+    ];
+    await fsp.writeFile(path.join(folder, "start.bat"), `${lines.join("\r\n")}\r\n`);
     return "start.bat";
   }
-  await fsp.writeFile(path.join(folder, "start.sh"), `${command}\n`);
+  await fsp.writeFile(path.join(folder, "start.sh"), `java ${args}\n`);
   return "start.sh";
 }
 
@@ -213,8 +215,17 @@ async function writeLaunchScript(
  * launch scripts locally). Generous timeout: these pull tens of MB of
  * dependencies and routinely take over a minute on a small VM.
  */
-async function runInstaller(folder: string, args: string[]): Promise<void> {
-  await execFileAsync("java", args, { cwd: folder, timeout: 15 * 60_000, maxBuffer: 32 * 1024 * 1024 });
+async function runInstaller({ folder, java }: InstallTarget, args: string[]): Promise<void> {
+  await execFileAsync(java ?? "java", args, { cwd: folder, windowsHide: true, timeout: 15 * 60_000, maxBuffer: 32 * 1024 * 1024 });
+}
+
+/** Where a server is going, and what it will run on. */
+interface InstallTarget {
+  folder: string;
+  memoryMb: number;
+  /** Full path of the Java this program fetched; null to use the system's own. */
+  java: string | null;
+  report: ReportProgress;
 }
 
 export async function installServer(input: {
@@ -223,6 +234,7 @@ export async function installServer(input: {
   version: string;
   settings?: ServerInstallSettings;
   acceptEula?: boolean;
+  onProgress?: ReportProgress;
 }): Promise<InstallResult> {
   const { folder, type, version } = input;
   const settings = normalizeSettings(input.settings);
@@ -243,7 +255,12 @@ export async function installServer(input: {
     await fsp.writeFile(path.join(folder, "eula.txt"), "eula=true\n");
   }
 
-  const result = await installJarAndScript(folder, type, version, settings.memoryMb);
+  const report = input.onProgress ?? (() => undefined);
+  report("java");
+  const java = await ensureJava(type, version, (done, total) => report("java", done, total));
+  report("server");
+  const result = await installJarAndScript({ folder, memoryMb: settings.memoryMb, java, report }, type, version);
+  report("configure");
 
   if (!isProxy) {
     applyServerProperties(folder, settings);
@@ -252,11 +269,13 @@ export async function installServer(input: {
 }
 
 async function installJarAndScript(
-  folder: string,
+  target: InstallTarget,
   type: ServerInstallType,
-  version: string,
-  memoryMb: number
+  version: string
 ): Promise<InstallResult> {
+  const { folder, report } = target;
+  const download = (url: string, dest: string) =>
+    downloadFile(url, dest, { onProgress: (done, total) => report("server", done, total) });
   switch (type) {
     case "paper":
     case "velocity": {
@@ -264,19 +283,19 @@ async function installJarAndScript(
       const versions = await listVersions(type);
       if (!versions.includes(version)) throw new Error(`Unknown ${project} version: ${version}`);
       const jar = type === "paper" ? "server.jar" : "velocity.jar";
-      await downloadFile(await paperMcDownloadUrl(project, version), path.join(folder, jar));
-      const launchScript = await writeLaunchScript(folder, jar, memoryMb, type === "paper");
+      await download(await paperMcDownloadUrl(project, version), path.join(folder, jar));
+      const launchScript = await writeLaunchScript(target, jar, type === "paper");
       // Velocity's console shutdown command is "shutdown", not BungeeCord's "end".
       return { startScript: launchScript, stopCommand: type === "paper" ? "stop" : "shutdown" };
     }
     case "purpur": {
       const versions = await listVersions("purpur");
       if (!versions.includes(version)) throw new Error(`Unknown Purpur version: ${version}`);
-      await downloadFile(
+      await download(
         `https://api.purpurmc.org/v2/purpur/${encodeURIComponent(version)}/latest/download`,
         path.join(folder, "server.jar")
       );
-      const launchScript = await writeLaunchScript(folder, "server.jar", memoryMb, true);
+      const launchScript = await writeLaunchScript(target, "server.jar", true);
       return { startScript: launchScript, stopCommand: "stop"};
     }
     case "vanilla": {
@@ -289,8 +308,8 @@ async function installJarAndScript(
       if (!versionMeta.downloads.server) {
         throw new Error(`Vanilla ${version} has no server download (too old?)`);
       }
-      await downloadFile(versionMeta.downloads.server.url, path.join(folder, "server.jar"));
-      const launchScript = await writeLaunchScript(folder, "server.jar", memoryMb, true);
+      await download(versionMeta.downloads.server.url, path.join(folder, "server.jar"));
+      const launchScript = await writeLaunchScript(target, "server.jar", true);
       return { startScript: launchScript, stopCommand: "stop"};
     }
     case "fabric": {
@@ -309,8 +328,8 @@ async function installJarAndScript(
       const url = `https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(version)}/${encodeURIComponent(
         loaders[0].loader.version
       )}/${encodeURIComponent(installer.version)}/server/jar`;
-      await downloadFile(url, path.join(folder, "server.jar"));
-      const launchScript = await writeLaunchScript(folder, "server.jar", memoryMb, true);
+      await download(url, path.join(folder, "server.jar"));
+      const launchScript = await writeLaunchScript(target, "server.jar", true);
       return { startScript: launchScript, stopCommand: "stop"};
     }
     case "quilt": {
@@ -321,8 +340,8 @@ async function installJarAndScript(
       );
       if (installers.length === 0) throw new Error("No Quilt installer available");
       const installerJar = path.join(folder, "quilt-installer.jar");
-      await downloadFile(installers[0].url, installerJar);
-      await runInstaller(folder, [
+      await download(installers[0].url, installerJar);
+      await runInstaller(target, [
         "-jar",
         "quilt-installer.jar",
         "install",
@@ -333,7 +352,7 @@ async function installJarAndScript(
       ]);
       await fsp.rm(installerJar, { force: true });
       const launch = await firstExisting(folder, ["quilt-server-launch.jar"]);
-      const launchScript = await writeLaunchScript(folder, launch, memoryMb, true);
+      const launchScript = await writeLaunchScript(target, launch, true);
       return { startScript: launchScript, stopCommand: "stop"};
     }
     case "forge": {
@@ -344,34 +363,34 @@ async function installJarAndScript(
       if (!forgeVersion) throw new Error(`No Forge build available for Minecraft ${version}`);
       const full = `${version}-${forgeVersion}`;
       const installerJar = path.join(folder, "forge-installer.jar");
-      await downloadFile(
+      await download(
         `https://maven.minecraftforge.net/net/minecraftforge/forge/${full}/forge-${full}-installer.jar`,
         installerJar
       );
-      await runInstaller(folder, ["-jar", "forge-installer.jar", "--installServer"]);
+      await runInstaller(target, ["-jar", "forge-installer.jar", "--installServer"]);
       await fsp.rm(installerJar, { force: true });
       await fsp.rm(path.join(folder, "forge-installer.jar.log"), { force: true });
-      return finishModLoaderInstall(folder, memoryMb);
+      return finishModLoaderInstall(target);
     }
     case "neoforge": {
       const installerJar = path.join(folder, "neoforge-installer.jar");
-      await downloadFile(
+      await download(
         `https://maven.neoforged.net/releases/net/neoforged/neoforge/${encodeURIComponent(
           version
         )}/neoforge-${encodeURIComponent(version)}-installer.jar`,
         installerJar
       );
-      await runInstaller(folder, ["-jar", "neoforge-installer.jar", "--installServer"]);
+      await runInstaller(target, ["-jar", "neoforge-installer.jar", "--installServer"]);
       await fsp.rm(installerJar, { force: true });
       await fsp.rm(path.join(folder, "neoforge-installer.jar.log"), { force: true });
-      return finishModLoaderInstall(folder, memoryMb);
+      return finishModLoaderInstall(target);
     }
     case "bungeecord": {
-      await downloadFile(
+      await download(
         "https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/artifact/bootstrap/target/BungeeCord.jar",
         path.join(folder, "BungeeCord.jar")
       );
-      const launchScript = await writeLaunchScript(folder, "BungeeCord.jar", memoryMb, false);
+      const launchScript = await writeLaunchScript(target, "BungeeCord.jar", false);
       return { startScript: launchScript, stopCommand: "end"};
     }
     default:
@@ -393,15 +412,26 @@ async function firstExisting(folder: string, candidates: string[]): Promise<stri
  * universal jar behind. Which one appeared is detected rather than assumed,
  * since it depends on the Minecraft version being installed.
  */
-async function finishModLoaderInstall(folder: string, memoryMb: number): Promise<InstallResult> {
+async function finishModLoaderInstall(target: InstallTarget): Promise<InstallResult> {
+  const { folder, memoryMb, java } = target;
   // The installer writes run.sh or run.bat depending on where it ran.
   const runner = process.platform === "win32" ? "run.bat" : "run.sh";
   if (fs.existsSync(path.join(folder, runner))) {
-    await fsp.writeFile(path.join(folder, "user_jvm_args.txt"), `-Xmx${memoryMb}M\n`);
+    await fsp.writeFile(path.join(folder, "user_jvm_args.txt"), `-Xmx${memoryMb}M\n${process.platform === "win32" ? `${UTF8_FLAGS.split(" ").join("\n")}\n` : ""}`);
     // The runner forwards its arguments to the JVM launcher, and `nogui` is
     // what suppresses the Swing server GUI on a headless box.
     if (process.platform === "win32") {
-      await fsp.writeFile(path.join(folder, "start.bat"), "@echo off\r\ncall run.bat nogui\r\n");
+      // run.bat calls plain `java` and ends in `pause`, which would wait forever
+      // for a key nobody can press.
+      const runBat = path.join(folder, runner);
+      const original = await fsp.readFile(runBat, "utf-8");
+      await fsp.writeFile(runBat, original.replace(/^\s*pause\s*$/gim, ""));
+      const lines = [
+        ...windowsJavaPreamble(folder, java ?? "java"),
+        'for %%I in ("%JAVA_EXE%") do set "PATH=%%~dpI;%PATH%"',
+        "call run.bat nogui",
+      ];
+      await fsp.writeFile(path.join(folder, "start.bat"), `${lines.join("\r\n")}\r\n`);
       return { startScript: "start.bat", stopCommand: "stop" };
     }
     await fsp.writeFile(path.join(folder, "start.sh"), "bash run.sh nogui\n");
@@ -412,6 +442,6 @@ async function finishModLoaderInstall(folder: string, memoryMb: number): Promise
   if (!jar) {
     throw new Error("Installer finished but produced neither run.sh nor a Forge/NeoForge server jar");
   }
-  const launchScript = await writeLaunchScript(folder, jar, memoryMb, true);
+  const launchScript = await writeLaunchScript(target, jar, true);
   return { startScript: launchScript, stopCommand: "stop"};
 }

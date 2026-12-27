@@ -42,12 +42,15 @@ export class AppDistError extends Error {}
  * AndroidManifest XML and picking apart a dmg; an upload whose name does not
  * match is rejected rather than guessed at, so a mistaken file can never be
  * offered to everyone as an update.
+ *
+ * Both names are accepted: everything up to 3.x was called Minecraft Dashboard,
+ * and a build published under that name is still a valid one.
  */
 const NAME_PATTERNS: { platform: Platform; re: RegExp }[] = [
-  { platform: "android", re: /^mc-dashboard-v(\d+\.\d+\.\d+)\.apk$/ },
-  { platform: "mac-arm64", re: /^Minecraft\.Dashboard-(\d+\.\d+\.\d+)-arm64\.dmg$/ },
-  { platform: "mac-x64", re: /^Minecraft\.Dashboard-(\d+\.\d+\.\d+)\.dmg$/ },
-  { platform: "windows", re: /^Minecraft\.Dashboard\.Setup\.(\d+\.\d+\.\d+)\.exe$/ },
+  { platform: "android", re: /^(?:hearthost|mc-dashboard)-v(\d+\.\d+\.\d+)\.apk$/ },
+  { platform: "mac-arm64", re: /^(?:Hearthost|Minecraft\.Dashboard)-(\d+\.\d+\.\d+)-arm64\.dmg$/ },
+  { platform: "mac-x64", re: /^(?:Hearthost|Minecraft\.Dashboard)-(\d+\.\d+\.\d+)\.dmg$/ },
+  { platform: "windows", re: /^(?:Hearthost|Minecraft\.Dashboard)\.Setup\.(\d+\.\d+\.\d+)\.exe$/ },
   { platform: "plugin", re: /^McDashGuard-v(\d+\.\d+\.\d+)\.jar$/ },
 ];
 
@@ -76,6 +79,24 @@ export function identify(filename: string): { platform: Platform; version: strin
     if (match) return { platform, version: match[1] };
   }
   return null;
+}
+
+const isOldName = (filename: string) => /^(?:mc-dashboard|Minecraft\.Dashboard)/.test(filename);
+
+/**
+ * One file per platform out of a release.
+ *
+ * A release carries its installers under the old name as well, for dashboards
+ * that only know that one. Fetching both would download each of them twice.
+ */
+export function pickAssets<T extends { name: string }>(assets: T[]): T[] {
+  const chosen = new Map<Platform, T>();
+  for (const asset of assets) {
+    const platform = identify(asset.name)?.platform;
+    if (!platform) continue;
+    if (!chosen.has(platform) || isOldName(chosen.get(platform)!.name)) chosen.set(platform, asset);
+  }
+  return [...chosen.values()];
 }
 
 export function compareVersions(a: string, b: string): number {
@@ -133,9 +154,9 @@ export async function saveBuild(filename: string, data: Buffer): Promise<Publish
   const identified = identify(filename);
   if (!identified) {
     throw new AppDistError(
-      "Ismeretlen fájlnév. A buildek eredeti nevén töltsd fel őket (mc-dashboard-vX.Y.Z.apk, " +
-        "Minecraft.Dashboard-X.Y.Z.dmg, Minecraft.Dashboard-X.Y.Z-arm64.dmg, " +
-        "Minecraft.Dashboard.Setup.X.Y.Z.exe, McDashGuard-vX.Y.Z.jar)."
+      "Ismeretlen fájlnév. A buildek eredeti nevén töltsd fel őket (hearthost-vX.Y.Z.apk, " +
+        "Hearthost-X.Y.Z.dmg, Hearthost-X.Y.Z-arm64.dmg, " +
+        "Hearthost.Setup.X.Y.Z.exe, McDashGuard-vX.Y.Z.jar)."
     );
   }
   if (data.length < 4 || !MAGIC[identified.platform](data)) {

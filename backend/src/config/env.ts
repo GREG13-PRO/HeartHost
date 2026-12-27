@@ -23,6 +23,12 @@ export const env = {
   adminPasswordHash: process.env.ADMIN_PASSWORD_HASH ?? "",
 };
 
+// Everything started from here inherits this process's environment, and a
+// Minecraft server runs whatever plugins were dropped into it. None of them has
+// any business reading the dashboard's own secrets.
+delete process.env.SESSION_SECRET;
+delete process.env.ADMIN_PASSWORD_HASH;
+
 export const paths = {
   serversFile: path.join(env.dataDir, "servers.json"),
   usersFile: path.join(env.dataDir, "auth.json"),

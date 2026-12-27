@@ -3,16 +3,13 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import archiver from "archiver";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { exportDna, importDna, type ServerDna } from "./server-dna";
 import { readPluginManifest } from "./plugin-manager";
 import { isServerRunning } from "./process-manager";
 import { snapshotConfigs } from "./config-history";
 import { resolveSafePath } from "../files/safe-path";
+import { extractZip } from "../files/zip";
 import type { ServerEntry } from "../types";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * Moving a server to another machine.
@@ -104,7 +101,11 @@ export async function writeBundle(
       // standing in a Nether that no longer exists.
       for (const suffix of ["", "_nether", "_the_end"]) {
         const dir = path.join(entry.folder, `${worldName}${suffix}`);
-        if (fs.existsSync(dir)) archive.directory(dir, `world/${worldName}${suffix}`);
+        if (fs.existsSync(dir)) {
+          archive.directory(dir, `world/${worldName}${suffix}`, (item) =>
+            path.basename(item.name) === "session.lock" ? false : item
+          );
+        }
       }
     }
     void archive.finalize();
@@ -135,9 +136,7 @@ export async function restoreBundle(entry: ServerEntry, zipPath: string): Promis
 
   const staging = await fsp.mkdtemp(path.join(os.tmpdir(), "mcdash-bundle-"));
   try {
-    await execFileAsync("unzip", ["-o", "-q", zipPath, "-d", staging], {
-      maxBuffer: 16 * 1024 * 1024,
-    });
+    await extractZip(zipPath, staging);
 
     const markerPath = path.join(staging, BUNDLE_MARKER);
     if (!fs.existsSync(markerPath)) {

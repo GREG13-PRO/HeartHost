@@ -126,7 +126,6 @@ import { diagnoseConnection } from "./connection-doctor";
 import {
   startTunnel,
   stopTunnel,
-  completeClaim,
   resetTunnel,
   tunnelState,
   hostArchSupported,
@@ -1265,8 +1264,8 @@ serversRouter.get("/:id/map", requireAnyPermission, async (req, res) => {
  * server reachable from the internet, which is not a thing a moderator should
  * be able to do on somebody else's behalf.
  */
-serversRouter.get("/:id/tunnel", requirePermission("settings"), (_req, res) => {
-  res.json({ tunnel: tunnelState(), supported: hostArchSupported() });
+serversRouter.get("/:id/tunnel", requirePermission("settings"), (req, res) => {
+  res.json({ tunnel: tunnelState(req.params.id), supported: hostArchSupported() });
 });
 
 serversRouter.post("/:id/tunnel/start", requirePermission("settings"), async (req, res) => {
@@ -1317,14 +1316,6 @@ serversRouter.post("/:id/tunnel/stop", requirePermission("settings"), async (req
     ok: true,
   });
   res.json({ tunnel: await stopTunnel() });
-});
-
-serversRouter.post("/:id/tunnel/claim", requirePermission("settings"), async (_req, res) => {
-  try {
-    res.json({ tunnel: await completeClaim() });
-  } catch (err) {
-    res.status(err instanceof TunnelError ? 400 : 500).json({ error: (err as Error).message });
-  }
 });
 
 serversRouter.post("/:id/tunnel/reset", requirePermission("settings"), async (_req, res) => {

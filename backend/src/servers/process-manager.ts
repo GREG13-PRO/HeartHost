@@ -5,10 +5,12 @@ import {
   startDirect,
   sendCommandDirect,
   killDirect,
+  killAllDirect,
   isRunningDirect,
   runningIdsDirect,
   pidsDirect,
 } from "./process-direct";
+import { processTable, type ProcessRow } from "./host-info";
 import type { ResourceUsage, ServerEntry } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -145,6 +147,9 @@ export async function isServerRunning(entry: ServerEntry): Promise<boolean> {
  */
 const intentionallyStopped = new Set<string>();
 
+/** Set once the whole dashboard is closing, so nothing starts a server again. */
+let shuttingDown = false;
+
 export function markIntentionalStop(serverId: string): void {
   intentionallyStopped.add(serverId);
 }
@@ -171,6 +176,7 @@ async function notify(event: string, message: string): Promise<void> {
 }
 
 export async function startServer(entry: ServerEntry): Promise<void> {
+  if (shuttingDown) throw new Error("A program éppen leáll.");
   const useScreen = await hasScreen();
   if (useScreen) await assertScreenInstalled();
   // Starting it is the clearest possible statement that it should be up.
@@ -254,6 +260,38 @@ export async function stopServer(entry: ServerEntry, timeoutMs = 30_000): Promis
   void notify("server.stopped", `${entry.name} leállt (a türelmi idő letelte után kilőve).`);
 }
 
+/** The servers that run as children of this process, by name. */
+export async function ownedServerNames(): Promise<string[]> {
+  const ids = runningIdsDirect();
+  const { serverRegistry } = await import("./registry");
+  return serverRegistry
+    .list()
+    .filter((entry) => ids.has(entry.id))
+    .map((entry) => entry.name);
+}
+
+/**
+ * Stops every server this process owns, and waits for them to save.
+ *
+ * Only for the arrangement where the servers are children of the dashboard:
+ * under screen they are meant to outlive it, and stopping them because the
+ * dashboard was restarted would throw everybody out for nothing.
+ */
+export async function stopOwnedServers(timeoutMs = 90_000): Promise<void> {
+  shuttingDown = true;
+  if (await hasScreen()) return;
+  const ids = runningIdsDirect();
+  const { serverRegistry } = await import("./registry");
+  await Promise.allSettled(
+    serverRegistry
+      .list()
+      .filter((entry) => ids.has(entry.id))
+      .map((entry) => stopServer(entry, timeoutMs))
+  );
+  // Whatever is left has been removed from the list while it was running.
+  await killAllDirect();
+}
+
 export async function restartServer(entry: ServerEntry): Promise<void> {
   await stopServer(entry);
   await startServer(entry);
@@ -275,26 +313,6 @@ export async function killServer(entry: ServerEntry): Promise<void> {
     return;
   }
   await execFileAsync("screen", ["-S", entry.screenName, "-X", "quit"]).catch(() => undefined);
-}
-
-interface PsRow {
-  pid: number;
-  ppid: number;
-  cpu: number;
-  rssKb: number;
-  comm: string;
-}
-
-async function readProcessTable(): Promise<PsRow[]> {
-  const { stdout } = await execFileAsync("ps", ["-eo", "pid,ppid,pcpu,rss,comm", "--no-headers"]);
-  return stdout
-    .trim()
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const [pid, ppid, cpu, rssKb, ...commParts] = line.trim().split(/\s+/);
-      return { pid: Number(pid), ppid: Number(ppid), cpu: Number(cpu), rssKb: Number(rssKb), comm: commParts.join(" ") };
-    });
 }
 
 /**
@@ -369,8 +387,10 @@ function readUptimeSeconds(pid: number): number | null {
   }
 }
 
-function instantaneousCpuPercent(pid: number, fallback: number): number {
-  const ticks = readCpuTicks(pid);
+function instantaneousCpuPercent(row: ProcessRow): number {
+  const pid = row.pid;
+  const fallback = row.cpu;
+  const ticks = row.cpuTicks ?? readCpuTicks(pid);
   const now = Date.now();
   if (ticks === null) return fallback;
 
@@ -416,8 +436,10 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
   const relevant = entries.filter((e) => screenPids.has(e.screenName));
   if (relevant.length === 0) return result;
 
-  const rows = await readProcessTable();
-  const byPpid = new Map<number, PsRow[]>();
+  // The list of servers must still arrive when the process list does not: a
+  // missing CPU figure is a gap, a missing server list is a broken program.
+  const rows = await processTable().catch(() => [] as ProcessRow[]);
+  const byPpid = new Map<number, ProcessRow[]>();
   for (const row of rows) {
     const siblings = byPpid.get(row.ppid) ?? [];
     siblings.push(row);
@@ -433,13 +455,16 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
       if (seen.has(pid)) continue;
       seen.add(pid);
       const children = byPpid.get(pid) ?? [];
-      const javaProc = children.find((c) => c.comm.includes("java"));
+      const javaProc = children.find((c) => c.name.toLowerCase().includes("java"));
       if (javaProc) {
         livePids.add(javaProc.pid);
         result.set(entry.id, {
-          cpuPercent: instantaneousCpuPercent(javaProc.pid, javaProc.cpu),
+          cpuPercent: instantaneousCpuPercent(javaProc),
           memoryMb: Math.round(javaProc.rssKb / 1024),
-          uptimeSeconds: readUptimeSeconds(javaProc.pid),
+          uptimeSeconds:
+            javaProc.startedAtMs !== null
+              ? Math.max(0, Math.round((Date.now() - javaProc.startedAtMs) / 1000))
+              : readUptimeSeconds(javaProc.pid),
         });
         break;
       }

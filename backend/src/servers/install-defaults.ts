@@ -25,6 +25,7 @@ export interface InstallDefaults {
   port: number;
   rconPort: number;
   rconPassword: string;
+  memoryMb: number;
 }
 
 /** Turns "My Survival Server!" into "my-survival-server". */
@@ -61,7 +62,8 @@ export function serverRoot(): string {
       bestCount = count;
     }
   }
-  return best ?? path.join(os.homedir(), "servers");
+  // The desktop app says where its own servers go; a service has a home folder.
+  return best ?? process.env.SERVERS_ROOT ?? path.join(os.homedir(), "servers");
 }
 
 function uniqueFolder(name: string): string {
@@ -119,6 +121,17 @@ async function firstFreePort(from: number, claimed: Set<number>): Promise<number
   return from;
 }
 
+/**
+ * How much memory a first server gets.
+ *
+ * A quarter of the machine, between one and four gigabytes: the person playing
+ * is usually sitting at the same computer, and the game itself needs the rest.
+ */
+export function suggestedMemoryMb(totalBytes = os.totalmem()): number {
+  const quarter = Math.round(totalBytes / 1024 ** 2 / 4 / 1024) * 1024;
+  return Math.min(4096, Math.max(1024, quarter));
+}
+
 export async function suggestDefaults(name: string): Promise<InstallDefaults> {
   const claimed = claimedPorts();
   const port = await firstFreePort(25565, claimed);
@@ -132,5 +145,6 @@ export async function suggestDefaults(name: string): Promise<InstallDefaults> {
     // into the dashboard's own config and read by nothing else, so a person
     // choosing it adds a weak password and a chance to mistype it.
     rconPassword: crypto.randomBytes(16).toString("base64url"),
+    memoryMb: suggestedMemoryMb(),
   };
 }

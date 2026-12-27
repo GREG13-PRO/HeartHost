@@ -15,7 +15,10 @@ import { startConnectionMonitor } from "./servers/connection-monitor";
 import { startReleaseWatcher } from "./app-dist/github-sync";
 import { startTimeMachine } from "./servers/world-timeline";
 import { startStatsCollector } from "./servers/stats";
-import { hasScreen } from "./servers/process-manager";
+import { hasScreen, ownedServerNames, stopOwnedServers } from "./servers/process-manager";
+import { stopProcessHelper } from "./servers/host-info";
+import { resumeTunnels, stopTunnelOnShutdown } from "./servers/tunnel";
+import { connectDesktopApp } from "./auth/desktop-link";
 
 async function main() {
   // Refusing to start without screen was right when screen was the only way to
@@ -56,7 +59,16 @@ async function main() {
   startStatsCollector();
 
   httpServer.listen(env.port, env.host, () => {
-    console.log(`mc-dashboard listening on http://localhost:${env.port}`);
+    console.log(`Hearthost listening on http://localhost:${env.port}`);
+    void resumeTunnels();
+  });
+
+  connectDesktopApp({
+    running: ownedServerNames,
+    shutdown: async () => {
+      await Promise.allSettled([stopOwnedServers(), stopTunnelOnShutdown()]);
+      stopProcessHelper();
+    },
   });
 }
 

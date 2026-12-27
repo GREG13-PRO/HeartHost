@@ -1,16 +1,14 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import os from "node:os";
 import crypto from "node:crypto";
-import { execFile, spawn, type ChildProcessByStdio } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable } from "node:stream";
 import { env } from "../config/env";
 import { downloadFile } from "./http-download";
+import { serverPort } from "./connection-doctor";
+import { serverRegistry } from "./registry";
 import type { ServerEntry } from "../types";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * A public address for a server behind a home router.
@@ -31,44 +29,45 @@ const execFileAsync = promisify(execFile);
  *     checked after the download - and checked again *before* the download
  *     against the digest GitHub's API reports, so a release swapped under its
  *     own tag fails before a byte is fetched;
- *   - no root: the agent's IPC socket goes in the dashboard's own data
- *     directory rather than /run, which is the only reason this needs no
+ *   - no root and no administrator: the agent's IPC endpoint is one of our own,
+ *     not the system-wide one, which is the only reason this needs no
  *     privileges at all;
  *   - nothing is published until somebody says so - the route refuses without
  *     an explicit acceptance, and the claim is a link the operator opens.
  *
  * Updating the agent is deliberately a code change. "Fetch the newest release
  * and run it" is the shape of the attack this project has already survived.
+ *
+ * The agent only carries the traffic. Linking it to an account and asking for
+ * an address are a handful of calls to playit's API, made from here: its
+ * command line client prints the secret for a person to copy and waits forever
+ * while doing it, which is no use to a program.
  */
 
-const AGENT_VERSION = "v1.0.10";
+interface Pin {
+  version: string;
+  asset: string;
+  sha256: string;
+}
 
 /**
- * Both halves of the agent, pinned.
- *
- * 1.x is a daemon plus a control client that talk over a socket: the daemon
- * holds the connection, the client claims it and asks it questions. Both are
- * needed, so both are pinned.
+ * The daemon, pinned per platform.
  *
  * The hashes came from GitHub's release API, which publishes a digest per
- * asset, and were confirmed independently with curl and sha256sum. They live
- * here so the expected value never comes from the same request that delivers
- * the file.
+ * asset, and were confirmed independently against the downloaded files. They
+ * live here so the expected value never comes from the same request that
+ * delivers the file. Windows is on 2.x because 1.x never shipped a daemon for
+ * it.
  */
-const PINNED: Record<"daemon" | "cli", Record<string, { asset: string; sha256: string }>> = {
-  daemon: {
-    x64: { asset: "playit-linux-amd64", sha256: "2df7d9f10227ab312b1ad341853db4e8a8243df5cfcdbae58713a4271711c339" },
-    arm64: { asset: "playit-linux-aarch64", sha256: "4c0db3e7b3a8158e249441c2f0b73f54e83429395890c7b1ca45fd7a6303d763" },
-    arm: { asset: "playit-linux-armv7", sha256: "92ec60988b1246e07ac090c663128bd04bdc0d7ff388db520e1ff7bb4e5003e0" },
-    ia32: { asset: "playit-linux-i686", sha256: "d7215f3995e486bc231b3b542aa5f1ac6b0d604f8dae97bb14a9a64b49b3ed50" },
-  },
-  cli: {
-    x64: { asset: "playit-cli-linux-amd64", sha256: "6fd54d147ae1d3232b22c1c1f4aa3d13cf16d889e840ca2d3f90b4f50a2e7301" },
-    arm64: { asset: "playit-cli-linux-aarch64", sha256: "b126b4164c03838598c8f33f209d76f6acf1c257d07900c0af2d461b9647099f" },
-    arm: { asset: "playit-cli-linux-armv7", sha256: "2e1140a838b42f00233065432ed36fbfe8af34e9aa22585bcb2e01fcdad282a6" },
-    ia32: { asset: "playit-cli-linux-i686", sha256: "e8e4bd663d0781e3d168be2a4e45d3642a38bc7946f507ba6116e8687b8a678f" },
-  },
+const PINNED: Record<string, Pin> = {
+  "linux-x64": { version: "v1.0.10", asset: "playit-linux-amd64", sha256: "2df7d9f10227ab312b1ad341853db4e8a8243df5cfcdbae58713a4271711c339" },
+  "linux-arm64": { version: "v1.0.10", asset: "playit-linux-aarch64", sha256: "4c0db3e7b3a8158e249441c2f0b73f54e83429395890c7b1ca45fd7a6303d763" },
+  "linux-arm": { version: "v1.0.10", asset: "playit-linux-armv7", sha256: "92ec60988b1246e07ac090c663128bd04bdc0d7ff388db520e1ff7bb4e5003e0" },
+  "linux-ia32": { version: "v1.0.10", asset: "playit-linux-i686", sha256: "d7215f3995e486bc231b3b542aa5f1ac6b0d604f8dae97bb14a9a64b49b3ed50" },
+  "win32-x64": { version: "v2.1.1", asset: "playitd-windows-x86_64-signed.exe", sha256: "7b39d362b045b929e93c52a389172bfc0f323c4e0578255854391a9478d0b636" },
 };
+
+const pin = (): Pin | undefined => PINNED[`${process.platform}-${process.arch}`];
 
 export class TunnelError extends Error {}
 
@@ -83,42 +82,42 @@ export interface TunnelState {
    * run and belongs on screen rather than in a log.
    */
   claimUrl: string | null;
+  /** What a friend types in, once playit has handed one out. */
+  address: string | null;
+  /** Why there is no address yet, when the reason is known. */
+  problem: string | null;
   agentVersion: string;
   /** The agent's last lines, so a failure is readable without opening a file. */
   log: string[];
-  serverId: string | null;
 }
 
-const state: TunnelState = {
-  running: false,
-  claimed: false,
-  claimUrl: null,
-  agentVersion: AGENT_VERSION,
-  log: [],
-  serverId: null,
-};
-
+const log: string[] = [];
+const addresses = new Map<string, string>();
+let problem: string | null = null;
+let claim: { url: string; cancelled: boolean } | null = null;
 let child: ChildProcessByStdio<null, Readable, Readable> | null = null;
-let claimCode: string | null = null;
 
 function homeDir(): string {
   return path.join(env.dataDir, "tunnel");
 }
 const secretPath = () => path.join(homeDir(), "secret.toml");
-const socketPath = () => path.join(homeDir(), "playitd.sock");
-const binaryPath = (kind: "daemon" | "cli") => path.join(homeDir(), `${kind}-${AGENT_VERSION}`);
+/** Which servers asked to be public, so a restart picks up where it was. */
+const enabledPath = () => path.join(homeDir(), "enabled.json");
+const binaryPath = (version: string) =>
+  path.join(homeDir(), `daemon-${version}${process.platform === "win32" ? ".exe" : ""}`);
+
+/** Windows has named pipes where Linux has socket files. */
+function socketPath(): string {
+  if (process.platform !== "win32") return path.join(homeDir(), "playitd.sock");
+  const id = crypto.createHash("sha256").update(env.dataDir).digest("hex").slice(0, 16);
+  return `\\\\.\\pipe\\hearthost-playit-${id}`;
+}
 
 async function sha256Of(file: string): Promise<string> {
   const hash = crypto.createHash("sha256");
   const stream = fs.createReadStream(file);
   for await (const chunk of stream) hash.update(chunk as Buffer);
   return hash.digest("hex");
-}
-
-function pinFor(kind: "daemon" | "cli"): { asset: string; sha256: string } {
-  const pin = PINNED[kind][process.arch];
-  if (!pin) throw new TunnelError(`Ehhez az architektúrához (${process.arch}) nincs rögzített ügynök.`);
-  return pin;
 }
 
 /**
@@ -128,17 +127,19 @@ function pinFor(kind: "daemon" | "cli"): { asset: string; sha256: string } {
  * corrupted or swapped file on disk is exactly the thing that must not be run,
  * and re-downloading puts it back through the same check.
  */
-async function ensureBinary(kind: "daemon" | "cli"): Promise<string> {
-  const { asset, sha256 } = pinFor(kind);
-  const dest = binaryPath(kind);
+async function ensureBinary(): Promise<string> {
+  const pinned = pin();
+  if (!pinned) throw new TunnelError("Ehhez a géphez nincs rögzített ügynök.");
+  const { asset, sha256, version } = pinned;
+  const dest = binaryPath(version);
   if (fs.existsSync(dest) && (await sha256Of(dest)) === sha256) return dest;
 
   // Asked before a byte is fetched: if the release has been replaced under its
   // own tag, nothing should be downloaded at all.
   try {
     const res = await fetch(
-      `https://api.github.com/repos/playit-cloud/playit-agent/releases/tags/${AGENT_VERSION}`,
-      { headers: { "User-Agent": "mc-dashboard" } }
+      `https://api.github.com/repos/playit-cloud/playit-agent/releases/tags/${version}`,
+      { headers: { "User-Agent": "hearthost" } }
     );
     const release = (await res.json()) as { assets?: { name: string; digest?: string }[] };
     const published = release.assets?.find((a) => a.name === asset)?.digest?.replace("sha256:", "");
@@ -155,7 +156,7 @@ async function ensureBinary(kind: "daemon" | "cli"): Promise<string> {
 
   await fsp.mkdir(homeDir(), { recursive: true });
   await downloadFile(
-    `https://github.com/playit-cloud/playit-agent/releases/download/${AGENT_VERSION}/${asset}`,
+    `https://github.com/playit-cloud/playit-agent/releases/download/${version}/${asset}`,
     dest
   );
   const actual = await sha256Of(dest);
@@ -172,121 +173,294 @@ async function ensureBinary(kind: "daemon" | "cli"): Promise<string> {
 function note(line: string): void {
   const clean = line.replace(/\x1b\[[0-9;]*m/g, "").trimEnd();
   if (!clean) return;
-  state.log.push(clean);
-  if (state.log.length > 80) state.log.splice(0, state.log.length - 80);
+  log.push(clean);
+  if (log.length > 80) log.splice(0, log.length - 80);
 }
 
-/** Talks to the running daemon over the socket in our own directory. */
-async function cli(args: string[]): Promise<string> {
-  const bin = await ensureBinary("cli");
-  const { stdout } = await execFileAsync(bin, ["--socket-path", socketPath(), ...args], {
-    cwd: homeDir(),
-    timeout: 20_000,
-    env: { ...process.env, HOME: homeDir() },
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---------------------------------------------------------------- playit API
+
+type ApiAnswer<T> =
+  | { status: "success"; data: T }
+  | { status: "fail"; data: string }
+  | { status: "error"; data: { type: string; message: unknown } };
+
+async function playit<T>(endpoint: string, body: unknown, secret?: string): Promise<ApiAnswer<T>> {
+  const res = await fetch(`https://api.playit.gg${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "hearthost",
+      ...(secret ? { Authorization: `Agent-Key ${secret}` } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
   });
-  return stdout.trim();
+  return (await res.json()) as ApiAnswer<T>;
 }
 
-export function tunnelState(): TunnelState {
-  return { ...state, claimed: fs.existsSync(secretPath()), log: [...state.log] };
-}
-
-async function waitForSocket(timeoutMs = 12_000): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (fs.existsSync(socketPath())) return true;
-    await new Promise((r) => setTimeout(r, 400));
+function readSecret(): string | null {
+  try {
+    const text = fs.readFileSync(secretPath(), "utf-8");
+    return /secret_key\s*=\s*"([^"]+)"/.exec(text)?.[1] ?? (text.trim() || null);
+  } catch {
+    return null;
   }
-  return false;
 }
 
-export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
-  if (child) throw new TunnelError("Már fut egy alagút. Előbb állítsd le.");
-  const daemon = await ensureBinary("daemon");
-  await ensureBinary("cli");
-  await fsp.rm(socketPath(), { force: true });
+async function writeSecret(secret: string): Promise<void> {
+  if (!/^[0-9a-f]{16,256}$/i.test(secret)) throw new TunnelError("A playit.gg váratlan választ adott.");
+  await fsp.mkdir(homeDir(), { recursive: true });
+  await fsp.writeFile(secretPath(), `secret_key = "${secret}"\n`, { mode: 0o600 });
+}
 
-  state.log = [];
-  state.claimUrl = null;
-  state.serverId = entry.id;
+const CLAIM_TIMEOUT_MS = 15 * 60_000;
 
-  // The socket goes in our own directory rather than /run, which is the whole
-  // reason this needs no privileges. Started with the dashboard's own user.
-  child = spawn(daemon, ["--secret-path", secretPath(), "--socket-path", socketPath()], {
+/**
+ * Waits for the operator to approve this program on playit's site.
+ *
+ * The site only offers the approval while the program keeps saying it is
+ * waiting, so this asks every two seconds rather than once at the end.
+ */
+async function waitForClaim(code: string, current: NonNullable<typeof claim>): Promise<string | null> {
+  const deadline = Date.now() + CLAIM_TIMEOUT_MS;
+  while (!current.cancelled && Date.now() < deadline) {
+    try {
+      const setup = await playit<string>("/claim/setup", {
+        code,
+        agent_type: "self-managed",
+        version: `playit ${(pin()?.version ?? "").replace(/^v/, "")}`,
+      });
+      if (setup.status === "success" && setup.data === "UserRejected") {
+        problem = "A playit.gg oldalán elutasították a kérést.";
+        return null;
+      }
+      if (setup.status === "success" && setup.data === "UserAccepted") {
+        const answer = await playit<{ secret_key: string }>("/claim/exchange", { code });
+        if (answer.status === "success") return answer.data.secret_key;
+      }
+    } catch {
+      // The connection dropped for a moment; the next round asks again.
+    }
+    await sleep(2000);
+  }
+  if (!current.cancelled) problem = "Lejárt az idő. Indítsd el újra, és hagyd jóvá a megnyíló oldalon.";
+  return null;
+}
+
+interface RunData {
+  agent_id: string;
+  tunnels: {
+    display_address: string;
+    tunnel_type: string | null;
+    disabled_reason: string | null;
+    agent_config?: { fields?: { name: string; value: string }[] };
+  }[];
+  pending: { status_msg: string }[];
+}
+
+const CREATE_ERRORS: Record<string, string> = {
+  RequiresVerifiedAccount: "A playit.gg fiókodban előbb meg kell erősítened az e-mail-címedet.",
+  RequiresPlayitPremium: "A playit.gg ingyenes csomagjában elfogytak az alagutak.",
+};
+
+/**
+ * Gets the address for one server, asking for a tunnel when it has none.
+ *
+ * Every server has its own port, so that is what tells its tunnel apart from
+ * another server's on the same agent.
+ */
+async function resolveAddress(entry: ServerEntry): Promise<void> {
+  const port = serverPort(entry);
+  let asked = false;
+  for (let attempt = 0; attempt < 30 && child; attempt++) {
+    const secret = readSecret();
+    if (!secret) return;
+    try {
+      const answer = await playit<RunData>("/v1/agents/rundata", {}, secret);
+      if (answer.status === "error" && answer.data.type === "auth") {
+        problem = "A playit.gg már nem ismeri ezt a gépet. Válaszd a lecsatolást, majd indítsd el újra.";
+        return;
+      }
+      if (answer.status === "success") {
+        const mine = answer.data.tunnels.find((tunnel) => {
+          const local = tunnel.agent_config?.fields?.find((field) => field.name === "local_port");
+          return tunnel.tunnel_type === "minecraft-java" && Number(local?.value ?? 25565) === port;
+        });
+        if (mine) {
+          problem = mine.disabled_reason;
+          addresses.set(entry.id, mine.display_address);
+          note(`nyilvános cím: ${mine.display_address}`);
+          return;
+        }
+        if (!asked && answer.data.pending.length === 0) {
+          asked = true;
+          const created = await playit<{ id: string }>(
+            "/tunnels/create",
+            {
+              name: `minecraft-${port}`,
+              tunnel_type: "minecraft-java",
+              port_type: "tcp",
+              port_count: 1,
+              origin: {
+                type: "agent",
+                data: { agent_id: answer.data.agent_id, local_ip: "127.0.0.1", local_port: port },
+              },
+              enabled: true,
+              alloc: null,
+              firewall_id: null,
+              proxy_protocol: null,
+            },
+            secret
+          );
+          if (created.status !== "success") {
+            const reason = created.status === "fail" ? created.data : JSON.stringify(created.data);
+            note(`az alagút nem jött létre: ${reason}`);
+            problem =
+              CREATE_ERRORS[reason] ??
+              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy Minecraft Java alagutat a ${port}-es portra.`;
+            return;
+          }
+          note("alagút létrehozva, várakozás a címre");
+        }
+      }
+    } catch (err) {
+      note(`a playit.gg nem válaszolt: ${(err as Error).message}`);
+    }
+    await sleep(3000);
+  }
+  if (child && !addresses.has(entry.id)) problem = "A playit.gg még nem adott címet. Próbáld újra később.";
+}
+
+// ----------------------------------------------------------------- lifecycle
+
+export function tunnelState(serverId?: string): TunnelState {
+  return {
+    running: child !== null || claim !== null,
+    claimed: fs.existsSync(secretPath()),
+    claimUrl: claim?.url ?? null,
+    address: child && serverId ? (addresses.get(serverId) ?? null) : null,
+    problem,
+    agentVersion: pin()?.version ?? "",
+    log: [...log],
+  };
+}
+
+async function readEnabled(): Promise<string[]> {
+  try {
+    const ids = JSON.parse(await fsp.readFile(enabledPath(), "utf-8")) as unknown;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+async function runDaemon(): Promise<void> {
+  if (child) return;
+  const daemon = await ensureBinary();
+  if (process.platform !== "win32") await fsp.rm(socketPath(), { force: true });
+  const started = spawn(daemon, ["--secret-path", secretPath(), "--socket-path", socketPath()], {
     cwd: homeDir(),
     env: { ...process.env, HOME: homeDir() },
     stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
   }) as ChildProcessByStdio<null, Readable, Readable>;
-
-  state.running = true;
+  child = started;
   const onData = (chunk: Buffer) => chunk.toString("utf-8").split("\n").forEach(note);
-  child.stdout.on("data", onData);
-  child.stderr.on("data", onData);
-  child.on("exit", (code) => {
-    note(`az ügynök kilépett (${code})`);
-    state.running = false;
+  started.stdout.on("data", onData);
+  started.stderr.on("data", onData);
+  const gone = (reason: string) => {
+    if (child !== started) return;
     child = null;
-  });
-
-  if (!(await waitForSocket())) {
-    await stopTunnel();
-    throw new TunnelError("Az ügynök nem indult el időben. A napló mutatja, mi történt.");
-  }
-
-  // An unclaimed agent needs a link opened; a claimed one is already working.
-  if (!fs.existsSync(secretPath())) {
-    try {
-      claimCode = await cli(["claim", "generate"]);
-      state.claimUrl = await cli(["claim", "url", claimCode]);
-      note(`igényléshez nyisd meg: ${state.claimUrl}`);
-    } catch (err) {
-      note(`az igénylési link nem készült el: ${(err as Error).message}`);
-    }
-  }
-  return tunnelState();
+    note(reason);
+    problem = "Az alagút programja leállt. A napló mutatja, mi történt.";
+  };
+  started.on("exit", (code) => gone(`az ügynök kilépett (${code})`));
+  started.on("error", (err) => gone(`az ügynök nem indult el: ${err.message}`));
 }
 
-/**
- * Turns an opened claim link into a stored secret.
- *
- * Separate from starting because the step in between is a person visiting a
- * website. Nothing here can do that for them, and pretending to would mean
- * linking somebody's machine to an account they never agreed to.
- */
-export async function completeClaim(): Promise<TunnelState> {
-  if (!child) throw new TunnelError("Nem fut ügynök.");
-  if (!claimCode) throw new TunnelError("Nincs függőben lévő igénylés.");
+async function connect(entry: ServerEntry): Promise<void> {
   try {
-    await cli(["claim", "exchange", claimCode]);
+    await runDaemon();
+    await resolveAddress(entry);
   } catch (err) {
-    throw new TunnelError(
-      `Az igénylés még nincs jóváhagyva a playit.gg oldalán. (${(err as Error).message.slice(0, 120)})`
-    );
+    problem = (err as Error).message;
+    note(problem);
   }
-  note("igénylés kész, a titok elmentve");
-  state.claimUrl = null;
-  claimCode = null;
-  return tunnelState();
+}
+
+export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
+  if (claim) throw new TunnelError("Már folyamatban van egy összekapcsolás.");
+  problem = null;
+  // Fetched and checked first, so a refusal comes back as this button's answer.
+  await ensureBinary();
+  const enabled = new Set([...(await readEnabled()), entry.id]);
+  await fsp.writeFile(enabledPath(), JSON.stringify([...enabled]), "utf-8");
+
+  if (readSecret()) {
+    void connect(entry);
+    // Long enough for an address that already exists to be in this answer.
+    for (let i = 0; i < 12 && !addresses.has(entry.id) && !problem; i++) await sleep(250);
+    return tunnelState(entry.id);
+  }
+
+  log.length = 0;
+  const code = crypto.randomBytes(5).toString("hex");
+  const current = { url: `https://playit.gg/claim/${code}`, cancelled: false };
+  claim = current;
+  void waitForClaim(code, current).then(async (secret) => {
+    if (claim === current) claim = null;
+    if (!secret || current.cancelled) return;
+    try {
+      await writeSecret(secret);
+      note("összekapcsolva");
+      await connect(entry);
+    } catch (err) {
+      problem = (err as Error).message;
+    }
+  });
+  return tunnelState(entry.id);
+}
+
+async function stopDaemon(): Promise<void> {
+  if (claim) claim.cancelled = true;
+  claim = null;
+  addresses.clear();
+  const running = child;
+  child = null;
+  if (running) {
+    running.kill("SIGTERM");
+    const deadline = Date.now() + 3000;
+    while (running.exitCode === null && running.signalCode === null && Date.now() < deadline) await sleep(100);
+    if (running.exitCode === null && running.signalCode === null) running.kill("SIGKILL");
+    note("leállítva");
+  }
+  if (process.platform !== "win32") await fsp.rm(socketPath(), { force: true });
 }
 
 export async function stopTunnel(): Promise<TunnelState> {
-  if (child) {
-    child.kill("SIGTERM");
-    await new Promise((r) => setTimeout(r, 1500));
-    if (child) child.kill("SIGKILL");
-    child = null;
-  }
-  state.running = false;
-  state.claimUrl = null;
-  claimCode = null;
-  await fsp.rm(socketPath(), { force: true });
-  note("leállítva");
+  await fsp.rm(enabledPath(), { force: true });
+  await stopDaemon();
+  problem = null;
   return tunnelState();
 }
 
-/** Stops the agent when the dashboard does, so it cannot outlive its manager. */
-export function stopTunnelOnShutdown(): void {
-  if (child) child.kill("SIGTERM");
+/** Stops the agent with the dashboard, and remembers that it was running. */
+export const stopTunnelOnShutdown = stopDaemon;
+
+/**
+ * Brings back the tunnels that were on when the dashboard last closed.
+ *
+ * Only ever ones somebody switched on and did not switch off: the address a
+ * friend saved has to keep working after the computer was restarted.
+ */
+export async function resumeTunnels(): Promise<void> {
+  if (!readSecret()) return;
+  for (const id of await readEnabled()) {
+    const entry = serverRegistry.get(id);
+    if (entry) await connect(entry);
+  }
 }
 
 /**
@@ -303,5 +477,5 @@ export async function resetTunnel(): Promise<TunnelState> {
 }
 
 export function hostArchSupported(): boolean {
-  return os.platform() === "linux" && PINNED.daemon[process.arch] !== undefined;
+  return pin() !== undefined;
 }

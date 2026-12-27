@@ -62,6 +62,8 @@ export interface BackupInfo {
   filename: string;
   size: number;
   createdAt: string;
+  /** Files a running server kept locked, so they are not in this backup. */
+  skipped?: string[];
 }
 
 export interface ServerStatus {

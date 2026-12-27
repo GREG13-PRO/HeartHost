@@ -51,8 +51,15 @@ export async function fetchJson<T>(url: string): Promise<T> {
   }
 }
 
-export function downloadFile(url: string, dest: string, redirectsLeft = MAX_REDIRECTS): Promise<void> {
+export type DownloadProgress = (receivedBytes: number, totalBytes: number | null) => void;
+
+export function downloadFile(
+  url: string,
+  dest: string,
+  options: { onProgress?: DownloadProgress; redirectsLeft?: number } = {}
+): Promise<void> {
   assertHttps(url);
+  const redirectsLeft = options.redirectsLeft ?? MAX_REDIRECTS;
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers: { "User-Agent": "mc-dashboard" } }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -61,7 +68,10 @@ export function downloadFile(url: string, dest: string, redirectsLeft = MAX_REDI
           reject(new Error(`Too many redirects downloading ${url}`));
           return;
         }
-        downloadFile(new URL(res.headers.location, url).toString(), dest, redirectsLeft - 1).then(resolve, reject);
+        downloadFile(new URL(res.headers.location, url).toString(), dest, {
+          ...options,
+          redirectsLeft: redirectsLeft - 1,
+        }).then(resolve, reject);
         return;
       }
       if (res.statusCode !== 200) {
@@ -70,6 +80,14 @@ export function downloadFile(url: string, dest: string, redirectsLeft = MAX_REDI
         return;
       }
       const file = fs.createWriteStream(dest);
+      if (options.onProgress) {
+        const total = Number(res.headers["content-length"]) || null;
+        let received = 0;
+        res.on("data", (chunk: Buffer) => {
+          received += chunk.length;
+          options.onProgress!(received, total);
+        });
+      }
       res.pipe(file);
       file.on("finish", () => file.close(() => resolve()));
       // A half-written jar is worse than none: the next start would fail with a
@@ -77,6 +95,9 @@ export function downloadFile(url: string, dest: string, redirectsLeft = MAX_REDI
       const failPartial = (err: Error) => fs.rm(dest, { force: true }, () => reject(err));
       file.on("error", failPartial);
       res.on("error", failPartial);
+      // A connection dropped halfway ends the response without finishing it,
+      // and pipe() alone would wait for the rest forever.
+      res.on("aborted", () => failPartial(new Error(`Download interrupted: ${url}`)));
     });
     req.setTimeout(REQUEST_TIMEOUT_MS, () => req.destroy(new Error(`Timed out downloading ${url}`)));
     req.on("error", reject);

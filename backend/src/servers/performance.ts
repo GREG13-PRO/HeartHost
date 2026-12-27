@@ -4,6 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import { listInstalledPlugins } from "./plugin-manager";
 import { consoleLogPath, isServerRunning, sendCommand } from "./process-manager";
+import { managedJavaCommand, splitManagedScript, UTF8_FLAGS } from "./java-runtime";
 import type { ServerEntry } from "../types";
 
 // --------------------------------------------------------- plugin conflicts
@@ -304,20 +305,29 @@ export async function recommendJvmFlags(entry: ServerEntry, requestedHeapMb?: nu
   const jarLine = /-jar\s+(\S+)/.exec(currentScript);
   const jar = jarLine?.[1] ?? "server.jar";
   const nogui = /\bnogui\b/.test(currentScript) ? " -nogui" : "";
-  const script = `java ${flags.join(" ")} -jar ${jar}${nogui}\n`;
+  const managed = splitManagedScript(currentScript);
+  const script = managed
+    ? `${managed.preamble}\n${managedJavaCommand(`${UTF8_FLAGS} ${flags.join(" ")} -jar ${jar}${nogui}`)}\n`
+    : `java ${flags.join(" ")} -jar ${jar}${nogui}\n`;
 
   return { hostMemoryMb, currentScript, recommendedHeapMb, flags, script, notes };
 }
 
 export async function applyJvmScript(entry: ServerEntry, script: string): Promise<void> {
-  if (!/^java\s/.test(script.trim())) {
+  const file = path.join(entry.folder, entry.startScript);
+  const current = splitManagedScript(await fsp.readFile(file, "utf-8").catch(() => ""));
+  const next = splitManagedScript(script);
+  // A script this program wrote may only have its last line changed: the lines
+  // above it decide which program runs.
+  const keepsPreamble = Boolean(current && next && current.preamble === next.preamble);
+  if (!keepsPreamble && !/^java\s/.test(script.trim())) {
     throw new Error("A start script első parancsának 'java'-nak kell lennie.");
   }
   if (await isServerRunning(entry)) {
     throw new Error("Állítsd le a szervert a start script módosítása előtt.");
   }
-  const file = path.join(entry.folder, entry.startScript);
   // Keep a copy: this overwrites a file the user may have hand-tuned.
   await fsp.copyFile(file, `${file}.bak`).catch(() => undefined);
-  await fsp.writeFile(file, script, "utf-8");
+  const lineEnd = /\.(bat|cmd)$/i.test(file) ? "\r\n" : "\n";
+  await fsp.writeFile(file, script.replace(/\r?\n/g, lineEnd), "utf-8");
 }

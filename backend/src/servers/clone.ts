@@ -1,14 +1,11 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { serverRegistry } from "./registry";
 import { isServerRunning } from "./process-manager";
 import { writeProperties } from "./properties";
+import { directorySize, diskSpace } from "./host-info";
 import type { ServerEntry } from "../types";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * Clones a server into an isolated copy for testing changes against the real
@@ -20,17 +17,6 @@ const execFileAsync = promisify(execFile);
  */
 
 export class CloneError extends Error {}
-
-async function directorySize(dir: string): Promise<number> {
-  const { stdout } = await execFileAsync("du", ["-sb", dir]).catch(() => ({ stdout: "0" }));
-  return Number.parseInt(stdout.split(/\s+/)[0], 10) || 0;
-}
-
-async function freeSpace(dir: string): Promise<number> {
-  const { stdout } = await execFileAsync("df", ["-B1", "--output=avail", dir]).catch(() => ({ stdout: "" }));
-  const line = stdout.trim().split("\n")[1];
-  return Number.parseInt(line ?? "0", 10) || 0;
-}
 
 function nextFreePort(base: number, taken: Set<number>): number {
   let port = base;
@@ -58,16 +44,20 @@ export async function cloneServer(source: ServerEntry, name: string): Promise<Se
   if (fs.existsSync(target)) throw new CloneError("A cél mappa már létezik.");
 
   const needed = await directorySize(source.folder);
-  const available = await freeSpace(path.dirname(source.folder));
+  const available = (await diskSpace(path.dirname(source.folder)))?.freeBytes ?? 0;
   if (needed > 0 && available > 0 && needed * 1.1 > available) {
     throw new CloneError(
       `Nincs elég hely: a klón kb. ${(needed / 1024 ** 3).toFixed(1)} GB, szabad ${(available / 1024 ** 3).toFixed(1)} GB.`
     );
   }
 
-  // cp -a preserves permissions and is far faster than walking the tree in
-  // Node for a world folder with tens of thousands of small files.
-  await execFileAsync("cp", ["-a", source.folder, target], { timeout: 30 * 60_000, maxBuffer: 16 * 1024 * 1024 });
+  // Links are copied as links, so a world kept on another disk is not silently
+  // duplicated onto this one.
+  await fsp.cp(source.folder, target, {
+    recursive: true,
+    preserveTimestamps: true,
+    verbatimSymlinks: true,
+  });
 
   // The clone must not keep the original's live console log or its timeline.
   await fsp.rm(path.join(target, "dashboard-console.log"), { force: true });

@@ -17,14 +17,14 @@ import { pageHead } from "../components/PageHead";
  */
 
 const SLOTS: { platform: AppPlatform; label: string; expects: string }[] = [
-  { platform: "android", label: "Android", expects: "mc-dashboard-vX.Y.Z.apk" },
+  { platform: "android", label: "Android", expects: "hearthost-vX.Y.Z.apk" },
   {
     platform: "mac-arm64",
     label: "macOS (Apple Silicon)",
-    expects: "Minecraft.Dashboard-X.Y.Z-arm64.dmg",
+    expects: "Hearthost-X.Y.Z-arm64.dmg",
   },
-  { platform: "mac-x64", label: "macOS (Intel)", expects: "Minecraft.Dashboard-X.Y.Z.dmg" },
-  { platform: "windows", label: "Windows", expects: "Minecraft.Dashboard.Setup.X.Y.Z.exe" },
+  { platform: "mac-x64", label: "macOS (Intel)", expects: "Hearthost-X.Y.Z.dmg" },
+  { platform: "windows", label: "Windows", expects: "Hearthost.Setup.X.Y.Z.exe" },
   { platform: "plugin", label: "Anti-cheat plugin", expects: "McDashGuard-vX.Y.Z.jar" },
 ];
 

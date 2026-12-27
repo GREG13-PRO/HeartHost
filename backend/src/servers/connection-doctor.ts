@@ -1,17 +1,14 @@
 import net from "node:net";
 import os from "node:os";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { readProperties } from "./properties";
 import { readAccessLists } from "./access-manager";
 import { isServerRunning } from "./process-manager";
 import { detectMinecraftVersion } from "./version-check";
 import { getCachedPlayers } from "./rcon-poller";
+import { listeningAddresses } from "./host-info";
 import path from "node:path";
 import fs from "node:fs";
 import type { ServerEntry } from "../types";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * "Why can't my friend join?"
@@ -65,21 +62,6 @@ function lanAddress(): string | null {
   return null;
 }
 
-/** Whether anything is listening on a port, and on which addresses. */
-async function listeningOn(port: number): Promise<string[]> {
-  try {
-    const { stdout } = await execFileAsync("ss", ["-ltn"], { timeout: 4000 });
-    return stdout
-      .split("\n")
-      .slice(1)
-      .map((line) => line.trim().split(/\s+/)[3] ?? "")
-      .filter((local) => local.endsWith(`:${port}`))
-      .map((local) => local.slice(0, local.lastIndexOf(":")));
-  } catch {
-    return [];
-  }
-}
-
 /** Can a connection actually be opened to it, from this machine? */
 function canConnect(host: string, port: number, timeoutMs = 2500): Promise<boolean> {
   return new Promise((resolve) => {
@@ -121,6 +103,10 @@ function portOf(entry: ServerEntry, props: Record<string, string>): number {
   return 25565;
 }
 
+export function serverPort(entry: ServerEntry): number {
+  return portOf(entry, readProperties(path.join(entry.folder, "server.properties")));
+}
+
 const PLAYER_RE = /^[A-Za-z0-9_]{1,16}$/;
 
 export async function diagnoseConnection(
@@ -151,7 +137,7 @@ export async function diagnoseConnection(
 
   // 2. Listening, and where. A server bound to the loopback is up and
   //    unreachable, which looks identical from the outside to being down.
-  const addresses = await listeningOn(port);
+  const addresses = await listeningAddresses(port);
   const boundToLoopback = addresses.length > 0 && addresses.every((a) => a === "127.0.0.1" || a === "::1");
   if (addresses.length === 0) {
     checks.push({
@@ -198,7 +184,10 @@ export async function diagnoseConnection(
             status: "problem",
             title: "A helyi hálózatról nem érhető el",
             detail: `A port nyitva van, de a ${lan}:${port} címre nem sikerült kapcsolódni. Ezt rendszerint a gép tűzfala okozza.`,
-            advice: `Engedd át a portot: sudo ufw allow ${port}/tcp`,
+            advice:
+              process.platform === "win32"
+                ? "Engedélyezd a Javát itt: Windows Biztonság → Tűzfal → Alkalmazás átengedése a tűzfalon."
+                : `Engedd át a portot: sudo ufw allow ${port}/tcp`,
           }
     );
   }

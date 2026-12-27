@@ -1,15 +1,13 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import archiver from "archiver";
 import { env } from "../config/env";
 import { resolveSafePath } from "../files/safe-path";
 import { isServerRunning, sendCommand } from "./process-manager";
+import { extractZip, isReadable } from "../files/zip";
 import type { BackupInfo, ServerEntry } from "../types";
 
-const execFileAsync = promisify(execFile);
 
 // Keep disk usage bounded on what's often a small VM - see the deployment's
 // disk-space history. Oldest backups beyond this count are pruned whenever
@@ -51,6 +49,7 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
 
   const filename = backupFilename();
   const fullPath = path.join(dir, filename);
+  const skipped: string[] = [];
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -60,7 +59,14 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
       archive.on("error", reject);
       output.on("error", reject);
       archive.pipe(output);
-      archive.directory(entry.folder, false);
+      archive.directory(entry.folder, false, (item) => {
+        const file = path.join(entry.folder, item.name);
+        // Belongs to the running process and means nothing in a copy.
+        if (path.basename(item.name) === "session.lock") return false;
+        if (item.stats?.isDirectory() || isReadable(file)) return item;
+        skipped.push(item.name);
+        return false;
+      });
       void archive.finalize();
     });
   } finally {
@@ -77,7 +83,7 @@ export async function createBackup(entry: ServerEntry): Promise<BackupInfo> {
   }
 
   const stat = await fsp.stat(fullPath);
-  return { filename, size: stat.size, createdAt: stat.mtime.toISOString() };
+  return { filename, size: stat.size, createdAt: stat.mtime.toISOString(), skipped };
 }
 
 export function resolveBackupPath(entry: ServerEntry, filename: string): string {
@@ -92,7 +98,7 @@ export async function restoreBackup(entry: ServerEntry, filename: string): Promi
   if (!fs.existsSync(zipPath)) {
     throw new Error("Backup not found");
   }
-  await execFileAsync("unzip", ["-o", "-q", zipPath, "-d", entry.folder]);
+  await extractZip(zipPath, entry.folder);
 }
 
 export async function deleteBackup(entry: ServerEntry, filename: string): Promise<void> {

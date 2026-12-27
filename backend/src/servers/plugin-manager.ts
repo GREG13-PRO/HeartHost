@@ -1,14 +1,12 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
+import { readZipText } from "../files/zip";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { fetchJson, downloadFile, createTtlCache } from "./http-download";
 import { resolveSafePath } from "../files/safe-path";
 import type { ServerEntry } from "../types";
 
-const execFileAsync = promisify(execFile);
 
 export type PluginSource = "modrinth" | "hangar";
 
@@ -438,20 +436,16 @@ async function writeManifest(entry: ServerEntry, manifest: Record<string, Manife
 }
 
 /**
- * Reads name+version out of a jar's descriptor using the system unzip, which
- * this project already depends on for backup restores. Newer Paper-native
+ * Reads name+version out of a jar's descriptor. Newer Paper-native
  * plugins ship `paper-plugin.yml` instead of the classic Bukkit `plugin.yml`,
  * so both are tried before giving up.
  */
 async function readPluginYml(jarPath: string): Promise<{ name: string | null; version: string | null }> {
   for (const descriptor of ["plugin.yml", "paper-plugin.yml"]) {
     try {
-      const { stdout } = await execFileAsync("unzip", ["-p", jarPath, descriptor], {
-        timeout: 10_000,
-        maxBuffer: 1024 * 1024,
-      });
-      const name = /^name:\s*(.+)$/m.exec(stdout)?.[1]?.trim() ?? null;
-      const version = /^version:\s*(.+)$/m.exec(stdout)?.[1]?.trim() ?? null;
+      const text = (await readZipText(jarPath, descriptor)) ?? "";
+      const name = /^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? null;
+      const version = /^version:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? null;
       if (name || version) {
         return { name, version: version?.replace(/^["']|["']$/g, "") ?? null };
       }

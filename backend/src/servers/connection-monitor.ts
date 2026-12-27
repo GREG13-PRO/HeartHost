@@ -1,12 +1,9 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import { serverRegistry } from "./registry";
 import { readProperties } from "./properties";
+import { connectedPeers } from "./host-info";
 import type { ServerEntry } from "../types";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * Watches who is connected to each server's port, and says when that stops
@@ -55,33 +52,10 @@ function portFor(entry: ServerEntry): number | null {
   return Number.isInteger(port) && port > 0 ? port : null;
 }
 
-/**
- * Established sockets on a port, grouped by peer address.
- *
- * `ss` rather than parsing /proc/net/tcp: it is present on this Debian box,
- * already used elsewhere in this project's tooling, and it does the hex
- * address decoding that /proc would leave to us.
- */
+/** Established sockets on a port, grouped by peer address. */
 export async function connectionsOnPort(port: number): Promise<Map<string, number>> {
   const byIp = new Map<string, number>();
-  let stdout: string;
-  try {
-    ({ stdout } = await execFileAsync("ss", ["-Htn", "state", "established", `sport = :${port}`], {
-      timeout: 5000,
-    }));
-  } catch {
-    return byIp;
-  }
-  for (const line of stdout.split("\n")) {
-    const columns = line.trim().split(/\s+/);
-    if (columns.length < 4) continue;
-    const peer = columns[3];
-    // Peer is address:port, and the address half of an IPv6 socket is bracketed
-    // or dotted through; taking everything before the last colon handles both.
-    const ip = peer.slice(0, peer.lastIndexOf(":")).replace(/^\[|\]$/g, "");
-    if (!ip) continue;
-    byIp.set(ip, (byIp.get(ip) ?? 0) + 1);
-  }
+  for (const ip of await connectedPeers(port)) byIp.set(ip, (byIp.get(ip) ?? 0) + 1);
   return byIp;
 }
 

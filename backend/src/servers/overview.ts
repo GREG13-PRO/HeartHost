@@ -2,19 +2,17 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { readProperties } from "./properties";
 import { definitionFor as propertyDefinition } from "./properties-schema";
 import { readWorldInfo } from "./anvil";
 import { detectMinecraftVersion } from "./version-check";
 import { isServerRunning, getResourceUsageMap } from "./process-manager";
+import { diskSpace } from "./host-info";
 import { getCachedPlayers } from "./rcon-poller";
 import { getResourceHistory } from "./resource-history";
 import { listSchedules, type Schedule } from "./schedules";
 import type { ServerEntry, ResourceUsage } from "../types";
 
-const execFileAsync = promisify(execFile);
 
 /**
  * One screen that answers "how is this server doing".
@@ -146,21 +144,11 @@ async function directorySize(dir: string, budgetMs = 1500): Promise<number | nul
 }
 
 async function diskFor(dir: string): Promise<{ totalMb: number | null; freeMb: number | null }> {
-  try {
-    // -k for kibibytes, -P for the one-line POSIX format that does not wrap a
-    // long device name onto its own line.
-    const { stdout } = await execFileAsync("df", ["-kP", dir]);
-    const line = stdout.trim().split("\n").pop() ?? "";
-    const parts = line.split(/\s+/);
-    const total = Number(parts[1]);
-    const available = Number(parts[3]);
-    return {
-      totalMb: Number.isFinite(total) ? Math.round(total / 1024) : null,
-      freeMb: Number.isFinite(available) ? Math.round(available / 1024) : null,
-    };
-  } catch {
-    return { totalMb: null, freeMb: null };
-  }
+  const space = await diskSpace(dir);
+  return {
+    totalMb: space ? Math.round(space.totalBytes / 1024 ** 2) : null,
+    freeMb: space ? Math.round(space.freeBytes / 1024 ** 2) : null,
+  };
 }
 
 /**
