@@ -326,6 +326,9 @@ async function open(entry: ServerEntry, find: typeof findGateway): Promise<Route
     if (before && gone?.length) await closePorts(before.gateway, gone);
     const address = await openPorts(gateway, ports);
     openings.set(entry.id, { gateway, ports });
+    if (hostedGame(entry.game)?.announces) {
+      serverRegistry.setPublicAddress(entry.id, `${address}:${entry.hosted!.port}`);
+    }
     state = { open: true, address, problem: null };
   } catch (err) {
     openings.delete(entry.id);

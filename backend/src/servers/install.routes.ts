@@ -5,7 +5,9 @@ import { writeProperties } from "./properties";
 import { serverRegistry, toPublicEntry } from "./registry";
 import { suggestDefaults } from "./install-defaults";
 import { installProgress, trackInstall } from "./install-progress";
+import { assertCrossplay, installCrossplay } from "./crossplay";
 import { requireAdmin } from "../auth/auth.middleware";
+import { freePort, isTcpFree, isUdpFree } from "../games/game-files";
 import { gamesInstallRouter } from "../games/games.routes";
 import type { ServerInstallType } from "../types";
 
@@ -47,7 +49,7 @@ installRouter.get("/progress/:id", requireAdmin, (req, res) => {
 });
 
 installRouter.post("/", requireAdmin, async (req, res) => {
-  const { name, folder, type, version, settings, rcon, acceptEula, progressId } = req.body ?? {};
+  const { name, folder, type, version, settings, rcon, acceptEula, progressId, bedrock } = req.body ?? {};
   if (!name || !folder || !type) {
     res.status(400).json({ error: "name, folder and type are required" });
     return;
@@ -69,6 +71,9 @@ installRouter.post("/", requireAdmin, async (req, res) => {
   const progress = trackInstall(progressId);
   try {
     const resolvedFolder = path.resolve(folder);
+    // Asked for along with the Java one, so that phones can join it as well.
+    const withPhones = bedrock === true;
+    if (withPhones) await assertCrossplay(type, version ?? "latest");
     const { startScript, stopCommand } = await installServer({
       folder: resolvedFolder,
       type,
@@ -77,6 +82,7 @@ installRouter.post("/", requireAdmin, async (req, res) => {
       acceptEula: acceptEula === true,
       onProgress: progress.report,
     });
+    if (withPhones) await installCrossplay(resolvedFolder, String(name), settings?.maxPlayers ?? 20, progress.report);
     // syncRconToServerProperties, which registry.create calls, deliberately
     // no-ops when there is no server.properties - a proxy has none and never
     // will. So for a real server the file is created here first, or RCON would
@@ -97,7 +103,7 @@ installRouter.post("/", requireAdmin, async (req, res) => {
     // means knowing it exists. registry.create writes it into
     // server.properties too, so the server and the dashboard agree from the
     // first start.
-    const entry = serverRegistry.create({
+    let entry = serverRegistry.create({
       name,
       folder: resolvedFolder,
       startScript,
@@ -113,6 +119,15 @@ installRouter.post("/", requireAdmin, async (req, res) => {
           }
         : {}),
     });
+    if (withPhones) {
+      const port = await freePort(
+        19132,
+        1,
+        serverRegistry.list(),
+        async (candidate) => (await isTcpFree(candidate)) && (await isUdpFree(candidate))
+      );
+      entry = serverRegistry.setBedrock(entry.id, { port });
+    }
     res.status(201).json({ server: toPublicEntry(entry) });
   } catch (err) {
     const message = (err as NodeJS.ErrnoException).code === "EACCES"

@@ -3,13 +3,14 @@ import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
 import { gameOf, isFarming } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
-import { addressRow, copyOnClick, renderFar, renderInvitePanel, renderRouter } from "./InvitePanel";
+import { addressRow, copyOnClick, renderFar, renderInvitePanel, renderRouter, renderWho } from "./InvitePanel";
 import { showToast } from "./Toast";
 import type { Game, GameAccess, StartProblem } from "../types";
 
 const POLL_MS = 3000;
 
 const PRESET_LABEL: Record<string, LocaleKey> = {
+  peaceful: "bekes",
   casual: "preset_casual",
   easy: "preset_easy",
   normal: "preset_normal",
@@ -48,6 +49,7 @@ export const GAME_NOTE: Partial<Record<Game, LocaleKey>> = {
 
 export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   minecraft: "sh_invite_text",
+  "minecraft-bedrock": "be_card_text",
   valheim: "vh_card_text",
   terraria: "tr_card_text",
   "core-keeper": "ck_card_text",
@@ -96,8 +98,11 @@ interface DirectJoin {
   named?: boolean;
   /** What to know about joining through playit.gg. */
   farNote?: LocaleKey;
+  /** Has a list of who may come in, instead of a password. */
+  listed?: boolean;
 }
 const DIRECT: Partial<Record<Game, DirectJoin>> = {
+  "minecraft-bedrock": { how: "be_how", split: true, farNote: "be_far_note", listed: true },
   palworld: { how: "pw_how" },
   "ark-se": { how: "ark_how", named: true, farNote: "ark_far_note" },
   "ark-sa": { how: "asa_how", before: "open ", oneLine: true },
@@ -173,6 +178,7 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
         <div id="game-router"></div>
       </section>
       <section class="inv-card" id="game-owner" hidden></section>
+      <section class="inv-card" id="game-who" hidden></section>
     </div>`;
   const part = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
   copyOnClick(root.querySelector<HTMLElement>(".inv")!);
@@ -262,8 +268,10 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
       .catch(() => undefined);
   }
   const stop = watchAccess(serverId, part("game-access"), draw);
+  const stopWho = join.listed && permissionsFor(serverId).players ? renderWho(part("game-who"), serverId, "only") : null;
   return () => {
     stop();
+    stopWho?.();
     disposeFar?.();
   };
 }

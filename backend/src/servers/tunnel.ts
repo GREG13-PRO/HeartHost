@@ -87,6 +87,8 @@ export interface TunnelState {
   claimUrl: string | null;
   /** What a friend types in, once playit has handed one out. */
   address: string | null;
+  /** The same for those on a phone, where a server has a way in of its own for them. */
+  phoneAddress: string | null;
   /**
    * Why there is no address yet, when the reason is known: one of the codes
    * the interface can explain in the reader's language, or a plain sentence.
@@ -276,6 +278,8 @@ export interface TunnelTarget extends TunnelKind {
   name: string;
   label: string;
   port: number;
+  /** Tells its players this address itself, so it has to be told it first. */
+  announces?: boolean;
 }
 
 export function wanted(entry: ServerEntry): TunnelTarget | null {
@@ -288,11 +292,21 @@ export function wanted(entry: ServerEntry): TunnelTarget | null {
   const { port } = entry.hosted;
   // One that takes over the port it is given cannot be told by its port.
   const name = `${game.id}-${game.tunnel.adopt ? entry.id.slice(0, 8) : port}`;
-  return { ...game.tunnel, name, label: game.label, port };
+  return { ...game.tunnel, name, label: game.label, port, announces: game.announces };
 }
 
+/** The other way in, on a Java server that phones can join. */
+export function wantedForPhones(entry: ServerEntry): TunnelTarget | null {
+  if (!entry.bedrock) return null;
+  const { port } = entry.bedrock;
+  const kind = { type: "nethernet-with-signaling", protocol: "both", announces: true } as const;
+  return { ...kind, name: `minecraft-bedrock-${port}`, label: "Minecraft Bedrock", port };
+}
+
+const phoneKey = (serverId: string) => `${serverId}:phones`;
+
 /** The ports playit.gg assumes when it does not say one. */
-const USUAL_PORT: Record<string, number> = { "minecraft-java": 25565, terraria: 7777 };
+const USUAL_PORT: Record<string, number> = { "minecraft-java": 25565, terraria: 7777, "nethernet-with-signaling": 19132 };
 
 /** A server's own tunnel among those of this agent. */
 export function findTunnel(tunnels: Tunnel[], target: TunnelTarget): Tunnel | undefined {
@@ -310,6 +324,7 @@ export function findTunnel(tunnels: Tunnel[], target: TunnelTarget): Tunnel | un
     if (Number(local ?? USUAL_PORT[type ?? ""]) !== port) return false;
     // One made by hand on playit's site may be of another type, and just as good.
     if (protocol === "udp") return tunnel.port_type === "udp" || tunnel.port_type === "both";
+    if (protocol === "both") return tunnel.tunnel_type === type || tunnel.port_type === "both";
     return tunnel.tunnel_type === type;
   });
 }
@@ -392,6 +407,9 @@ export async function publicAddress(
   return `${numbers}:${Number(port) + joinOffset}`;
 }
 
+/** Phones ask for the port apart from the address, so there has to be one. */
+const withPort = (shown: string) => (shown.includes(":") ? shown : `${shown}:19132`);
+
 const CREATE_ERRORS: Record<string, string> = {
   RequiresVerifiedAccount: "email",
   RequiresPlayitPremium: "limit",
@@ -406,8 +424,16 @@ const CREATE_ERRORS: Record<string, string> = {
  * another server's on the same agent.
  */
 async function resolveAddress(entry: ServerEntry): Promise<void> {
-  const target = wanted(entry);
-  if (!target) return;
+  const main = wanted(entry);
+  if (main) await resolveTarget(entry, main, entry.id);
+  const phones = wantedForPhones(entry);
+  // What went wrong with the first is not forgotten because this one worked.
+  const before = problem;
+  if (phones) await resolveTarget(entry, phones, phoneKey(entry.id));
+  problem ??= before;
+}
+
+async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: string): Promise<void> {
   const { label, port, protocol } = target;
   let asked = false;
   for (let attempt = 0; attempt < 30 && child; attempt++) {
@@ -423,13 +449,16 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
         const mine = findTunnel(answer.data.tunnels, target);
         if (mine) {
           problem = mine.disabled_reason && (CREATE_ERRORS[mine.disabled_reason] ?? mine.disabled_reason);
-          const address = await publicAddress(mine.display_address, target);
+          const address = await publicAddress(target.announces ? withPort(mine.display_address) : mine.display_address, target);
           const given = Number(mine.display_address.split(":")[1]);
           if (target.adopt && given && given !== port && entry.hosted) {
             // Takes effect the next time the server starts.
             serverRegistry.updateHosted(entry.id, entry.name, target.adopt(entry.hosted, given));
           }
-          addresses.set(entry.id, address);
+          if (target.announces) {
+            serverRegistry.setPublicAddress(entry.id, await publicAddress(withPort(mine.display_address), { ...target, byIp: true }));
+          }
+          addresses.set(key, address);
           note(`nyilvános cím: ${address}`);
           return;
         }
@@ -440,7 +469,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
             note(`az alagút nem jött létre: ${reason}`);
             problem =
               CREATE_ERRORS[reason] ??
-              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy ${label} alagutat a ${port}-es ${protocol.toUpperCase()}-portra.`;
+              `Nem sikerült címet kérni (${reason}). A playit.gg oldalán te is létrehozhatsz egy ${label} alagutat a ${port}-es ${protocol === "both" ? "TCP+UDP" : protocol.toUpperCase()}-portra.`;
             return;
           }
           note("alagút létrehozva, várakozás a címre");
@@ -451,7 +480,7 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
     }
     await sleep(3000);
   }
-  if (child && !addresses.has(entry.id)) problem = "late";
+  if (child && !addresses.has(key)) problem = "late";
 }
 
 // ----------------------------------------------------------------- lifecycle
@@ -462,6 +491,7 @@ export function tunnelState(serverId?: string): TunnelState {
     claimed: fs.existsSync(secretPath()),
     claimUrl: claim?.url ?? null,
     address: child && serverId ? (addresses.get(serverId) ?? null) : null,
+    phoneAddress: child && serverId ? (addresses.get(phoneKey(serverId)) ?? null) : null,
     problem,
     agentVersion: pin()?.version ?? "",
     log: [...log],
@@ -562,6 +592,8 @@ async function stopDaemon(): Promise<void> {
 }
 
 export async function stopTunnel(): Promise<TunnelState> {
+  // Told a way in that is gone, the servers would send people nowhere.
+  for (const id of await readEnabled()) serverRegistry.setPublicAddress(id, undefined);
   await fsp.rm(enabledPath(), { force: true });
   await stopDaemon();
   problem = null;

@@ -17,6 +17,8 @@ import type { AccessLists, RouterState, TunnelState } from "../types";
 
 const POLL_MS = 3000;
 export const PLAYER_NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
+/** Names on Xbox, which is what phones play with. As in the backend. */
+export const GAMERTAG_RE = /^[\p{L}\p{N}][\p{L}\p{N} _'#-]{0,19}$/u;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : t("nem_sikerult"));
@@ -83,7 +85,9 @@ export function copyOnClick(panel: HTMLElement): void {
 
 interface FarOptions {
   /** The address, laid out the way the game asks for it. */
-  rows(address: string): string;
+  rows(address: string, phoneAddress?: string | null): string;
+  /** Set where phones get an address of their own, which may come later. */
+  phones?: boolean;
   /** Fills in what to do about the router instead. */
   router(box: HTMLElement): void;
   /** What to know about this way in. */
@@ -98,7 +102,7 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
 
   function drawFar(tunnel: TunnelState, supported: boolean) {
     // Redrawing on every poll would close the details and drop the tick.
-    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.problem]);
+    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.phoneAddress, tunnel.problem]);
     if (key === drawn) return;
     drawn = key;
 
@@ -125,7 +129,7 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
     if (!supported) {
       far.innerHTML = `${heading}<p class="inv-note">${escapeHtml(t("alagut_nem_tamogatott"))}</p>${router}`;
     } else if (tunnel.address) {
-      far.innerHTML = options.rows(tunnel.address) + problem + note + controls;
+      far.innerHTML = options.rows(tunnel.address, tunnel.phoneAddress) + problem + note + controls;
     } else if (tunnel.claimUrl) {
       far.innerHTML = `
         ${heading}
@@ -186,7 +190,7 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
       const { tunnel, supported } = await api.getTunnel(serverId);
       if (disposed) return;
       drawFar(tunnel, supported);
-      busy = tunnel.running && !tunnel.address;
+      busy = tunnel.running && (!tunnel.address || Boolean(options.phones && !tunnel.phoneAddress && !tunnel.problem));
     } catch {
       // Asked again below.
     }
@@ -246,12 +250,138 @@ export function renderRouter(
   void api.getRouter(serverId).then(draw, () => draw(none));
 }
 
+/** Whether people come in from phones: not at all, as well, or nobody else does. */
+type Phones = "none" | "too" | "only";
+
+/** Who may join: everybody, or the ones on the list, which is kept here. */
+export function renderWho(who: HTMLElement, serverId: string, phones: Phones): () => void {
+  let disposed = false;
+
+  function drawWho(access: AccessLists) {
+    who.hidden = !access.supported;
+    if (!access.supported) return;
+    const only = access.whitelistEnforced;
+    const names = access.whitelist
+      .map(
+        ({ name }) => `
+        <li>
+          <span>${escapeHtml(name)}</span>
+          <button type="button" class="btn" data-remove="${escapeHtml(name)}">${escapeHtml(t("eltavolitas"))}</button>
+        </li>`
+      )
+      .join("");
+    who.innerHTML = `
+      <h3>${escapeHtml(t("inv_who"))}</h3>
+      <div class="segmented inv-mode">
+        <button type="button" class="segment ${only ? "active" : ""}" data-only="1" aria-pressed="${only}">${escapeHtml(t("inv_listed"))}</button>
+        <button type="button" class="segment ${only ? "" : "active"}" data-only="" aria-pressed="${!only}">${escapeHtml(t("inv_anyone"))}</button>
+      </div>
+      ${
+        only
+          ? `
+        ${names ? `<ul class="inv-names">${names}</ul>` : `<p class="inv-note">${escapeHtml(t("inv_list_empty"))}</p>`}
+        <form class="inv-add">
+          ${
+            phones === "too"
+              ? `<select id="inv-from" aria-label="${escapeHtml(t("inv_plays_on"))}">
+                   <option value="pc">${escapeHtml(t("inv_on_pc"))}</option>
+                   <option value="phone">${escapeHtml(t("inv_on_phone"))}</option>
+                 </select>`
+              : ""
+          }
+          <input id="inv-name" maxlength="20" autocomplete="off" spellcheck="false"
+                 placeholder="Steve" aria-label="${escapeHtml(t("inv_who"))}" />
+          <button class="btn btn-primary">${escapeHtml(t("hozzaadas"))}</button>
+        </form>
+        ${phones === "none" ? "" : `<p class="inv-note">${escapeHtml(t("be_name"))}</p>`}
+        <p class="error-text" id="inv-error" role="alert"></p>`
+          : `<p class="inv-note">${escapeHtml(t("inv_anyone_warn"))}</p>`
+      }`;
+
+    who.querySelectorAll<HTMLButtonElement>("[data-only]").forEach((button) => {
+      button.onclick = async () => {
+        if (Boolean(button.dataset.only) === only) return;
+        await api
+          .setWhitelistMode(serverId, Boolean(button.dataset.only))
+          .catch((err) => showToast(messageOf(err), "error"));
+        await loadWho();
+      };
+    });
+
+    const say = (text: string) => {
+      const line = who.querySelector<HTMLElement>("#inv-error");
+      if (line) line.textContent = text;
+    };
+    const explain = (err: unknown) =>
+      err instanceof ApiError && err.status === 409 ? t("inv_need_running") : messageOf(err);
+
+    who.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((button) => {
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const name = button.dataset.remove!;
+          // Only those from a phone have a dot in front of their name.
+          if (phones === "only" || name.startsWith(".")) await api.allowPhone(serverId, name, false);
+          else await api.playerAction(serverId, name, "whitelist_remove");
+          await sleep(500);
+          await loadWho();
+        } catch (err) {
+          button.disabled = false;
+          say(explain(err));
+        }
+      };
+    });
+
+    const form = who.querySelector<HTMLFormElement>(".inv-add");
+    if (!form) return;
+    const input = form.querySelector<HTMLInputElement>("#inv-name")!;
+    const button = form.querySelector<HTMLButtonElement>("button")!;
+    const from = form.querySelector<HTMLSelectElement>("#inv-from");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      const phone = phones === "only" || from?.value === "phone";
+      if (!(phone ? GAMERTAG_RE : PLAYER_NAME_RE).test(name)) return say(t(phone ? "be_name" : "wz_player_bad"));
+      say("");
+      button.disabled = true;
+      try {
+        if (await (phone ? api.allowPhone(serverId, name, true) : allowPlayer(serverId, name))) {
+          await loadWho();
+          const again = who.querySelector<HTMLSelectElement>("#inv-from");
+          if (again && phone) again.value = "phone";
+          who.querySelector<HTMLInputElement>("#inv-name")?.focus();
+          return;
+        }
+        say(tf(phone ? "be_unknown" : "inv_unknown", { name }));
+      } catch (err) {
+        say(explain(err));
+      }
+      button.disabled = false;
+    };
+  }
+
+  async function loadWho() {
+    try {
+      const access = await api.getAccessLists(serverId);
+      if (!disposed) drawWho(access);
+    } catch (err) {
+      if (disposed) return;
+      who.hidden = false;
+      who.innerHTML = `<p class="error-text">${escapeHtml(messageOf(err))}</p>`;
+    }
+  }
+
+  void loadWho();
+  return () => (disposed = true);
+}
+
 /** For the games people join by address: Minecraft, and Terraria with a password. */
 export function renderInvitePanel(root: HTMLElement, serverId: string): () => void {
   const terraria = gameOf(serverId) === "terraria";
   const perms = permissionsFor(serverId);
   let disposed = false;
   let disposeFar: (() => void) | null = null;
+  let disposeWho: (() => void) | null = null;
 
   root.innerHTML = `
     <div class="inv">
@@ -261,6 +391,7 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
         <div id="inv-far"></div>
         <p class="inv-note">${escapeHtml(t(terraria ? "tr_how" : "inv_how"))}</p>
       </section>
+      <section class="inv-card" id="inv-phones" hidden></section>
       <section class="inv-card" id="inv-who" hidden></section>
     </div>`;
   const near = root.querySelector<HTMLElement>("#inv-near")!;
@@ -273,6 +404,25 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
 
   let port = 25565;
   let lan: string | null = null;
+  /** Where phones come in, on a server that takes them too. */
+  let phonePort: number | null = null;
+
+  /** Phones ask for the address and the port one after the other. */
+  const phoneRows = (label: LocaleKey, host: string, at: string) =>
+    addressRow(t(label), host) + addressRow(t("port"), at);
+
+  function drawPhones(far?: string | null) {
+    if (!phonePort) return;
+    const box = root.querySelector<HTMLElement>("#inv-phones")!;
+    const [host, at = "19132"] = far?.split(":") ?? [];
+    box.hidden = false;
+    box.innerHTML = `
+      <h3>${escapeHtml(t("inv_phones"))}</h3>
+      ${lan ? phoneRows("inv_lan", lan, String(phonePort)) : ""}
+      ${host ? phoneRows("inv_far", host, at) : ""}
+      <p class="inv-note">${escapeHtml(t("be_how"))}</p>
+      ${host ? `<p class="inv-note">${escapeHtml(t("be_far_note"))}</p>` : ""}`;
+  }
 
   // "This computer" is only true when the page comes from the machine the
   // server is on; from a phone it would be an address that leads nowhere.
@@ -301,134 +451,44 @@ export function renderInvitePanel(root: HTMLElement, serverId: string): () => vo
   async function loadNear() {
     try {
       if (terraria) return await loadNearTerraria();
-      const report = await api.diagnoseConnection(serverId);
+      const [report, server] = await Promise.all([api.diagnoseConnection(serverId), api.getServer(serverId)]);
       if (disposed) return;
+      phonePort = server.bedrock?.port ?? null;
       port = report.port;
       lan = report.lanAddress;
       const suffix = port === 25565 ? "" : `:${port}`;
       near.innerHTML =
         (here ? addressRow(t("inv_here"), `localhost${suffix}`) : "") +
         (lan ? addressRow(t("inv_lan"), `${lan}${suffix}`) : "");
+      drawPhones();
     } catch (err) {
       if (!disposed) near.innerHTML = `<p class="error-text">${escapeHtml(messageOf(err))}</p>`;
     }
   }
 
-  // ------------------------------------------------------------- who may join
-
-  function drawWho(access: AccessLists) {
-    who.hidden = !access.supported;
-    if (!access.supported) return;
-    const only = access.whitelistEnforced;
-    const names = access.whitelist
-      .map(
-        ({ name }) => `
-        <li>
-          <span>${escapeHtml(name)}</span>
-          <button type="button" class="btn" data-remove="${escapeHtml(name)}">${escapeHtml(t("eltavolitas"))}</button>
-        </li>`
-      )
-      .join("");
-    who.innerHTML = `
-      <h3>${escapeHtml(t("inv_who"))}</h3>
-      <div class="segmented inv-mode">
-        <button type="button" class="segment ${only ? "active" : ""}" data-only="1" aria-pressed="${only}">${escapeHtml(t("inv_listed"))}</button>
-        <button type="button" class="segment ${only ? "" : "active"}" data-only="" aria-pressed="${!only}">${escapeHtml(t("inv_anyone"))}</button>
-      </div>
-      ${
-        only
-          ? `
-        ${names ? `<ul class="inv-names">${names}</ul>` : `<p class="inv-note">${escapeHtml(t("inv_list_empty"))}</p>`}
-        <form class="inv-add">
-          <input id="inv-name" maxlength="16" autocomplete="off" spellcheck="false"
-                 placeholder="Steve" aria-label="${escapeHtml(t("inv_who"))}" />
-          <button class="btn btn-primary">${escapeHtml(t("hozzaadas"))}</button>
-        </form>
-        <p class="error-text" id="inv-error" role="alert"></p>`
-          : `<p class="inv-note">${escapeHtml(t("inv_anyone_warn"))}</p>`
-      }`;
-
-    who.querySelectorAll<HTMLButtonElement>("[data-only]").forEach((button) => {
-      button.onclick = async () => {
-        if (Boolean(button.dataset.only) === only) return;
-        await api
-          .setWhitelistMode(serverId, Boolean(button.dataset.only))
-          .catch((err) => showToast(messageOf(err), "error"));
-        await loadWho();
-      };
-    });
-
-    const say = (text: string) => {
-      const line = who.querySelector<HTMLElement>("#inv-error");
-      if (line) line.textContent = text;
-    };
-    const explain = (err: unknown) =>
-      err instanceof ApiError && err.status === 409 ? t("inv_need_running") : messageOf(err);
-
-    who.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((button) => {
-      button.onclick = async () => {
-        button.disabled = true;
-        try {
-          await api.playerAction(serverId, button.dataset.remove!, "whitelist_remove");
-          await sleep(500);
-          await loadWho();
-        } catch (err) {
-          button.disabled = false;
-          say(explain(err));
-        }
-      };
-    });
-
-    const form = who.querySelector<HTMLFormElement>(".inv-add");
-    if (!form) return;
-    const input = form.querySelector<HTMLInputElement>("#inv-name")!;
-    const button = form.querySelector<HTMLButtonElement>("button")!;
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const name = input.value.trim();
-      if (!PLAYER_NAME_RE.test(name)) return say(t("wz_player_bad"));
-      say("");
-      button.disabled = true;
-      try {
-        if (await allowPlayer(serverId, name)) {
-          await loadWho();
-          who.querySelector<HTMLInputElement>("#inv-name")?.focus();
-          return;
-        }
-        say(tf("inv_unknown", { name }));
-      } catch (err) {
-        say(explain(err));
-      }
-      button.disabled = false;
-    };
-  }
-
-  async function loadWho() {
-    try {
-      const access = await api.getAccessLists(serverId);
-      if (!disposed) drawWho(access);
-    } catch (err) {
-      if (disposed) return;
-      who.hidden = false;
-      who.innerHTML = `<p class="error-text">${escapeHtml(messageOf(err))}</p>`;
-    }
-  }
-
   // The router instructions name this machine's address, so that comes first.
   void loadNear().then(() => {
-    if (disposed || !perms.settings) return;
+    if (disposed) return;
+    // Terraria's password is what keeps strangers out; it has no list of names.
+    if (perms.players && !terraria) disposeWho = renderWho(who, serverId, phonePort ? "too" : "none");
+    if (!perms.settings) return;
     disposeFar = renderFar(far, serverId, {
-      rows: farRows,
+      rows: (address, phoneAddress) => {
+        drawPhones(phoneAddress);
+        return farRows(address);
+      },
+      phones: phonePort !== null,
       router: (box) => {
-        box.innerHTML = `<p class="inv-note">${escapeHtml(tf("inv_router_text", { port, address: lan ?? "—" }))}</p>`;
+        const address = lan ?? "—";
+        const ports = `TCP ${port}, TCP ${phonePort}, UDP ${phonePort}`;
+        const text = phonePort ? tf("inv_router_ports", { ports, address }) : tf("inv_router_text", { port, address });
+        box.innerHTML = `<p class="inv-note">${escapeHtml(text)}</p>`;
       },
     });
   });
-  // Terraria's password is what keeps strangers out; it has no list of names.
-  if (perms.players && !terraria) void loadWho();
-
   return () => {
     disposed = true;
     disposeFar?.();
+    disposeWho?.();
   };
 }

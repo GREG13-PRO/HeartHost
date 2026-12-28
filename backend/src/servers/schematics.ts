@@ -143,7 +143,7 @@ export interface PasteOptions {
   ignoreAir?: boolean;
 }
 
-const PLAYER_RE = /^[A-Za-z0-9_]{1,16}$/;
+const PLAYER_RE = /^\.?[A-Za-z0-9_]{1,16}$/;
 const WORLD_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
 /**

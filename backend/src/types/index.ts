@@ -25,6 +25,7 @@ export interface TimeMachineConfig {
 }
 
 export type HostedGameId =
+  | "minecraft-bedrock"
   | "valheim"
   | "terraria"
   | "core-keeper"
@@ -61,6 +62,8 @@ export interface HostedConfig {
   worldSize?: number;
   /** Where the game is installed, for a server that comes with it. */
   gameDir?: string;
+  /** "1.2.3.4:19132": what it is called outside, where players have to be told. */
+  publicAddress?: string;
 }
 
 export interface ServerEntry {
@@ -80,6 +83,8 @@ export interface ServerEntry {
   timeMachine: TimeMachineConfig;
   /** Set when it closes while nobody is in, and starts again when somebody comes. */
   sleep?: { locale: string };
+  /** For a Java server that phones can join too: the port they come in by. */
+  bedrock?: { port: number; publicAddress?: string };
   createdAt: string;
   updatedAt: string;
   order: number;

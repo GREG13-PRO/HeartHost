@@ -851,6 +851,14 @@ export const api = {
     const { access } = await request<{ access: AccessLists }>(`/servers/${serverId}/access`);
     return access;
   },
+  /** False when nobody has heard of a player by that name. */
+  async allowPhone(serverId: string, name: string, allowed: boolean): Promise<boolean> {
+    const { found } = await request<{ found: boolean }>(`/servers/${serverId}/access/phone`, {
+      method: "POST",
+      body: JSON.stringify({ name, allowed }),
+    });
+    return found;
+  },
   async setWhitelistMode(serverId: string, enabled: boolean): Promise<void> {
     await request(`/servers/${serverId}/access/whitelist-mode`, {
       method: "POST",

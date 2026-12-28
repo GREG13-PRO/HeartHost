@@ -7,6 +7,7 @@ import { recordAudit, SYSTEM_ACTOR } from "../audit/audit-log";
 import { gameState, hostedGame } from "../games/index";
 import type { PortRange } from "../games/game";
 import type { ServerEntry } from "../types";
+import { greetBedrock, readListing } from "./bedrock-door";
 import { isServerRunning, startServer, stopServer } from "./process-manager";
 import { readProperties } from "./properties";
 import { forgetPlayers, getCachedPlayers, refreshPlayers } from "./rcon-poller";
@@ -45,14 +46,23 @@ const propertiesOf = (entry: ServerEntry) => readProperties(path.join(entry.fold
 export function doorPorts(entry: ServerEntry): PortRange[] {
   if (entry.game !== "minecraft") {
     const game = hostedGame(entry.game);
+    if (game?.joinsOverHttp && entry.hosted?.port) return [{ protocol: "TCP", from: entry.hosted.port }];
     if (!game?.wakesOn || !entry.hosted?.port) return [];
     if (game.routerPorts) return game.routerPorts(entry.hosted);
     return [{ protocol: game.tunnel?.protocol === "udp" ? "UDP" : "TCP", from: entry.hosted.port }];
   }
   // Without RCON nobody can tell that it is empty. A proxy has no such file.
   const port = Number(propertiesOf(entry)["server-port"]);
-  return entry.rcon.enabled && port > 0 && port < 65536 ? [{ protocol: "TCP", from: port }] : [];
+  if (!entry.rcon.enabled || !(port > 0 && port < 65536)) return [];
+  return [{ protocol: "TCP", from: port }, ...(entry.bedrock ? [{ protocol: "TCP" as const, from: entry.bedrock.port }] : [])];
 }
+
+/** Where phones ask about it, which is a different conversation. */
+const phonePort = (entry: ServerEntry): number | undefined =>
+  entry.bedrock?.port ?? (hostedGame(entry.game)?.joinsOverHttp ? entry.hosted?.port : undefined);
+
+/** What the servers last said about themselves to phones. */
+const listings = new Map<string, Record<string, unknown>>();
 
 export const canSleep = (entry: ServerEntry): boolean => doorPorts(entry).length > 0;
 
@@ -272,6 +282,10 @@ export async function openDoor(entry: ServerEntry, wake: () => void): Promise<Do
           doors.push(await listenUdp(port, (data) => game!.wakesOn!(data), wake));
           continue;
         }
+        if (port === phonePort(entry)) {
+          doors.push(await listenTcp(port, greetBedrock(listings.get(entry.id) ?? null, text.asleep), wake));
+          continue;
+        }
         const greet: Greeter = game
           ? (socket, knock) =>
               socket.on("data", (data) => {
@@ -353,6 +367,9 @@ export async function putToSleep(entry: ServerEntry): Promise<void> {
   const night: Night = { door: null, wanted: false };
   nights.set(entry.id, night);
   try {
+    const phones = phonePort(entry);
+    const listing = phones && (await readListing(phones));
+    if (listing) listings.set(entry.id, listing);
     await stopServer(entry, undefined, true);
     if (nights.get(entry.id) !== night) return;
     if (night.wanted) {

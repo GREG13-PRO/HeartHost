@@ -1,6 +1,6 @@
 import { api, ApiError } from "../api";
 import { GAME_NOTE, presetLabel, presetOptions, problemText, renderInvite } from "../components/GamePanels";
-import { allowPlayer, PLAYER_NAME_RE } from "../components/InvitePanel";
+import { allowPlayer, GAMERTAG_RE, PLAYER_NAME_RE } from "../components/InvitePanel";
 import { showToast } from "../components/Toast";
 import { requestTour } from "../components/Tour";
 import { escapeHtml } from "../lib/escape";
@@ -39,6 +39,16 @@ const FIRST_START_TIMEOUT_MS = 8 * 60_000;
 const HOSTED_START_TIMEOUT_MS = 20 * 60_000;
 const MEMORY_CHOICES = [1024, 2048, 3072, 4096, 6144, 8192, 12288];
 
+/** Who a Minecraft server is for. Phones have a Minecraft of their own. */
+type Edition = "java" | "bedrock" | "both";
+const EDITIONS: Record<Edition, { label: LocaleKey; hint: LocaleKey }> = {
+  java: { label: "wz_ed_java", hint: "wz_ed_java_hint" },
+  bedrock: { label: "wz_ed_bedrock", hint: "wz_ed_bedrock_hint" },
+  both: { label: "wz_ed_both", hint: "wz_ed_both_hint" },
+};
+/** The ones Geyser, which lets phones in, can be added to. */
+const TAKES_PHONES = ["paper", "purpur"];
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const onWindows = navigator.userAgent.includes("Windows");
 
@@ -73,7 +83,8 @@ export function renderWizard(root: HTMLElement, options: WizardOptions): () => v
     dispose = render();
     root.closest("#main-content")?.scrollTo(0, 0);
   };
-  const ask = (game: Game, offers: Offers) => show(() => renderQuestions(root, options, game, offers, choose));
+  const ask = (game: Game, offers: Offers, edition?: Edition, name?: string) =>
+    show(() => renderQuestions(root, options, game, offers, choose, ask, edition, name));
   const choose = () => show(() => renderCatalog(root, { making: { first: options.first }, choose: ask }));
 
   const asked = wanted;
@@ -88,8 +99,16 @@ function renderQuestions(
   options: WizardOptions,
   game: Game,
   offers: Offers,
-  chooseAnother: () => void
+  chooseAnother: () => void,
+  askAgain: (game: Game, offers: Offers, edition: Edition, name: string) => void,
+  edition: Edition = game === "minecraft-bedrock" ? "bedrock" : "java",
+  typedName = t("wz_name_default")
 ): () => void {
+  const isMinecraft = game === "minecraft" || game === "minecraft-bedrock";
+  /** Mojang's server for phones only runs where the program offers it. */
+  const editions = (Object.keys(EDITIONS) as Edition[]).filter(
+    (one) => one !== "bedrock" || offers.games.some(({ id }) => id === "minecraft-bedrock")
+  );
   let disposed = false;
   let disposeInvite: (() => void) | null = null;
 
@@ -114,9 +133,25 @@ function renderQuestions(
         </div>
         <button type="button" class="btn" id="wz-other">${escapeHtml(t("wz_other_game"))}</button>
       </div>
+      ${
+        isMinecraft
+          ? `<fieldset class="field wz-editions">
+        <legend>${escapeHtml(t("wz_edition"))}</legend>
+        ${editions
+          .map(
+            (one) => `
+        <label class="wz-edition">
+          <input type="radio" name="wz-edition" value="${one}" ${one === edition ? "checked" : ""} />
+          <span><strong>${escapeHtml(t(EDITIONS[one].label))}</strong><small>${escapeHtml(t(EDITIONS[one].hint))}</small></span>
+        </label>`
+          )
+          .join("")}
+      </fieldset>`
+          : ""
+      }
       <div class="field">
         <label for="wz-name">${escapeHtml(t("wz_name"))}</label>
-        <input id="wz-name" maxlength="40" autocomplete="off" value="${escapeHtml(t("wz_name_default"))}" />
+        <input id="wz-name" maxlength="40" autocomplete="off" value="${escapeHtml(typedName)}" />
       </div>
       <div data-only="hosted" hidden>
         <div class="field" id="wz-preset-field">
@@ -140,8 +175,8 @@ function renderQuestions(
       </div>
       <div class="field" id="wz-player-field">
         <label for="wz-player">${escapeHtml(t("wz_player"))}</label>
-        <input id="wz-player" maxlength="16" autocomplete="off" spellcheck="false" />
-        <p class="wz-hint">${escapeHtml(t("wz_player_hint"))}</p>
+        <input id="wz-player" maxlength="20" autocomplete="off" spellcheck="false" />
+        <p class="wz-hint">${escapeHtml(t(game === "minecraft-bedrock" ? "be_name" : edition === "both" ? "be_player_hint" : "wz_player_hint"))}</p>
       </div>
       <details class="wz-more">
         <summary>${escapeHtml(t("kat_halado"))}</summary>
@@ -188,8 +223,16 @@ function renderQuestions(
   const memorySelect = part<HTMLSelectElement>("#wz-memory");
   const eulaBox = part<HTMLInputElement>("#wz-eula");
   const errorLine = part<HTMLElement>("#wz-error");
-  nameInput.select();
+  // Not after another edition was picked: whoever does it with the keys stays there.
+  if (typedName === t("wz_name_default")) nameInput.select();
   part("#wz-other").onclick = chooseAnother;
+  root.querySelectorAll<HTMLInputElement>("[name=wz-edition]").forEach((radio) => {
+    radio.onchange = () => {
+      const chosen = radio.value as Edition;
+      askAgain(chosen === "bedrock" ? "minecraft-bedrock" : "minecraft", offers, chosen, nameInput.value);
+      root.querySelector<HTMLInputElement>(`[name=wz-edition][value=${chosen}]`)?.focus();
+    };
+  });
 
   let types: ServerTypeOption[] = [];
   let defaults: InstallDefaults | null = null;
@@ -207,7 +250,7 @@ function renderQuestions(
     root.querySelectorAll<HTMLElement>("[data-only]").forEach((el) => (el.hidden = (el.dataset.only === "minecraft") !== (game === "minecraft")));
     // A proxy runs no world: there is nobody to let in and no licence to it.
     const world = game === "minecraft" && !isProxy();
-    part("#wz-player-field").hidden = !world;
+    part("#wz-player-field").hidden = !world && game !== "minecraft-bedrock";
     part("#wz-eula-row").hidden = !world;
     errorLine.textContent = "";
 
@@ -302,6 +345,7 @@ function renderQuestions(
     if (disposed) return;
     types = found;
     typeSelect.innerHTML = found
+      .filter(({ id }) => edition !== "both" || TAKES_PHONES.includes(id))
       .map(({ id, label }) => `<option value="${id}" ${id === "paper" ? "selected" : ""}>${escapeHtml(label)}</option>`)
       .join("");
   });
@@ -314,13 +358,14 @@ function renderQuestions(
     };
     fail("");
     const name = nameInput.value.trim();
-    const player = hosted || isProxy() ? "" : playerInput.value.trim();
+    const player = (hosted && game !== "minecraft-bedrock") || isProxy() ? "" : playerInput.value.trim();
     if (!name) return fail(t("wz_name"), nameInput);
     if (hosted) {
       if (!hosted.enoughDisk) return fail(tf("game_no_disk", { size: sizeText(hosted.neededGb * 1000) }));
       const gameDir = part<HTMLInputElement>("#wz-gamedir");
       if (hosted.ownCopy && !gameDir.value.trim()) return fail(tf("game_folder", { game: hosted.label }), gameDir);
       const licence = part<HTMLInputElement>("#wz-licence");
+      if (player && !GAMERTAG_RE.test(player)) return fail(t("be_name"), playerInput);
       if (hosted.licence && !licence.checked) return fail(t("licence_needed"), licence);
     } else {
       if (!versionSelect.value) return fail(t("valassz_verziot"), versionSelect);
@@ -466,6 +511,7 @@ function renderQuestions(
                 : { memoryMb: chosen.memoryMb, port: chosen.port, motd: chosen.name },
               rcon: chosen.proxy ? undefined : chosen.rcon,
               acceptEula: !chosen.proxy,
+              bedrock: edition === "both",
               progressId,
             });
       id = server.id;
@@ -505,7 +551,8 @@ function renderQuestions(
     requestTour();
     if (chosen.player) {
       try {
-        if (await allowPlayer(id, chosen.player)) await api.playerAction(id, chosen.player, "op");
+        if (game === "minecraft-bedrock") await api.allowPhone(id, chosen.player, true);
+        else if (await allowPlayer(id, chosen.player)) await api.playerAction(id, chosen.player, "op");
         else showToast(tf("inv_unknown", { name: chosen.player }), "error");
       } catch (err) {
         showToast(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), "error");

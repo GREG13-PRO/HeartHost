@@ -7,6 +7,10 @@
 > 7 Days to Die and Farming Simulator are new and have not been seen working
 > with a real server yet. The rest of this guide is about Minecraft.
 
+> **Friends on phones or tablets?** The wizard asks where you will play from. Pick
+> **both** and people on computers and phones share one world. This is new: the
+> servers have been tried, joining from a real phone has not.
+
 This guide assumes you have never run a Minecraft server before. It does not
 assume you know what a JAR file is, what `server.properties` does, or what a
 port number is for. Where those come up, they are explained once and then used.

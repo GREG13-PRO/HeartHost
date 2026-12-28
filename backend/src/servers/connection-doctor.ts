@@ -113,7 +113,7 @@ export function serverPort(entry: ServerEntry): number {
   return portOf(entry, readProperties(path.join(entry.folder, "server.properties")));
 }
 
-const PLAYER_RE = /^[A-Za-z0-9_]{1,16}$/;
+const PLAYER_RE = /^\.?[A-Za-z0-9_]{1,16}$/;
 
 export async function diagnoseConnection(
   entry: ServerEntry,

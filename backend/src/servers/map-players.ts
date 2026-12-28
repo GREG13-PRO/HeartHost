@@ -30,7 +30,7 @@ export interface PlayerPosition {
 
 // The same allowlist the moderation commands use. Names are interpolated into
 // an RCON command, so nothing outside this set may reach the server.
-const PLAYER_NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
+const PLAYER_NAME_RE = /^\.?[A-Za-z0-9_]{1,16}$/;
 
 // "Steve has the following entity data: [1.5d, 64.0d, -3.25d]"
 const POS_RE = /\[\s*(-?[\d.]+)d?,\s*(-?[\d.]+)d?,\s*(-?[\d.]+)d?\s*]/;

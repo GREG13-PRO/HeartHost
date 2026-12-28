@@ -228,7 +228,17 @@ async function startHosted(entry: ServerEntry, game: HostedGame, logFile: string
   }
 }
 
+/** One that phones can join too has to be told a few things first; see crossplay.ts. */
+async function phoneOptions(entry: ServerEntry): Promise<Record<string, string> | undefined> {
+  if (!entry.bedrock) return undefined;
+  const options = await (await import("./crossplay")).prepareCrossplay(entry);
+  if (shuttingDown) throw new Error("A program éppen leáll.");
+  return options;
+}
+
 export async function startServer(entry: ServerEntry): Promise<void> {
+  // Pressed again while the first one is still fetching something.
+  if (preparing.has(entry.id)) return;
   if (shuttingDown) throw new Error("A program éppen leáll.");
   const game = hostedGame(entry.game);
   if (game && !game.supported()) {
@@ -242,6 +252,15 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   intentionallyStopped.delete(entry.id);
   if (await isServerRunning(entry)) {
     return;
+  }
+  let options: Record<string, string> | undefined;
+  if (entry.bedrock) {
+    preparing.add(entry.id);
+    try {
+      options = await phoneOptions(entry);
+    } finally {
+      preparing.delete(entry.id);
+    }
   }
   // An answer from the previous run would make this one look ready at once.
   (await import("./rcon-poller")).forgetPlayers(entry.id);
@@ -266,7 +285,7 @@ export async function startServer(entry: ServerEntry): Promise<void> {
     // No screen means the dashboard owns the process itself - see
     // process-direct for what that costs and why it is right there.
     if (game) await startHosted(entry, game, logFile);
-    else startDirect(entry, logFile);
+    else startDirect(entry, logFile, undefined, options);
     void notify("server.started", `${entry.name} elindult.`);
     return;
   }
@@ -279,7 +298,7 @@ export async function startServer(entry: ServerEntry): Promise<void> {
     // missing/"dumb" - give the session a real one from the start so screen
     // never has to guess at terminal capabilities later when a display
     // attaches (see console-stream.ts for the full explanation).
-    { env: { ...process.env, TERM: "xterm-256color" } }
+    { env: { ...process.env, TERM: "xterm-256color", ...options } }
   );
   void notify("server.started", `${entry.name} elindult.`);
 }

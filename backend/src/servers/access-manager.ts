@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { writeProperties } from "./properties";
+import { allowlistFile, bedrockProperties } from "../games/bedrock";
+import { readProperties, writeProperties } from "./properties";
 import type { ServerEntry } from "../types";
 
 export interface AccessEntry {
@@ -55,6 +56,8 @@ async function readJsonList(folder: string, filename: string): Promise<AccessEnt
   }
 }
 
+const isBedrock = (entry: ServerEntry) => entry.game === "minecraft-bedrock";
+
 function readWhitelistEnforced(folder: string): boolean {
   const file = path.join(folder, "server.properties");
   if (!fs.existsSync(file)) return false;
@@ -66,6 +69,15 @@ function readWhitelistEnforced(folder: string): boolean {
 }
 
 export async function readAccessLists(entry: ServerEntry): Promise<AccessLists> {
+  if (isBedrock(entry)) {
+    return {
+      whitelist: await readJsonList(path.dirname(allowlistFile(entry)), path.basename(allowlistFile(entry))),
+      bannedPlayers: [],
+      bannedIps: [],
+      whitelistEnforced: readProperties(bedrockProperties(entry))["allow-list"] !== "false",
+      supported: true,
+    };
+  }
   const [whitelist, bannedPlayers, bannedIps] = await Promise.all([
     readJsonList(entry.folder, "whitelist.json"),
     readJsonList(entry.folder, "banned-players.json"),
@@ -87,11 +99,11 @@ export async function readAccessLists(entry: ServerEntry): Promise<AccessLists> 
  * drifting away from the server's real one (see rcon-sync).
  */
 export function setWhitelistEnforced(entry: ServerEntry, enabled: boolean): void {
-  const file = path.join(entry.folder, "server.properties");
+  const file = isBedrock(entry) ? bedrockProperties(entry) : path.join(entry.folder, "server.properties");
   if (!fs.existsSync(file)) {
     throw new Error("Ennek a szervernek nincs server.properties fájlja (proxy?), a whitelist itt nem értelmezhető.");
   }
-  writeProperties(file, { "white-list": String(enabled) });
+  writeProperties(file, { [isBedrock(entry) ? "allow-list" : "white-list"]: String(enabled) });
 }
 
 export function setPropertiesFileExists(entry: ServerEntry): boolean {

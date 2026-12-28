@@ -38,11 +38,11 @@ export interface ChatMessage {
 const LINE_RE = /^\[(\d{2}:\d{2}:\d{2})(?:\s+\w+)?\](?:\s*\[[^\]]*\])?:\s?(.*)$/;
 
 /** `<Steve> hello` - the vanilla chat format. */
-const CHAT_RE = /^<([A-Za-z0-9_]{1,16})>\s(.*)$/;
+const CHAT_RE = /^<(\.?[A-Za-z0-9_]{1,16})>\s(.*)$/;
 /** `* Steve waves` - what /me produces. */
-const ME_RE = /^\*\s([A-Za-z0-9_]{1,16})\s(.+)$/;
-const JOIN_RE = /^([A-Za-z0-9_]{1,16}) joined the game$/;
-const LEAVE_RE = /^([A-Za-z0-9_]{1,16}) left the game$/;
+const ME_RE = /^\*\s(\.?[A-Za-z0-9_]{1,16})\s(.+)$/;
+const JOIN_RE = /^(\.?[A-Za-z0-9_]{1,16}) joined the game$/;
+const LEAVE_RE = /^(\.?[A-Za-z0-9_]{1,16}) left the game$/;
 
 /**
  * Death messages, as a subset.
@@ -82,7 +82,7 @@ const DEATH_PHRASES = [
 ];
 
 const DEATH_RE = new RegExp(
-  `^([A-Za-z0-9_]{1,16})(${DEATH_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`
+  `^(\\.?[A-Za-z0-9_]{1,16})(${DEATH_PHRASES.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`
 );
 
 /** Colour codes and the ANSI the console wrapper adds. */

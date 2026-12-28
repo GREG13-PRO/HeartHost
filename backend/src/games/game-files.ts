@@ -124,7 +124,7 @@ export async function freePort(
   isFree: (port: number) => Promise<boolean>
 ): Promise<number> {
   const taken = new Set(
-    others.flatMap(({ hosted }) => [hosted?.port, hosted?.queryPort, hosted?.filePort, hosted?.controlPort])
+    others.flatMap(({ hosted, bedrock }) => [bedrock?.port, hosted?.port, hosted?.queryPort, hosted?.filePort, hosted?.controlPort])
   );
   for (let port = first; port < first + 200; port += step) {
     if (!taken.has(port) && (await isFree(port))) return port;

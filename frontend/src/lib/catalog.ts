@@ -40,6 +40,7 @@ const list = (category: Category, status: Status, names: string): CatalogGame[] 
 
 export const CATALOG: CatalogGame[] = [
   { name: "Minecraft", category: "building", status: "ready", game: "minecraft", also: "java paper fabric forge spigot mod" },
+  { name: "Minecraft Bedrock", category: "building", status: "ready", game: "minecraft-bedrock", also: "pe mobil telefon tablet xbox" },
   { name: "Valheim", category: "survival", status: "ready", game: "valheim", also: "viking" },
   { name: "Terraria", category: "building", status: "ready", game: "terraria" },
   { name: "Core Keeper", category: "building", status: "ready", game: "core-keeper" },
@@ -68,7 +69,7 @@ export const CATALOG: CatalogGame[] = [
   ...list(
     "building",
     "planned",
-    "Minecraft Bedrock=pe mobil telefon xbox|Satisfactory|Factorio|Space Engineers|ASTRONEER|Eco|Empyrion – Galactic Survival|Avorion"
+    "Satisfactory|Factorio|Space Engineers|ASTRONEER|Eco|Empyrion – Galactic Survival|Avorion"
   ),
   ...list("building", "account", "Starbound"),
   ...list("building", "unknown", "Hytale|Medieval Engineers|Craftopia|Ylands"),

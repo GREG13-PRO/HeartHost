@@ -4703,6 +4703,68 @@ table.file-table tr.file-row:hover {
   font-weight: 500;
 }
 
+/* Which Minecraft it is for: one line each, the whole of which can be pressed. */
+.wz-editions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wz-editions legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.wz .wz-edition {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.wz .wz-edition:hover {
+  background: var(--bg-inset);
+}
+
+.wz .wz-edition:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--bg-inset);
+}
+
+.wz .wz-edition input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.wz-edition strong,
+.wz-edition small {
+  display: block;
+}
+
+.wz-edition strong {
+  font-weight: 500;
+}
+
+.wz-edition small {
+  margin-top: 1px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .wz-hint {
   margin: 5px 0 0;
   font-size: 13px;
@@ -5190,6 +5252,20 @@ table.file-table tr.file-row:hover {
 .inv-add {
   display: flex;
   gap: 10px;
+}
+
+.inv-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.inv-add select {
+  flex: none;
+  width: auto;
+}
+
+.inv-add .btn {
+  flex: none;
 }
 
 /* The tour: everything dimmed except the one thing it is talking about. */

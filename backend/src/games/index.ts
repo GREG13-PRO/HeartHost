@@ -1,4 +1,5 @@
 import { arkAscended, arkEvolved } from "./ark";
+import { bedrock } from "./bedrock";
 import { coreKeeper } from "./core-keeper";
 import { farming17, farming19, farming22, farming25 } from "./farming";
 import { emptyState, type GameState, type HostedGame } from "./game";
@@ -12,6 +13,7 @@ import type { Game, ServerEntry } from "../types";
 
 /** Every game besides Minecraft, in the order they are offered. */
 export const HOSTED_GAMES: HostedGame[] = [
+  bedrock,
   valheim,
   terraria,
   coreKeeper,

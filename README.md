@@ -21,6 +21,22 @@ megmutatja a címet, amit elküldhetsz a barátaidnak, és azt, hogy ki léphet 
 A telepítő nincs aláírva, ezért a Windows figyelmeztethet: **További információ** →
 **Futtatás mindenképp**.
 
+### Telefonról is
+
+Minecraftnál a varázsló megkérdezi, honnan fogtok játszani:
+
+- **Számítógépről (Java)**, Windowson és Linuxon is;
+- **Telefonról, tabletről (Bedrock)**, a Mojang saját Bedrock-szerverével, egyelőre
+  csak Windowson;
+- **Mindkettőről, közös világban**: egy Java-szerver, amelyre a Geyser, a Floodgate
+  és a ViaVersion telefonról is beenged. Ezeket a program letölti és frissíti.
+
+A telefonos játékosok az Xbox-fiókjuk nevével kerülnek a listára. A konzolos
+Minecraft általában nem enged szervercímet beírni.
+
+A szerverek indulását és a belépési listát kipróbáltuk, valódi telefonnal és
+távolról, nyilvános címmel belépni viszont még nem.
+
 ### Más játékok
 
 Windowson a varázsló elején kiválaszthatod, melyik játékhoz készüljön a szerver.

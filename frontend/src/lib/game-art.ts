@@ -29,13 +29,12 @@ const TRACTOR = line(
 );
 const farming = (tag: string): Art => ({ from: "#7cb518", to: "#2f7d32", shape: TRACTOR, tag });
 
+const CUBE =
+  '<path d="M12 2.8l8.2 4.6L12 12 3.8 7.4z"/><path opacity=".78" d="M3.4 8.9l7.9 4.4v8.6l-7.9-4.5z"/><path opacity=".55" d="M20.6 8.9l-7.9 4.4v8.6l7.9-4.5z"/>';
+
 const ART: Record<Game, Art> = {
-  minecraft: {
-    from: "#5fb84a",
-    to: "#2c7a3f",
-    shape:
-      '<path d="M12 2.8l8.2 4.6L12 12 3.8 7.4z"/><path opacity=".78" d="M3.4 8.9l7.9 4.4v8.6l-7.9-4.5z"/><path opacity=".55" d="M20.6 8.9l-7.9 4.4v8.6l7.9-4.5z"/>',
-  },
+  minecraft: { from: "#5fb84a", to: "#2c7a3f", shape: CUBE },
+  "minecraft-bedrock": { from: "#4f8f6b", to: "#23574a", shape: CUBE },
   valheim: {
     from: "#4d9bb8",
     to: "#234a6b",

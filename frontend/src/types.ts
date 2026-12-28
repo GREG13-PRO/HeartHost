@@ -30,6 +30,7 @@ export interface TimelineSnapshot {
 }
 
 export type HostedGame =
+  | "minecraft-bedrock"
   | "valheim"
   | "terraria"
   | "core-keeper"
@@ -112,6 +113,8 @@ export interface ServerEntry {
   crashRestart: CrashRestartConfig;
   timeMachine: TimeMachineConfig;
   sleep?: { locale: string };
+  /** For a Java server that phones can join too: the port they come in by. */
+  bedrock?: { port: number };
   createdAt: string;
   updatedAt: string;
   order: number;
@@ -293,6 +296,8 @@ export interface ServerInstallInput {
   rcon?: { enabled: boolean; port: number; password: string };
   /** The person creating the server accepted Mojang's EULA. */
   acceptEula?: boolean;
+  /** Lets phones and tablets in as well. Only for Paper and Purpur. */
+  bedrock?: boolean;
   /** Made up by the caller, to ask how far it has got while it waits. */
   progressId?: string;
 }
@@ -544,6 +549,8 @@ export interface TunnelState {
   claimed: boolean;
   claimUrl: string | null;
   address: string | null;
+  /** For phones, where a server has a way in of its own for them. */
+  phoneAddress?: string | null;
   /** A code the interface explains, or a plain sentence. */
   problem: string | null;
   agentVersion: string;

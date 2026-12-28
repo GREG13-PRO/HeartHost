@@ -45,6 +45,7 @@ import {
 import { getCachedPlayers, refreshPlayers } from "./rcon-poller";
 import { createBackup, listBackups, restoreBackup, deleteBackup, resolveBackupPath } from "./backup-manager";
 import { readAccessLists, setWhitelistEnforced } from "./access-manager";
+import { allowFromPhone, GAMERTAG_RE } from "./phone-players";
 import { listArchivedLogs, readArchivedLog, deleteArchivedLog } from "./console-archive";
 import {
   hasLuckPerms,
@@ -184,10 +185,12 @@ export const serversRouter = Router();
  */
 const ANY_GAME =
   /^\/(?:start|stop|restart|kill|start-problem|resource-history|players|presence|game|(?:backups|schedules|console-logs|files|tunnel|router)(?:\/.*)?)?\/?$/;
+/** The Bedrock edition keeps a list of who may come in, too. */
+const BEDROCK_TOO = /^\/access(?:\/(?:phone|whitelist-mode))?\/?$/;
 
 serversRouter.use("/:id", (req, res, next) => {
   const entry = serverRegistry.get(req.params.id);
-  if (entry && entry.game !== "minecraft" && !ANY_GAME.test(req.path)) {
+  if (entry && entry.game !== "minecraft" && !ANY_GAME.test(req.path) && !(entry.game === "minecraft-bedrock" && BEDROCK_TOO.test(req.path))) {
     res.status(400).json({ error: "Ez a művelet csak Minecraft-szervernél érhető el." });
     return;
   }
@@ -218,7 +221,7 @@ function requireAnyPermission(req: Request, res: Response, next: NextFunction) {
 // anything else so a player name can never be used to smuggle extra
 // commands into the console (the name is concatenated into a command string
 // sent verbatim via `screen -X stuff`).
-const PLAYER_NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
+const PLAYER_NAME_RE = /^\.?[A-Za-z0-9_]{1,16}$/;
 
 // Plain vanilla commands so these work regardless of which plugins (if any)
 // a given server has installed.
@@ -2072,11 +2075,33 @@ serversRouter.post("/:id/access/whitelist-mode", requirePermission("players"), a
   try {
     setWhitelistEnforced(entry, enabled);
     if (await isServerRunning(entry)) {
-      await sendCommand(entry, `whitelist ${enabled ? "on" : "off"}`);
+      await sendCommand(entry, `${entry.game === "minecraft-bedrock" ? "allowlist" : "whitelist"} ${enabled ? "on" : "off"}`);
     }
     res.json({ ok: true, enabled });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
+  }
+});
+
+/** Somebody who plays on a phone or a tablet, by the name of their account. */
+serversRouter.post("/:id/access/phone", requirePermission("players"), async (req, res) => {
+  const entry = serverRegistry.get(req.params.id);
+  if (!entry || (entry.game !== "minecraft-bedrock" && !entry.bedrock)) {
+    res.status(404).json({ error: "Server not found" });
+    return;
+  }
+  const { name, allowed } = req.body ?? {};
+  // One on the list already may have been put there by hand, whatever it is.
+  const known = (await readAccessLists(entry)).whitelist.some((person) => person.name === name);
+  if (typeof name !== "string" || !(known || GAMERTAG_RE.test(name))) {
+    res.status(400).json({ error: "Érvénytelen játékosnév." });
+    return;
+  }
+  try {
+    res.json({ found: await allowFromPhone(entry, name, allowed !== false) });
+  } catch (err) {
+    console.error("[phone-players]", err);
+    res.status(502).json({ error: "Most nem sikerült megkeresni ezt a játékost. Próbáld újra kicsit később." });
   }
 });
 

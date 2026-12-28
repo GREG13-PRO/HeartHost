@@ -381,7 +381,7 @@ async function checkPlugins(entry: ServerEntry, findings: Finding[]): Promise<vo
 }
 
 // "Steve[/1.2.3.4:56789] logged in with entity id"
-const LOGIN_RE = /: ([A-Za-z0-9_]{1,16})\[\/([0-9a-fA-F.:]+):\d+] logged in with entity id/;
+const LOGIN_RE = /: (\.?[A-Za-z0-9_]{1,16})\[\/([0-9a-fA-F.:]+):\d+] logged in with entity id/;
 // A connection that never got as far as logging in.
 const REFUSED_RE = /Disconnecting|lost connection: (Failed to verify|Internal Exception|Timed out)/;
 

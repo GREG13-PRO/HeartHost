@@ -425,4 +425,12 @@ export const ENGLISH: [hungarian: string, english: string][] = [
   ["Figyel a {0}-es porton", "Listening on port {0}"],
   ["A MOTD legfeljebb {0} karakter lehet.", "The MOTD can be at most {0} characters."],
   ["Enyhe lag: a legrosszabb TPS {0}.", "Slight lag: the worst TPS is {0}."],
+  ["Telefonos játékosokat csak Paper vagy Purpur szerver tud fogadni.", "Only a Paper or Purpur server can take players on phones."],
+  ["Ez a Minecraft-verzió túl régi ahhoz, hogy telefonról is lehessen rá csatlakozni. Válassz újabbat.", "This version of Minecraft is too old for phones to join. Choose a newer one."],
+  ["A telefonos csatlakozáshoz való bővítményeket nem sikerült letölteni. Ellenőrizd az internetet, és próbáld újra.", "The plugins that let phones join could not be downloaded. Check the internet connection and try again."],
+  ["A letöltött Bedrock-szerveren nincs rajta a Microsoft aláírása, ezért nem indítható el.", "The downloaded Bedrock server does not carry Microsoft's signature, so it will not be started."],
+  ["A Mojang nem mondta meg, melyik a legújabb Bedrock-szerver.", "Mojang did not say which Bedrock server is the newest."],
+  ["A Bedrock-szervert nem sikerült letölteni. Ellenőrizd az internetet, és próbáld újra.", "The Bedrock server could not be downloaded. Check the internet connection and try again."],
+  ["A Bedrock-szerver nincs letöltve.", "The Bedrock server has not been downloaded."],
+  ["Most nem sikerült megkeresni ezt a játékost. Próbáld újra kicsit később.", "This player could not be looked up just now. Try again a little later."],
 ];

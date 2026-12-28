@@ -24,6 +24,8 @@ export interface HostedGame {
   joinBy: "code" | "address";
   /** For games that can be joined through an address from playit.gg. */
   tunnel?: TunnelKind;
+  /** Tells players itself where to go, so it has to know its address outside. */
+  announces?: boolean;
   /** What a router has to let through for friends from outside. */
   routerPorts?(config: HostedConfig): PortRange[];
   /** Whether the server reads commands from its console. */
@@ -91,6 +93,8 @@ export interface HostedGame {
   wakesOn?(data: Buffer): boolean;
   /** Tells somebody who came over TCP why they are not let in, in the game's words. */
   turnAway?(text: string): Buffer;
+  /** Asked over HTTP by those who want in; it can sleep then too. See bedrock-door.ts. */
+  joinsOverHttp?: boolean;
   /** Has a running one write its world out, for a backup that is up to date. */
   saveNow?(entry: ServerEntry, type: (command: string) => void): Promise<void>;
 }
@@ -98,7 +102,8 @@ export interface HostedGame {
 export interface TunnelKind {
   /** What playit.gg calls the game, or null for a plain port. */
   type: string | null;
-  protocol: "tcp" | "udp";
+  /** Both means the same port number for the two of them. */
+  protocol: "tcp" | "udp" | "both";
   /** The game has trouble with names, so its address is given in numbers. */
   byIp?: boolean;
   /** How many ports in a row it needs, when that is more than one. */

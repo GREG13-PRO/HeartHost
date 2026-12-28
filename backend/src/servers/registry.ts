@@ -214,6 +214,26 @@ class ServerRegistry {
     return updated;
   }
 
+  /** Where phones get in, and what that is called outside. */
+  setBedrock(id: string, bedrock: ServerEntry["bedrock"]): ServerEntry {
+    this.ensureLoaded();
+    const existing = this.entries.get(id);
+    if (!existing) throw new Error(`Server not found: ${id}`);
+    const updated = { ...existing, bedrock, updatedAt: new Date().toISOString() };
+    this.entries.set(id, updated);
+    this.persist();
+    return updated;
+  }
+
+  /** For the servers that tell players their address; used from the next start on. */
+  setPublicAddress(id: string, publicAddress: string | undefined): void {
+    const entry = this.get(id);
+    const now = entry?.hosted ?? entry?.bedrock;
+    if (!entry || !now || now.publicAddress === publicAddress) return;
+    if (entry.hosted) this.updateHosted(id, entry.name, { ...entry.hosted, publicAddress });
+    else this.setBedrock(id, { ...entry.bedrock!, publicAddress });
+  }
+
   /** Whether it sleeps while it is empty, and the language it tells friends so in. */
   setSleep(id: string, sleep: ServerEntry["sleep"]): ServerEntry {
     this.ensureLoaded();

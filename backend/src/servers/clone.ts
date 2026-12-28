@@ -80,7 +80,7 @@ export async function cloneServer(source: ServerEntry, name: string): Promise<Se
     });
   }
 
-  return serverRegistry.create({
+  const clone = serverRegistry.create({
     name,
     folder: target,
     startScript: source.startScript,
@@ -89,4 +89,7 @@ export async function cloneServer(source: ServerEntry, name: string): Promise<Se
     // listener is not something to do silently.
     rcon: { enabled: false, host: source.rcon.host, port: nextFreePort(Math.max(...usedRcon, 25575) + 1, usedRcon), password: "" },
   });
+  if (!source.bedrock) return clone;
+  const usedByPhones = new Set(entries.flatMap(({ bedrock, hosted }) => [bedrock?.port ?? 0, hosted?.port ?? 0]));
+  return serverRegistry.setBedrock(clone.id, { port: nextFreePort(19132, usedByPhones) });
 }

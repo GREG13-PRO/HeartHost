@@ -19,7 +19,7 @@ import type { ServerEntry } from "../types";
  */
 
 // "Steve[/1.2.3.4:56789] logged in with entity id"
-const LOGIN_RE = /([A-Za-z0-9_]{1,16})\[\/([0-9a-fA-F.:]+):\d+] logged in/;
+const LOGIN_RE = /(\.?[A-Za-z0-9_]{1,16})\[\/([0-9a-fA-F.:]+):\d+] logged in/;
 /**
  * The time is looked for separately rather than being part of the match.
  *

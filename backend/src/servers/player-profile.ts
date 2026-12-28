@@ -237,7 +237,7 @@ async function readOps(entry: ServerEntry): Promise<string[]> {
   }
 }
 
-const NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
+const NAME_RE = /^\.?[A-Za-z0-9_]{1,16}$/;
 
 export class ProfileError extends Error {}
 

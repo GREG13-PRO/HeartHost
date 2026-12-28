@@ -28,7 +28,7 @@ export const isFarming = (game: Game): boolean => game.startsWith("farming-");
 
 /** Whether its console can be typed into. The others only print. */
 export const gameTakesCommands = (serverId: string): boolean =>
-  ["minecraft", "terraria"].includes(gameOf(serverId));
+  ["minecraft", "minecraft-bedrock", "terraria"].includes(gameOf(serverId));
 
 /** "2 GB" the way the reader's language writes it. */
 export function sizeText(mb: number): string {

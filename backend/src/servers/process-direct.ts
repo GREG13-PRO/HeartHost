@@ -118,7 +118,12 @@ export function followFile(file: () => string | null, onData: (chunk: Buffer) =>
   };
 }
 
-export function startDirect(entry: ServerEntry, logFile: string, launch?: DirectLaunch): void {
+export function startDirect(
+  entry: ServerEntry,
+  logFile: string,
+  launch?: DirectLaunch,
+  extraEnv?: Record<string, string>
+): void {
   if (isRunningDirect(entry)) return;
 
   const { command, args } = launch ?? launcher(entry.startScript);
@@ -132,7 +137,7 @@ export function startDirect(entry: ServerEntry, logFile: string, launch?: Direct
     // screen's `stuff`.
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
-    env: { ...process.env, TERM: "xterm-256color", ...launch?.env },
+    env: { ...process.env, TERM: "xterm-256color", ...launch?.env, ...extraEnv },
   });
 
   child.stderr?.pipe(log, { end: false });
