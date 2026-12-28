@@ -8,6 +8,7 @@ import { analyseIps } from "./ip-analysis";
 import { readAccessLists } from "./access-manager";
 import { recentChat, type ChatMessage } from "./chat";
 import { getCachedPlayers } from "./rcon-poller";
+import { playerFile, worldDir } from "./world-layout";
 import type { ServerEntry } from "../types";
 
 const gunzip = promisify(zlib.gunzip);
@@ -82,10 +83,6 @@ export interface PlayerProfileSummary {
 
 const GAMEMODES = ["survival", "creative", "adventure", "spectator"];
 
-function worldDir(entry: ServerEntry): string {
-  return path.join(entry.folder, "world");
-}
-
 interface CacheEntry {
   uuid: string;
   name: string;
@@ -133,8 +130,8 @@ interface PlayerDat {
 }
 
 async function readPlayerDat(entry: ServerEntry, uuid: string): Promise<PlayerDat | null> {
-  const file = path.join(worldDir(entry), "playerdata", `${uuid}.dat`);
-  if (!fs.existsSync(file)) return null;
+  const file = playerFile(worldDir(entry), "data", `${uuid}.dat`);
+  if (!file) return null;
   try {
     const raw = await fsp.readFile(file);
     const nbt = raw[0] === 0x1f && raw[1] === 0x8b ? await gunzip(raw) : raw;
@@ -185,8 +182,8 @@ async function readStats(entry: ServerEntry, uuid: string): Promise<PlayerStats>
     damageTaken: null,
     jumps: null,
   };
-  const file = path.join(worldDir(entry), "stats", `${uuid}.json`);
-  if (!fs.existsSync(file)) return empty;
+  const file = playerFile(worldDir(entry), "stats", `${uuid}.json`);
+  if (!file) return empty;
   try {
     const raw = JSON.parse(await fsp.readFile(file, "utf-8")) as {
       stats?: Record<string, Record<string, number>>;

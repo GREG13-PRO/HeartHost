@@ -365,8 +365,14 @@ export const closeRouter = (serverId: string): Promise<RouterState> =>
   inTurn(async () => {
     const opening = openings.get(serverId);
     if (opening) await closePorts(opening.gateway, opening.ports);
+    const address = states.get(serverId)?.address;
     openings.delete(serverId);
     states.delete(serverId);
+    // The same address may still be in use through a tunnel, which names it again.
+    const entry = serverRegistry.get(serverId);
+    if (address && entry?.hosted?.publicAddress === `${address}:${entry?.hosted?.port}`) {
+      serverRegistry.setPublicAddress(serverId, undefined);
+    }
     await setEnabled(serverId, false);
     return routerState(serverId);
   });

@@ -16,7 +16,7 @@ const { t } = require("./strings");
  * there are certificates to sign with.
  */
 
-const RELEASES_API = "https://api.github.com/repos/GREG13-PRO/mc-dashboard/releases/latest";
+const RELEASES_API = "https://api.github.com/repos/GREG13-PRO/HeartHost/releases/latest";
 
 /** Which published build this machine can actually install. */
 function platformKey() {

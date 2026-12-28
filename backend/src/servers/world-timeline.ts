@@ -7,6 +7,7 @@ import { serverRegistry } from "./registry";
 import { isServerRunning, sendCommand } from "./process-manager";
 import type { ServerEntry } from "../types";
 import { endSleep } from "./sleep";
+import { levelName, regionDirs, type Dimension } from "./world-layout";
 
 /**
  * Minute-by-minute world snapshots you can scrub back through.
@@ -62,9 +63,10 @@ async function hashFile(file: string): Promise<string> {
 async function worldFiles(entry: ServerEntry): Promise<string[]> {
   const out: string[] = [];
   let roots: string[];
+  const active = levelName(entry);
   try {
     roots = (await fsp.readdir(entry.folder, { withFileTypes: true }))
-      .filter((d) => d.isDirectory() && WORLD_DIR_RE.test(d.name))
+      .filter((d) => d.isDirectory() && (d.name === active || WORLD_DIR_RE.test(d.name)))
       .map((d) => d.name);
   } catch {
     return out;
@@ -232,19 +234,6 @@ export async function restoreSnapshot(entry: ServerEntry, id: string): Promise<n
 
 // ------------------------------------------------------------------- rewinding
 
-/**
- * The relative region folders each dimension can live in.
- *
- * The same list map-service uses, kept here rather than imported because
- * importing it the other way round would make the map depend on the time
- * machine - and the map has to work with the time machine switched off.
- */
-const DIMENSION_REGION_DIRS: Record<string, string[]> = {
-  overworld: ["world/region"],
-  nether: ["world_nether/DIM-1/region", "world/DIM-1/region"],
-  end: ["world_the_end/DIM1/region", "world/DIM1/region"],
-};
-
 async function readManifest(entry: ServerEntry, id: string): Promise<Manifest> {
   if (!/^[\d-]+T[\d-]+Z?$/.test(id)) throw new TimelineError("Invalid snapshot id");
   const file = path.join(snapshotsDir(entry), `${id}.json`);
@@ -268,21 +257,23 @@ async function readManifest(entry: ServerEntry, id: string): Promise<Manifest> {
 export async function materialiseRegions(
   entry: ServerEntry,
   id: string,
-  dim: string
+  dim: Dimension
 ): Promise<string | null> {
   const manifest = await readManifest(entry, id);
-  const prefixes = DIMENSION_REGION_DIRS[dim] ?? [];
-  const wanted = Object.entries(manifest.files).filter(([rel]) =>
-    prefixes.some((p) => rel.startsWith(`${p}/`)) && rel.endsWith(".mca")
-  );
-  if (wanted.length === 0) return null;
+  const files = Object.entries(manifest.files).filter(([rel]) => rel.endsWith(".mca"));
+  // The first layout that has anything, as the live map does it. A manifest written
+  // on Windows has backslashes in its paths.
+  const wanted = regionDirs(levelName(entry), dim)
+    .map((dir) => files.filter(([rel]) => path.posix.dirname(rel.replace(/\\/g, "/")) === dir))
+    .find((found) => found.length > 0);
+  if (!wanted) return null;
 
   const out = path.join(timelineDir(entry), "materialised", id, dim);
   await fsp.mkdir(out, { recursive: true });
   for (const [rel, { hash }] of wanted) {
     const object = path.join(objectsDir(entry), hash);
     if (!fs.existsSync(object)) continue;
-    const target = path.join(out, path.basename(rel));
+    const target = path.join(out, path.posix.basename(rel.replace(/\\/g, "/")));
     if (fs.existsSync(target)) continue;
     try {
       await fsp.link(object, target);

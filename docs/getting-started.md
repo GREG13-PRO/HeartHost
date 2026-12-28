@@ -2,10 +2,9 @@
 
 > **Want a server for another game?** On Windows, pick one at the top of the
 > wizard, or open **See all games**. Hearthost asks for little more than a name,
-> then shows what to send your friends so they can join. The servers of Valheim,
-> Terraria, Core Keeper, Palworld, Rust and TeamSpeak have been tried. ARK,
-> 7 Days to Die and Farming Simulator are new and have not been seen working
-> with a real server yet. The rest of this guide is about Minecraft.
+> then shows what to send your friends so they can join. Most of these servers
+> have been tried; the [list of games](../README.md#games) says which ones, and
+> Hearthost tells you when a game is still new and untried. The rest of this guide is about Minecraft.
 
 > **Friends on phones or tablets?** The wizard asks where you will play from. Pick
 > **both** and people on computers and phones share one world. This is new: the
@@ -64,7 +63,7 @@ knowledge of the command line.
 
 ### On Windows
 
-1. Open the [latest release](https://github.com/GREG13-PRO/mc-dashboard/releases/latest)
+1. Open the [latest release](https://github.com/GREG13-PRO/HeartHost/releases/latest)
    and download the file that starts with `Hearthost.Setup`.
 2. Run it. The installer is not signed, so Windows may warn you: choose
    **More info**, then **Run anyway**.
@@ -80,8 +79,8 @@ On the Linux machine:
 ```bash
 sudo apt update
 sudo apt install -y git screen nodejs npm openjdk-21-jre-headless
-git clone https://github.com/GREG13-PRO/mc-dashboard.git
-cd mc-dashboard
+git clone https://github.com/GREG13-PRO/HeartHost.git
+cd Hearthost
 npm install
 npm run build
 ```
@@ -117,7 +116,7 @@ accounts for other people later, under **Manage**.
 
 > **Keep it running after you close the terminal.** The commands above stop
 > when you shut the terminal window. To keep the dashboard running for good,
-> the repository's main README has the systemd service file to install.
+> the [technical guide](advanced.md#running-it-as-a-service) shows how to install it as a service.
 
 ---
 

@@ -45,6 +45,7 @@ export const GAME_NOTE: Partial<Record<Game, LocaleKey>> = {
   "farming-19": "fs_note",
   "farming-22": "fs_note",
   "farming-25": "fs_note",
+  "the-forest": "saves_note",
 };
 
 export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
@@ -63,6 +64,18 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   "farming-19": "fs_card_text",
   "farming-22": "fs_card_text",
   "farming-25": "fs_card_text",
+  avorion: "pw_card_text",
+  "v-rising": "pw_card_text",
+  "sons-of-the-forest": "pw_card_text",
+  "the-forest": "pw_card_text",
+  "abiotic-factor": "pw_card_text",
+  enshrouded: "pw_card_text",
+  "project-zomboid": "pw_card_text",
+  satisfactory: "pw_card_text",
+  "counter-strike-source": "rust_card_text",
+  "garrys-mod": "rust_card_text",
+  "team-fortress-2": "rust_card_text",
+  wreckfest: "pw_card_text",
 };
 
 const PROBLEM_TEXT: Record<StartProblem, LocaleKey> = {
@@ -92,8 +105,10 @@ interface DirectJoin {
   split?: boolean;
   /** What to type in front of the address. */
   before?: string;
-  /** The password goes into the same line. */
+  /** The password goes into the same line, after a question mark. */
   oneLine?: boolean;
+  /** The same, after these words. */
+  after?: string;
   /** Found by its name in the game's own list. */
   named?: boolean;
   /** What to know about joining through playit.gg. */
@@ -113,6 +128,18 @@ const DIRECT: Partial<Record<Game, DirectJoin>> = {
   "farming-19": { how: "fs_how" },
   "farming-22": { how: "fs_how" },
   "farming-25": { how: "fs_how" },
+  avorion: { how: "av_how" },
+  "v-rising": { how: "vr_how" },
+  "sons-of-the-forest": { how: "sf_how" },
+  "the-forest": { how: "fav_how" },
+  "abiotic-factor": { how: "af_how" },
+  enshrouded: { how: "fav_how" },
+  "project-zomboid": { how: "pz_how", split: true },
+  satisfactory: { how: "st_how", split: true },
+  "counter-strike-source": { how: "src_how", before: "connect ", after: "; password " },
+  "garrys-mod": { how: "src_how", before: "connect ", after: "; password " },
+  "team-fortress-2": { how: "src_how", before: "connect ", after: "; password " },
+  wreckfest: { how: "fav_how" },
 };
 
 /** How friends get in, whichever way the server's game does it. */
@@ -189,7 +216,7 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
     if (key === drawn) return;
     drawn = key;
 
-    const line = (address: string) => `${join.before ?? ""}${address}${join.oneLine ? `?${password}` : ""}`;
+    const line = (address: string) => `${join.before ?? ""}${address}${join.oneLine ? `?${password}` : ""}${join.after ? join.after + password : ""}`;
     const row = (label: LocaleKey, host: string) => addressRow(t(label), join.split ? host : line(`${host}:${address!.port}`));
     part("game-access").innerHTML =
       (join.named && name ? addressRow(t("nev"), listedName(name)) : "") +
@@ -198,7 +225,7 @@ function renderDirectInvite(root: HTMLElement, serverId: string, join: DirectJoi
           (address.lan ? row("inv_lan", address.lan) : "") +
           (join.split ? addressRow(t("port"), String(address.port)) : "")
         : "") +
-      (password === null || join.oneLine ? "" : addressRow(t("jelszo"), password));
+      (password === null || join.oneLine || join.after ? "" : addressRow(t("jelszo"), password));
 
     const owner = part("game-owner");
     owner.hidden = !ownerKey;

@@ -1,291 +1,194 @@
-# Hearthost
+<p align="center">
+  <img src="docs/images/banner.png" alt="Hearthost: your own game server on your own PC" width="820">
+</p>
 
-Saját Minecraft-, Valheim-, Terraria- vagy más játékszerver pár kattintással,
-amin a barátaiddal játszhatsz. Windowson egy alkalmazás, Linuxon egy böngészőből
-kezelhető panel, egy vagy több szerverhez.
+<p align="center">
+  <b>Make a game server on your own PC in a few clicks, and play with your friends.</b><br>
+  Free and open source. No monthly rent, no command line.
+</p>
 
-*(A 3.x verziókig Minecraft Dashboard volt a neve.)*
+<p align="center">
+  <a href="https://github.com/GREG13-PRO/HeartHost/releases/latest"><b>⬇️ Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/getting-started.md">📖 First server, step by step</a>
+  &nbsp;·&nbsp;
+  <a href="#games">🎮 Games</a>
+</p>
 
-## Gyors kezdés Windowson
+---
 
-1. Töltsd le a `Hearthost.Setup` kezdetű fájlt a
-   [legfrissebb kiadásból](https://github.com/GREG13-PRO/mc-dashboard/releases/latest),
-   és telepítsd.
-2. Válaszd a **Szervert készítek ezen a gépen** lehetőséget.
-3. Add meg a szerver nevét és a Minecraft-verziót, fogadd el a Minecraft EULA-t,
-   és nyomd meg a **Szerver létrehozása** gombot.
+### Pick how much you want to read
 
-A Javát és a szervert a program letölti és beállítja, jelszó sem kell. Utána
-megmutatja a címet, amit elküldhetsz a barátaidnak, és azt, hogy ki léphet be.
+| 🎮 I just want to play | 🔧 I want the technical details |
+| --- | --- |
+| Stay on this page. It is short, and mostly pictures. | Open the [**technical guide**](docs/advanced.md): Linux, a server that runs day and night, settings, security, building from source. |
 
-A telepítő nincs aláírva, ezért a Windows figyelmeztethet: **További információ** →
-**Futtatás mindenképp**.
+---
 
-### Telefonról is
+## Three steps to your own server
 
-Minecraftnál a varázsló megkérdezi, honnan fogtok játszani:
+### 1. Pick a game
 
-- **Számítógépről (Java)**, Windowson és Linuxon is;
-- **Telefonról, tabletről (Bedrock)**, a Mojang saját Bedrock-szerverével, egyelőre
-  csak Windowson;
-- **Mindkettőről, közös világban**: egy Java-szerver, amelyre a Geyser, a Floodgate
-  és a ViaVersion telefonról is beenged. Ezeket a program letölti és frissíti.
+![The game list in Hearthost](docs/images/games.jpg)
 
-A telefonos játékosok az Xbox-fiókjuk nevével kerülnek a listára. A konzolos
-Minecraft általában nem enged szervercímet beírni.
+### 2. Give it a name
 
-A szerverek indulását és a belépési listát kipróbáltuk, valódi telefonnal és
-távolról, nyilvános címmel belépni viszont még nem.
+![Making a Minecraft server: where you play from, a name and a version](docs/images/choice.jpg)
 
-### Más játékok
+Hearthost downloads what the server needs and sets it up. For Minecraft that
+includes Java.
 
-Windowson a varázsló elején kiválaszthatod, melyik játékhoz készüljön a szerver.
-A Minecrafton kívül ezek közül lehet, és mindegyikhez csak név és nehézség kell:
+![The progress screen while the server is being made](docs/images/progress.jpg)
 
-| Játék | Így lépnek be a barátaid | Letöltés | Memória a szervernek |
+### 3. Invite your friends
+
+![The invite screen with the addresses to copy](docs/images/invite.jpg)
+
+Copy the address, send it to your friends, and add their names to the list. Friends
+who live somewhere else can join too: Hearthost can get you a free public address
+from playit.gg, so you do not have to touch your router.
+
+> **Windows shows a warning when you install it?** The installer is not signed yet,
+> because a signature costs money. Choose **More info**, then **Run anyway**.
+
+## Phones and computers in one Minecraft world
+
+Hearthost asks where you will play from: **computers**, **phones and tablets**, or
+**both**. With both, everybody meets in the same world.
+
+*This is new. We started these servers and checked the join list, but have not yet
+joined from a real phone. Consoles usually do not let you type in a server address.*
+
+## It sleeps when nobody is playing
+
+![A sleeping server](docs/images/asleep.jpg)
+
+When the server has been empty for 10 minutes, it saves the world, closes, and gives
+the memory back to your PC. When a friend wants to join, it starts by itself. This
+works for Minecraft, Terraria, Palworld and Rust.
+
+## See your world from above
+
+![Map of a Minecraft world](docs/images/map.jpg)
+
+A map of your Minecraft world, made from the world itself. You can turn it into 3D too:
+
+![The same world in 3D](docs/images/map-3d.jpg)
+
+## Everything on one simple page
+
+![The page of a running server](docs/images/home.jpg)
+
+- **Start and stop** with one button. Hearthost saves the world first.
+- **Copies of your world**, so you can go back if something breaks.
+- **Find any setting** by typing what you want, for example "creeper":
+
+![Searching for a setting](docs/images/search.jpg)
+
+It takes you straight to the switch:
+
+![The switch for the setting that was searched for](docs/images/rule.jpg)
+
+- **Need more?** One button switches to the full view, with plugins, schedules,
+  statistics, user accounts and much more.
+
+## Games
+
+You choose the game, and Hearthost sets up its server on Windows.
+
+| Game | How friends join | Download | Memory it needs |
 | --- | --- | --- | --- |
-| Valheim | hatjegyű kóddal és jelszóval | 2 GB | 1,5 GB |
-| Terraria | címmel, porttal és jelszóval | 60 MB | 0,6 GB |
-| Core Keeper | játékazonosítóval (Game ID) | 500 MB | 1,1 GB |
-| Palworld | címmel és jelszóval | 5,4 GB | 1,5 GB üresen |
-| Rust | címmel, jelszó nélkül | 6 GB | 3 GB üresen, kis világgal |
-| TeamSpeak 6 (beszélgetés) | címmel és jelszóval | 20 MB | 0,1 GB |
+| **Minecraft** (computer, phone or both) | address | small | about 2 GB |
+| **Valheim** | six-digit code and password | 2 GB | 1.5 GB |
+| **Terraria** | address and password | 60 MB | 0.6 GB |
+| **Core Keeper** | Game ID | 500 MB | 1.1 GB |
+| **Palworld** | address and password | 5.4 GB | 1.5 GB empty, more with players |
+| **Rust** | address | 6 GB | 3 GB empty, more with players |
+| **Project Zomboid** | address and password | 6.9 GB | 2.5 GB, more with players |
+| **V Rising** | address and password | 2 GB | 3 GB |
+| **Enshrouded** | address and password | 7.8 GB | at least 7 GB |
+| **Sons of the Forest** | address and password | 3.4 GB | 6 GB |
+| **The Forest** | address and password | 1.8 GB | 1.5 GB |
+| **Abiotic Factor** | address and password | 3.2 GB | 1 GB empty, more with players |
+| **Avorion** | address and password | 140 MB | 1 GB, more with players |
+| **Garry's Mod** | a line pasted into the console | 6.7 GB | 0.5 GB |
+| **Counter-Strike: Source** | a line pasted into the console | 2.3 GB | 0.5 GB |
+| **TeamSpeak 6** (voice chat) | address and password | 20 MB | 0.1 GB |
 
-- A program a szervert a játék hivatalos forrásából tölti le, és minden indításkor
-  frissíti.
-- A **Valheim** és a **Core Keeper** porttovábbítás nélkül működik. A Valheim kódja
-  indításkor változhat, a Core Keeper azonosítója mindig ugyanaz marad.
-- A **Terrariához** távolról ugyanúgy kérhető nyilvános cím, mint a Minecrafthoz.
-  Csak a számítógépes változattal lehet belépni.
-- A **Core Keeperhez** a Steames változat kell. A világot leállításkor menti el,
-  ezért másolatot is leállítva lehet készíteni róla. Hosszabb játéknál érdemes
-  napi újraindítást ütemezni.
-- A **TeamSpeak** szerveréhez el kell fogadni a készítője licencét. Távoli
-  barátokhoz ingyenes nyilvános cím kérhető a playit.gg-től; ezen a beszélgetés
-  megy, a fájlküldés nem. A szervert kipróbáltuk, de a TeamSpeak programjával
-  belépni és a nyilvános címet használni még nem.
-- A **Palworld** és a **Rust** szerverét egy 8 GB-os gépen próbáltuk ki, játékosok
-  nélkül; velük több memória kell. A játékkal belépni még nem próbáltunk.
-- A **Rustban** nincs jelszó: aki ismeri a címet, be tud lépni. 12 GB memória alatt
-  kisebb világot kap. Nyilvános címet ehhez is lehet kérni a playit.gg-től, de
-  másoknak előfordult, hogy a barátaik így nem tudtak belépni.
-- Ha ugyanazon a gépen játszol is, a Valheimhez legalább 16 GB memória ajánlott.
-- Modokat ezeknél egyelőre nem kezel, és Linuxon még nem érhetők el.
+We have started and stopped all of these servers ourselves. Most of
+them we have not joined with the real game yet, so
+[tell us](https://github.com/GREG13-PRO/HeartHost/issues) if something does not work.
 
-#### Újak, élesben még nem próbáltuk ki
+<details>
+<summary><b>New games we have not seen working yet</b> (ARK, Satisfactory, Team Fortress 2 and more)</summary>
 
-Ezeket a készítők leírása alapján építettük be, és csak automata tesztekkel
-ellenőriztük. Kettőnek a szerverét el is indítottuk, de nem jutott el odáig, hogy
-be lehessen lépni: az **ARK: Survival Evolvednek** kevés volt a 8 GB memória, a
-**7 Days to Die** pedig nem tudott bejelentkezni az Epic szolgáltatásába.
+<br>
 
-| Játék | Így lépnek be a barátaid | Letöltés | Memória a szervernek |
+These follow the instructions of the games' makers, but we could not finish a real
+trial. Try them, and [tell us](https://github.com/GREG13-PRO/HeartHost/issues) how it went.
+
+| Game | How friends join | Download | Memory it needs |
 | --- | --- | --- | --- |
-| ARK: Survival Evolved | a szerver nevével és jelszóval | 21 GB | legalább 12 GB |
-| ARK: Survival Ascended | a konzolba illesztett címmel | 14 GB | legalább 14 GB |
-| 7 Days to Die | címmel, porttal és jelszóval | 16 GB | legalább 8 GB |
-| Farming Simulator 17, 19, 22, 25 | a farm nevével és jelszóval | nincs | legalább 8 GB |
+| ARK: Survival Evolved | server name and password | 21 GB | at least 12 GB |
+| ARK: Survival Ascended | an address pasted into the console | 14 GB | at least 14 GB |
+| 7 Days to Die | address and password | 16 GB | at least 8 GB |
+| Satisfactory | address, the rest is set in the game | 15 GB | at least 7 GB |
+| Team Fortress 2 | a line pasted into the console | 14 GB | about 1 GB |
+| Wreckfest | address and password | 6 GB | about 0.5 GB |
+| Farming Simulator 17, 19, 22, 25 | farm name and password | none | at least 8 GB |
 
-- A távoli barátokhoz mindegyiknél kérhető ingyenes nyilvános cím a playit.gg-től,
-  kivéve a Farming Simulatort.
-- A Hearthost a **routert is meg tudja kérni** (UPnP), hogy engedje be a barátokat; a
-  Farming Simulatorhoz ez kell. Akkor működik, ha a routerben be van kapcsolva az
-  UPnP, és a szolgáltató saját nyilvános IP-címet ad.
-- A **Farming Simulator** szerveréhez külön megvett, telepített példány kell. A
-  farmot a játék saját weboldalán kell beállítani, elindítani és leállítani, a
-  mentéseit is a játék kezeli.
+Farming Simulator needs its own bought and installed copy of the game for the server.
+Wreckfest's server starts, but we could not check that friends can find it.
 
-> **New to running a Minecraft server?** Read
-> [**Your first Minecraft server, start to finish**](docs/getting-started.md) —
-> an English guide that assumes no prior knowledge and gets you from nothing to
-> a world your friends can join.
+</details>
 
-## Mit tud
+<details>
+<summary><b>Good to know about each game</b></summary>
 
-- **Játékok**: közel 90 játék listája keresővel és kategóriákkal. Mindegyiknél
-  látszik, készíthető-e már hozzá szerver.
-- **Szerverek**: indítás, leállítás, újraindítás összeomlás után, élő konzol,
-  ütemezett feladatok, makrók. Telepítő Paper, Purpur, Vanilla, Fabric, Quilt,
-  Forge, NeoForge, BungeeCord és Velocity szerverhez.
-- **Alvás, ha üres**: ha 10 percig senki sincs bent, a szerver ment, leáll, és
-  felszabadítja a memóriát. Ha valaki be akar lépni, magától elindul.
-  Minecraftnál, Terrariánál, Palworldnél és Rustnál kapcsolható be. Az ébresztést
-  a Palworld és a Rust saját programjával még nem próbáltuk ki.
-- **Játékosok**: chat, profilok, whitelist és tiltások, LuckPerms-szerkesztő,
-  és egy oldal, ami megmondja, miért nem tud valaki belépni.
-- **Világ**: 2D és 3D térkép a világ fájljaiból, schematicok, mentések, és
-  időgép, amivel a világ egy korábbi állapotára lehet visszaállni.
-- **Tartalom**: bővítménykereső (Modrinth és Hangar), resource packek,
-  datapackek, fájlkezelő.
-- **Beállítások**: `server.properties`, játékszabályok és MOTD űrlapon.
-- **Biztonság és felügyelet**: több felhasználó szerverenkénti jogokkal,
-  műveleti napló, biztonsági ellenőrzés, webhookok, teljesítmény és
-  statisztika.
-- **Nyilvános cím**: beépített playit.gg alagút, porttovábbítás nélkül
-  (Windowson és Linuxon).
-- **Egyszerű és teljes nézet**: kezdőknek csak a legfontosabbak, egy gombbal
-  minden más is előjön.
+<br>
 
-A felület kilenc nyelven érhető el. A böngésző mellett van
-[asztali alkalmazás](desktop/README.md) és Android-app is; a telepítők a
-[kiadások](https://github.com/GREG13-PRO/mc-dashboard/releases) között vannak.
+- **Valheim**: the code can change each time the server starts. If you also play on the
+  same PC, 16 GB of memory is recommended.
+- **Terraria**: only the computer version can join.
+- **Core Keeper**: you need the Steam version. The Game ID always stays the same.
+- **Rust**: it has no password, so anyone who knows the address can join.
+- **Palworld** and **Rust**: we tried them on a PC with 8 GB of memory and no players.
+- **TeamSpeak**: with a free public address you can talk, but not send files.
+- **Sons of the Forest**, **The Forest**, **Enshrouded** and **V Rising**: a copy of the
+  world can be made once the game has saved it for the first time.
+- **Garry's Mod** and **Counter-Strike: Source**: there is no world to copy, every round
+  starts from the beginning.
+- Mods are only managed for Minecraft.
 
-## Hol fut
+</details>
 
-- **Windowson, a saját gépeden**: az alkalmazással. A szerver addig megy, amíg a
-  Hearthost fut. Az ablak bezárható, a program a tálcán marad; kilépéskor előbb
-  elmenti a világot, és leállítja a szervereket.
-- **Linuxon, éjjel-nappal**: külön gépen vagy VPS-en. Itt a szerverek `screen`
-  session-ökben futnak, ezért túlélik a panel leállását és újraindítását.
+## Questions
 
-Az alábbi rész a linuxos telepítésről szól.
+**Is it really free?** Yes. You run the server on your own PC, so there is nothing to rent.
 
-## Előfeltételek
+**Does my PC have to stay on?** Yes, for as long as your friends play. You can close the
+window; Hearthost stays next to the clock. For a server that runs day and night, see the
+[technical guide](docs/advanced.md).
 
-- **Node.js 18 vagy újabb**
-- **Java**, a Minecraft-verziónak megfelelő: az 1.20.5–1.21.x verziókhoz Java 21
-  kell, újabbakhoz újabb is kellhet
-- **screen** (Linuxon)
+**Is there a phone app?** There is an Android app for looking after your servers. You can
+find it with the [downloads](https://github.com/GREG13-PRO/HeartHost/releases/latest).
 
-```bash
-sudo apt update
-sudo apt install -y git screen nodejs npm openjdk-21-jre-headless
-node --version   # legyen >= 18
-```
+**Which languages?** English, Hungarian, German, Spanish, French, Polish, Brazilian
+Portuguese, Russian and Chinese.
 
-A projektnek nincs natív (fordítást igénylő) függősége, így `build-essential`
-és `python3` nem szükséges.
+**Something does not work?** Look at
+[When something goes wrong](docs/getting-started.md#9-when-something-goes-wrong), or
+[open an issue](https://github.com/GREG13-PRO/HeartHost/issues).
 
-**Fontos:** a dashboardot mindig ugyanazzal a Linux-felhasználóval indítsd, mint
-amelyik a Minecraft-mappákat birtokolja és a `screen` session-öket létrehozza —
-a `screen -ls` csak az adott felhasználó saját session-jeit látja.
+---
 
-## Telepítés
+<p align="center">
+  <a href="docs/advanced.md">🔧 Technical guide</a>
+  &nbsp;·&nbsp;
+  <a href="desktop/README.md">Desktop app</a>
+  &nbsp;·&nbsp;
+  <a href="LICENSE">MIT licence</a>
+</p>
 
-```bash
-git clone https://github.com/GREG13-PRO/mc-dashboard.git
-cd mc-dashboard
-npm install
-```
-
-Ezután hozd létre a `backend/.env` fájlt. Ez a parancs véletlen
-`SESSION_SECRET`-et generál, és a jelszavadnak csak a hash-ét írja bele (a
-meglévő `backend/.env`-et felülírja):
-
-```bash
-node -e 'require("fs").writeFileSync("backend/.env", `SESSION_SECRET=${require("crypto").randomBytes(32).toString("hex")}\nADMIN_PASSWORD_HASH=${require("bcryptjs").hashSync(process.argv[1], 10)}\n`, { mode: 0o600 })' 'ide-a-jelszavad'
-```
-
-Az első belépéshez a felhasználónév **`admin`**, a jelszó az itt megadott.
-További felhasználókat már a felületen lehet felvenni.
-
-| Beállítás | Mire való | Alapérték |
-|---|---|---|
-| `SESSION_SECRET` | a munkamenetek aláírása; mindig állítsd be | — |
-| `ADMIN_PASSWORD_HASH` | az első `admin` felhasználó jelszavának bcrypt hash-e | — |
-| `PORT` | a dashboard portja | `3000` |
-| `HOST` | melyik címen figyeljen; `127.0.0.1` esetén csak erről a gépről érhető el | minden cím |
-| `DATA_DIR` | a dashboard adatainak mappája | `backend/data` |
-
-Az `ADMIN_PASSWORD_HASH` csak az első indításkor számít, amikor a felhasználók
-fájlja (`auth.json`) létrejön. Utána a jelszót a felületen kell módosítani.
-
-## Fejlesztői indítás
-
-Két terminálban:
-
-```bash
-npm run dev:backend    # http://localhost:3000 API + WS
-npm run dev:frontend   # http://localhost:5173 (proxyzza az API/WS-t a backendre)
-```
-
-Fejlesztéskor a böngészőben az 5173-as portot nyisd meg.
-
-## Éles build és indítás
-
-```bash
-npm run build   # backend tsc + frontend vite build
-npm start       # egyetlen Node process, ami az API-t és a beépített frontendet is szolgálja
-```
-
-Alapértelmezett port: 3000 (`backend/.env`-ben állítható).
-
-## Futtatás systemd service-ként (ajánlott)
-
-Előtte legyen kész a `backend/.env` és az `npm run build`. A
-`deploy/mc-dashboard.service` sablon telepíti a dashboardot systemd service-ként,
-hogy szerver-újraindításkor automatikusan elinduljon és összeomlás esetén
-újrainduljon:
-
-```bash
-sudo cp deploy/mc-dashboard.service /etc/systemd/system/
-# szerkeszd benne a User= és WorkingDirectory= sorokat, ha nem /home/minecraft/mc-dashboard-ban van
-sudo systemctl daemon-reload
-sudo systemctl enable --now mc-dashboard
-```
-
-**Kritikus, ha saját unit fájlt írsz:** mindenképp állítsd be a `KillMode=process`
-sort, és az `ExecStart`-ban közvetlenül a `node dist/index.js`-t hívd (ne
-`npm start`-ot). Anélkül systemd alapból az egész cgroupot (a dashboard ÉS a
-`screen`-nel indított Minecraft szerverek Java processzei is ide tartoznak)
-leállítja/kilövi minden `restart`/`stop` esetén — ez pont azt az előnyt veszi el,
-amiért `screen`-t használunk (hogy a szerverek túléljék a dashboard
-újraindítását). Az `npm start` viszont annyi shell/npm réteget rak a valódi
-node process köré, hogy `KillMode=process` mellett systemd sosem a tényleges,
-portot tartó processzt követi — emiatt egy restart nem állítja le a régit,
-és a következő induláskor port-ütközéssel crash-loopol. A sablon mindkettőt
-helyesen kezeli.
-
-## Szerver hozzáadása
-
-Az oldalsávban a **Szerverek** melletti **+** gombbal.
-
-**Új szerver**: a varázsló a nevet, a verziót és a játékosnevedet kéri, a mappát,
-a szabad portot, a memóriát és az RCON-t kitalálja. A **Haladó** rész alatt ezek
-átírhatók. Minecraft-szervernél el kell fogadnod a Mojang EULA-ját.
-
-**Meglévő szerver**: a varázsló Haladó részében a **Már van egy
-szervermappám** gombbal. Ezt kell megadni:
-
-- **Név**: bármi (pl. "Survival")
-- **Mappa**: a szerver abszolút útvonala (pl. `/home/mc/survival`)
-- **Start script**: a mappán belüli fájl neve. Linuxon `.sh`, nem kell
-  futtathatónak lennie, a dashboard `bash`-sel hívja meg. `screen` nélkül `.bat`,
-  `.cmd` és `.jar` is lehet.
-- **Stop parancs**: amit a konzolba küld leállításkor (Spigot/Paper/vanilla:
-  `stop`; BungeeCordnál `end` — ellenőrizd a saját verziódnál)
-- **RCON** (opcionális, a játékoslistához): port és jelszó. A dashboard ezeket
-  beírja a szerver `server.properties` fájljába, és a következő indításkor lépnek
-  életbe. BungeeCord proxyhoz jellemzően nincs natív RCON, ott hagyd kikapcsolva.
-
-## Biztonság
-
-- A jelszavak bcrypt hash-ként vannak tárolva, a bejelentkezés rate-limitelt.
-- Ha a dashboard a helyi hálózaton kívülről is elérhető, tegyél elé egy
-  reverse proxy-t (nginx/Caddy) HTTPS-sel — a jelszó plain HTTP felett
-  lehallgatható. A proxy adja tovább az eredeti `Host` fejlécet (nginx:
-  `proxy_set_header Host $host;`), különben az élő konzol 403-mal elutasítja
-  a kapcsolatot.
-- A fájlkezelő minden művelete a szerver saját mappájára van korlátozva
-  (path-traversal és symlink-escape védelemmel), de RCON jelszavak
-  `backend/data/servers.json`-ban tárolódnak — ne kerüljön verziókezelésbe
-  (a `.gitignore` már kizárja), és állítsd `chmod 600`-ra a fájl jogosultságát.
-
-## Ismert korlátok
-
-- Ha egy `start.sh` saját újraindító ciklust tartalmaz (`while true` a java process
-  körül), a Stop gomb az in-game `stop` parancsot küldi, ami a JVM-et állítja le,
-  de a wrapper script újraindíthatja. Ilyenkor a `screen -S <name> -X quit`
-  (amit a dashboard egy perc után automatikusan megtesz) az egész
-  session-t, és vele a wrapper scriptet is leállítja.
-- Linuxon a dashboard újraindítása nem érinti a futó Minecraft szervereket (azok a
-  `screen` session-ökben tovább futnak), de a konzol WebSocket kapcsolat
-  automatikusan újracsatlakozik pár másodpercen belül.
-
-## License / Licenc
-
-[MIT](LICENSE): szabadon használható, módosítható és terjeszthető, a szerzői jogi
-sor és a licencszöveg megtartásával.
-
-Free to use, modify and distribute, as long as the copyright and license notice
-are kept.
+<sub>Hearthost was called Minecraft Dashboard until version 3. It is a fan-made tool. It is
+not affiliated with, or endorsed by, Mojang, Microsoft or the makers of the other games.</sub>

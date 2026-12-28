@@ -63,6 +63,7 @@ export const ENGLISH: [hungarian: string, english: string][] = [
   ["Ebben a mappában nincs {0}. Azt a mappát add meg, ahová a {1} telepítve van.", "There is no {0} in this folder. Choose the folder where {1} is installed."],
   ["A {0} már nincs itt: {1}", "{0} is no longer here: {1}"],
   ["A farm mentéseit maga a játék kezeli, ezért itt nem készíthető róluk másolat. A játék webes felületén találod őket.", "The game itself looks after the farm's saves, so no copy of them can be made here. You will find them on the game's own web page."],
+  ["Ennél a játéknál nincs elmentett világ, amiről másolat készülhetne: minden kör elölről kezdődik.", "This game has no saved world to make a copy of: every round starts from the beginning."],
   ["A farm még fut. Előbb a Farming Simulator webes felületén mentsd el és állítsd le, utána itt is leállíthatod.", "The farm is still running. Save and stop it on Farming Simulator's web page first, then you can stop it here too."],
   ["Ebben a mentésben nincs ehhez a játékhoz való világ.", "This backup holds no world for this game."],
   ["A jelszó 5-32 karakter legyen, ékezet, szóköz és idézőjel nélkül.", "The password must be 5-32 characters, without accents, spaces or quotation marks."],

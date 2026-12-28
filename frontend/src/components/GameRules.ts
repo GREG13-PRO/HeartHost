@@ -44,13 +44,23 @@ function humanise(name: string): string {
   return name.replace(/_/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
 }
 
+/** What the rules people look for are called since Minecraft renamed them, where that is more than a change of spelling. */
+const RENAMED: Record<string, string> = {
+  doDaylightCycle: "advance_time",
+  doWeatherCycle: "advance_weather",
+  doMobSpawning: "spawn_mobs",
+  doFireTick: "fire_spread_radius_around_player",
+  naturalRegeneration: "natural_health_regeneration",
+  doInsomnia: "spawn_phantoms",
+};
+
 export function renderGameRules(root: HTMLElement, serverId: string, focusRule?: string): void {
   let state: GameRuleState | null = null;
-  let filter = focusRule ?? "";
+  let filter = humanise(focusRule ?? "");
 
   function matches(def: GameRuleDef): boolean {
     if (!filter) return true;
-    return humanise(def.name).toLowerCase().includes(filter.toLowerCase());
+    return humanise(def.name).toLowerCase().includes(humanise(filter));
   }
 
   async function apply(def: GameRuleDef, value: string, control: HTMLElement) {
@@ -155,6 +165,10 @@ export function renderGameRules(root: HTMLElement, serverId: string, focusRule?:
     root.innerHTML = `<div class="empty-state" style="padding:16px;">${t("betoltes")}</div>`;
     try {
       state = await api.getGameRules(serverId);
+      const renamed = RENAMED[focusRule ?? ""];
+      if (renamed && filter === humanise(focusRule!) && state.rules.some((rule) => rule.name === renamed)) {
+        filter = humanise(renamed);
+      }
       draw();
     } catch (err) {
       root.innerHTML = `<div class="empty-state" style="padding:16px;">${escapeHtml(

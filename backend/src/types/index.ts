@@ -38,7 +38,19 @@ export type HostedGameId =
   | "farming-17"
   | "farming-19"
   | "farming-22"
-  | "farming-25";
+  | "farming-25"
+  | "avorion"
+  | "v-rising"
+  | "sons-of-the-forest"
+  | "the-forest"
+  | "abiotic-factor"
+  | "enshrouded"
+  | "project-zomboid"
+  | "satisfactory"
+  | "counter-strike-source"
+  | "garrys-mod"
+  | "team-fortress-2"
+  | "wreckfest";
 export type Game = "minecraft" | HostedGameId;
 
 /** What a server of another game is told; which of these depends on the game. */

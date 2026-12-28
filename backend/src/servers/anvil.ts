@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
+import path from "node:path";
 import zlib from "node:zlib";
+import { savedDataFile } from "./world-layout";
 
 /**
  * Minimal reader for Minecraft's Anvil world format.
@@ -204,6 +206,17 @@ interface Section {
   indices: number[] | null;
 }
 
+/**
+ * A block's name in a section's palette. It used to be under `Name`. Minecraft 26
+ * writes a block without properties as plain text, wraps that text in a nameless
+ * field when another block in the list has properties, and calls it `id` on those.
+ */
+export function blockName(entry: NbtValue): string {
+  const block = entry as { [key: string]: NbtValue } | null;
+  const name = typeof entry === "string" ? entry : (block?.Name ?? block?.id ?? block?.[""]);
+  return typeof name === "string" ? name.replace(/^minecraft:/, "") : "air";
+}
+
 function readSections(chunk: { [key: string]: NbtValue }): Section[] {
   const raw = chunk.sections;
   if (!Array.isArray(raw)) return [];
@@ -216,10 +229,7 @@ function readSections(chunk: { [key: string]: NbtValue }): Section[] {
     const paletteRaw = states.palette;
     if (!Array.isArray(paletteRaw)) continue;
 
-    const palette = paletteRaw.map((entry) => {
-      const name = (entry as { [key: string]: NbtValue })?.Name;
-      return typeof name === "string" ? name.replace(/^minecraft:/, "") : "air";
-    });
+    const palette = paletteRaw.map(blockName);
 
     let indices: number[] | null = null;
     const data = states.data;
@@ -395,6 +405,15 @@ export interface WorldInfo {
   lastPlayed: string | null;
 }
 
+/** Minecraft 26 keeps the seed in a file of its own. */
+function seedFile(world: string): NbtValue | undefined {
+  const file = savedDataFile(world, "world_gen_settings.dat");
+  if (!file) return undefined;
+  const raw = fs.readFileSync(file);
+  const nbt = new NbtReader(raw[0] === 0x1f ? zlib.gunzipSync(raw) : raw).read();
+  return (nbt.data as { [key: string]: NbtValue } | undefined)?.seed;
+}
+
 /**
  * Seed and last-played time out of level.dat.
  *
@@ -410,7 +429,7 @@ export async function readWorldInfo(levelDat: string): Promise<WorldInfo | null>
     if (!data) return null;
 
     const settings = data.WorldGenSettings as { [key: string]: NbtValue } | undefined;
-    const seed = settings?.seed ?? data.RandomSeed;
+    const seed = settings?.seed ?? data.RandomSeed ?? seedFile(path.dirname(levelDat));
     const lastPlayed = data.LastPlayed;
     return {
       seed: typeof seed === "bigint" ? seed.toString() : null,
@@ -453,6 +472,14 @@ export interface RawGameRule {
  */
 export function readGameRules(levelDat: string): RawGameRule[] {
   try {
+    // Minecraft 26 moved them out of level.dat into a file of their own.
+    const own = savedDataFile(path.dirname(levelDat), "game_rules.dat");
+    if (own) {
+      const rawRules = fs.readFileSync(own);
+      const rules = new NbtReader(rawRules[0] === 0x1f ? zlib.gunzipSync(rawRules) : rawRules, "data");
+      return modernRules(rules.read().data as { [key: string]: NbtValue } | undefined, rules.typesOf());
+    }
+
     const raw = fs.readFileSync(levelDat);
     const reader = new NbtReader(raw[0] === 0x1f ? zlib.gunzipSync(raw) : raw, "game_rules");
     const nbt = reader.read();
@@ -460,17 +487,7 @@ export function readGameRules(levelDat: string): RawGameRule[] {
     if (!data) return [];
 
     const modern = data.game_rules as { [key: string]: NbtValue } | undefined;
-    if (modern) {
-      const types = reader.typesOf();
-      return Object.entries(modern).map(([key, value]) => {
-        const bool = types.get(key) === TAG_BYTE;
-        return {
-          name: key.replace(/^minecraft:/, ""),
-          value: bool ? String(value === 1) : String(value),
-          type: bool ? ("bool" as const) : ("int" as const),
-        };
-      });
-    }
+    if (modern) return modernRules(modern, reader.typesOf());
 
     const legacy = data.GameRules as { [key: string]: NbtValue } | undefined;
     if (legacy) {
@@ -488,6 +505,17 @@ export function readGameRules(levelDat: string): RawGameRule[] {
     // An unreadable level.dat is a world that has never been started.
     return [];
   }
+}
+
+function modernRules(rules: { [key: string]: NbtValue } | undefined, types: Map<string, number>): RawGameRule[] {
+  return Object.entries(rules ?? {}).map(([key, value]) => {
+    const bool = types.get(key) === TAG_BYTE;
+    return {
+      name: key.replace(/^minecraft:/, ""),
+      value: bool ? String(value === 1) : String(value),
+      type: bool ? "bool" : "int",
+    };
+  });
 }
 
 export async function listRegions(regionDir: string): Promise<{ x: number; z: number }[]> {

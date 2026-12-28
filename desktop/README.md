@@ -1,73 +1,68 @@
-# Hearthost — asztali alkalmazás
+# Hearthost: the desktop app
 
-Windowsra és macOS-re. Kétféleképpen használható:
+For Windows and macOS. There are two ways to use it:
 
-- **Szervert készítek ezen a gépen**: az app a csomagolt backendet ezen a gépen
-  indítja el. A panel ilyenkor csak erről a gépről érhető el (`127.0.0.1`).
-- **Csatlakozom egy meglévőhöz**: a panel egy másik gépen fut (jellemzően Linuxon,
-  a szerverek mellett), az app pedig megjeleníti.
+- **Make a server on this computer**: the app starts the backend that is packed with
+  it. The dashboard can then only be reached from this computer (`127.0.0.1`).
+- **Connect to an existing one**: the dashboard runs on another machine, usually Linux,
+  and the app shows it.
 
-Windowson a Javát is letölti a program. macOS-en ezt neked kell telepíteni, és a
-playit.gg alagút ott nem érhető el.
+On Windows the app also downloads Java. On macOS you have to install Java yourself, and
+the playit.gg address is not available.
 
-## Első indítás
+## First start
 
-- **Saját gépen** nem kell megadni semmit. A szerverek és az adatok alapból a
-  felhasználói mappádban, a `Hearthost` mappába kerülnek; ez és a port a
-  **Haladó** rész alatt írható át.
-- **Csatlakozásnál** a panel címét és portját (alapértelmezés: 3000) kell megadni.
-  Mentés előtt ellenőrzi, és szól, ha nem érhető el.
+- **On this computer** there is nothing to fill in. Servers and data go into the
+  `Hearthost` folder in your user folder. You can change this and the port under
+  **Advanced**.
+- **When connecting**, give the address and port (3000 by default) of the dashboard. The
+  app checks it before saving.
 
-Saját gépen nem kér jelszót: minden indításkor új, véletlen titkot készít, amit
-csak az app és a saját backendje ismer. Más programok és weboldalak ezért nem
-tudnak belépni. A 3.x-ben jelszóval beállított panel továbbra is kéri a jelszavát.
+On your own computer it does not ask for a password: at every start it makes a new
+random secret that only the app and its own backend know, so other programs and websites
+cannot sign in. A dashboard that was set up with a password in 3.x still asks for it.
 
-Több hely is elmenthető, ezek között a **Kapcsolat** menüben lehet váltani.
+You can save several places and switch between them in the **Connection** menu.
 
-## Működés közben
+## While it runs
 
-- Az ablaknak nincs rendszer-címsora: a felület felső sávja a fejléc, a gombjait
-  és a „⋯” menüt a `preload.js` rajzolja minden oldalra (macOS-en a rendszer
-  három gombja marad). A kérdések saját kis ablakban jönnek (`ask.js`)
-- Az ablak bezárása nem lépteti ki az appot: a tálcán (macOS-en a menüsorban) fut
-  tovább, és mutatja a szerverek állapotát. Kilépni az ikon menüjéből lehet.
-- Kilépéskor rákérdez, ha fut szerver, aztán elmenti a világot, leállítja a
-  szervereket, és csak utána záródik be.
-- Az app induláskor új verziót keres, először a panelen, aztán a GitHubon. Csak
-  szól róla, magától nem telepít semmit.
+- The window has no system title bar. The top bar of the page takes its place, and
+  `preload.js` draws the buttons and the "⋯" menu (macOS keeps its own three buttons).
+  Questions come in a small window of their own (`ask.js`).
+- Closing the window does not quit the app. It stays in the tray, or in the menu bar on
+  macOS, and shows the state of the servers. Quit from the menu of that icon.
+- If a server is running when you quit, it asks first, then saves the world and stops the
+  servers before it closes.
+- It looks for a new version at start, first on the dashboard, then on GitHub. It only
+  tells you; nothing installs itself.
 
-## Fejlesztés
+## Development
 
 ```bash
-npm install        # a repó gyökerében
+npm install        # in the root of the repository
 cd desktop
 npm install
 npm start
 ```
 
-## Telepítők készítése
+## Making installers
 
 ```bash
-npm run dist:mac   # .dmg (csak macOS-en fut le)
-npm run dist:win   # .exe (Windows runner kell hozzá, lásd a workflow-t)
+npm run dist:mac   # .dmg, only on macOS
+npm run dist:win   # .exe, needs Windows
 ```
 
-Mindkettő előbb lefordítja a backendet és a felületet, és becsomagolja őket az app
-mellé. Ehhez a gyökérben is kell az `npm install`.
+Both first build the backend and the frontend and pack them with the app, so
+`npm install` is needed in the root too. The result goes into `release/`. For a tag,
+`.github/workflows/desktop-release.yml` makes both.
 
-A kimenet a `release/` mappába kerül. Tagre a
-`.github/workflows/desktop-release.yml` mindkettőt legyártja.
+## Signing
 
-## Aláírás
+The installers are **not signed**, because that needs paid certificates. So:
 
-A build **nincs aláírva** — nincs hozzá Apple Developer ID, sem Windows
-tanúsítvány. Ezért:
+- macOS: the first start is blocked. Right-click the app, choose **Open**, then **Open**
+  again. This is needed once.
+- Windows: SmartScreen warns. Choose **More info**, then **Run anyway**.
 
-- macOS: első indításkor a Gatekeeper blokkolja. Jobb klikk az appra →
-  **Megnyitás** → **Megnyitás**. Ezt egyszer kell megtenni.
-- Windows: a SmartScreen figyelmeztet. **További információ** → **Futtatás
-  mindenképp**.
-
-Aláírt build csak fizetős fejlesztői tanúsítvánnyal lehetséges; ha az egyszer
-meglesz, a workflow-ban a `CSC_IDENTITY_AUTO_DISCOVERY` kikapcsolását kell
-visszavonni és a tanúsítványt titokként megadni.
+With a certificate, remove `CSC_IDENTITY_AUTO_DISCOVERY` from the workflow and add the
+certificate as a secret.

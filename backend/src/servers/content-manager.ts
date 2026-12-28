@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { writeProperties } from "./properties";
 import { resolveSafePath } from "../files/safe-path";
+import { worldDir } from "./world-layout";
 import type { ServerEntry } from "../types";
 
 /**
@@ -39,7 +40,7 @@ function resourcePackDir(entry: ServerEntry): string {
 
 /** Datapacks live where Minecraft looks for them, not in a folder of ours. */
 function datapackDir(entry: ServerEntry): string {
-  return path.join(entry.folder, "world", "datapacks");
+  return path.join(worldDir(entry), "datapacks");
 }
 
 function dirFor(entry: ServerEntry, kind: PackKind): string {

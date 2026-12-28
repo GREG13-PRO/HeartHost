@@ -81,6 +81,66 @@ const ART: Record<Game, Art> = {
   "farming-19": farming("19"),
   "farming-22": farming("22"),
   "farming-25": farming("25"),
+  avorion: {
+    from: "#4a5fd0",
+    to: "#1b1f4d",
+    shape: '<path d="M12 2.5c3 2.6 4.4 6 4.4 9.7l3.1 3.6v4l-4.6-2H9.1l-4.6 2v-4l3.1-3.6c0-3.7 1.4-7.1 4.4-9.7z"/>',
+  },
+  "v-rising": {
+    from: "#b3264a",
+    to: "#3f0d24",
+    shape: '<path d="M12 7.5l2-3 .8 2.6C18 6.5 20.5 5.5 22 3.5c.3 6-1.5 9-4.5 10.5-2 1-3.5 2.5-5.5 6-2-3.5-3.5-5-5.5-6C3.5 12.5 1.7 9.5 2 3.5c1.5 2 4 3 7.2 3.6L10 4.5z"/>',
+  },
+  "sons-of-the-forest": {
+    from: "#4f8a4a",
+    to: "#1f3d2a",
+    shape: line('<path d="M8 3L4 9.5h2.5L3 15h10L9.5 9.5H12zM8 15v6M17 8l-3 5h2l-2.5 4.5h7L18 13h2zM17 17.5V21"/>'),
+  },
+  "the-forest": {
+    from: "#7d9441",
+    to: "#33451e",
+    shape: line('<path d="M12 2.5L6.5 10H9.5L5 17h14l-4.5-7h3zM12 17v4.5"/>'),
+  },
+  "abiotic-factor": {
+    from: "#e0a02c",
+    to: "#7a4a12",
+    shape: line('<path d="M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M7.8 15h8.4"/>'),
+  },
+  enshrouded: {
+    from: "#5d86a8",
+    to: "#2b3d5c",
+    shape: line('<path d="M12 3l2.6 5.7L21 12l-6.4 3.3L12 21l-2.6-5.7L3 12l6.4-3.3z"/>'),
+  },
+  "project-zomboid": {
+    from: "#8a8f4c",
+    to: "#3b2f22",
+    shape: line('<path d="M4 11.5L12 4l8 7.5M6 10v10h12V10M9.5 20v-6h5v6M7.5 16.5h9"/>'),
+  },
+  satisfactory: {
+    from: "#f0913a",
+    to: "#9c4a16",
+    shape: line('<path d="M3.5 20.5V10l5.5 3.5V10l5.5 3.5V4h3.5l1 16.5zM8 17h1.5M13 17h1.5"/>'),
+  },
+  "counter-strike-source": {
+    from: "#d99b3f",
+    to: "#6b4a22",
+    shape: line('<circle cx="12" cy="12" r="7"/><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6"/>'),
+  },
+  "garrys-mod": {
+    from: "#2f8ff0",
+    to: "#124a9c",
+    shape: line('<path d="M17.5 8A6.5 6.5 0 1 0 18 14.5V12h-5"/>'),
+  },
+  "team-fortress-2": {
+    from: "#c4552d",
+    to: "#5e2417",
+    shape: line('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v6M4.6 16.3l5.2-3M19.4 16.3l-5.2-3"/>'),
+  },
+  wreckfest: {
+    from: "#d6433a",
+    to: "#54201c",
+    shape: line('<path d="M3 15.5v-3l3-1.5 2.5-4h7l3 4 2.5 1.5v3H3zM13 7l-1.5 2 2 1-1.5 1"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>'),
+  },
 };
 
 const NAMES = new Map(CATALOG.filter((entry) => entry.game).map((entry) => [entry.game!, entry.name]));

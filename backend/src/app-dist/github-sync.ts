@@ -26,7 +26,7 @@ import { pickAssets, saveBuild, publishedFor, compareVersions, type PublishedBui
  * never sent back to a browser, and only ever used against this one repository.
  */
 
-const REPO = "GREG13-PRO/mc-dashboard";
+const REPO = "GREG13-PRO/HeartHost";
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_REDIRECTS = 5;

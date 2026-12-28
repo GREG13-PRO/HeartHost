@@ -54,12 +54,24 @@ export const CATALOG: CatalogGame[] = [
   { name: "Farming Simulator 19", category: "driving", status: "ready", game: "farming-19", also: "fs19 ls19 traktor" },
   { name: "Farming Simulator 17", category: "driving", status: "ready", game: "farming-17", also: "fs17 ls17 traktor" },
   { name: "TeamSpeak", category: "voice", status: "ready", game: "teamspeak", also: "ts ts3 ts6" },
+  { name: "Avorion", category: "building", status: "ready", game: "avorion", also: "űr space" },
+  { name: "V Rising", category: "survival", status: "ready", game: "v-rising", also: "vrising vámpír" },
+  { name: "Sons of the Forest", category: "survival", status: "ready", game: "sons-of-the-forest", also: "sotf" },
+  { name: "The Forest", category: "survival", status: "ready", game: "the-forest" },
+  { name: "Abiotic Factor", category: "survival", status: "ready", game: "abiotic-factor" },
+  { name: "Enshrouded", category: "survival", status: "ready", game: "enshrouded" },
+  { name: "Project Zomboid", category: "survival", status: "ready", game: "project-zomboid", also: "pz zombi" },
+  { name: "Satisfactory", category: "building", status: "ready", game: "satisfactory", also: "gyár" },
+  { name: "Counter-Strike: Source", category: "shooter", status: "ready", game: "counter-strike-source", also: "cs css" },
+  { name: "Garry's Mod", category: "shooter", status: "ready", game: "garrys-mod", also: "gmod" },
+  { name: "Team Fortress 2", category: "shooter", status: "ready", game: "team-fortress-2", also: "tf2" },
+  { name: "Wreckfest", category: "driving", status: "ready", game: "wreckfest", also: "autó" },
   ...list(
     "survival",
     "planned",
-    "ATLAS|SCUM|Conan Exiles=enhanced|Enshrouded|V Rising=vrising|Sons of the Forest|The Forest|Project Zomboid=pz zombi|Icarus|Abiotic Factor|The Isle|Soulmask|Myth of Empires|Last Oasis|Don't Starve Together=dst|Unturned|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
+    "ATLAS|SCUM|Conan Exiles=enhanced|Icarus|The Isle|Soulmask|Myth of Empires|Last Oasis|VEIN|RuneScape: Dragonwilds|The Lord of the Rings: Return to Moria=lotr gyűrűk ura"
   ),
-  ...list("survival", "account", "DayZ"),
+  ...list("survival", "account", "DayZ|Don't Starve Together=dst|Unturned"),
   ...list("survival", "rent", "Rust Console Edition=playstation xbox ps5"),
   ...list(
     "survival",
@@ -69,14 +81,14 @@ export const CATALOG: CatalogGame[] = [
   ...list(
     "building",
     "planned",
-    "Satisfactory|Factorio|Space Engineers|ASTRONEER|Eco|Empyrion – Galactic Survival|Avorion"
+    "Factorio|Space Engineers|ASTRONEER|Empyrion – Galactic Survival"
   ),
-  ...list("building", "account", "Starbound"),
+  ...list("building", "account", "Starbound|Eco"),
   ...list("building", "unknown", "Hytale|Medieval Engineers|Craftopia|Ylands"),
   ...list(
     "shooter",
     "planned",
-    "Arma Reforger|Counter-Strike: Source=cs css|Team Fortress 2=tf2|Garry's Mod=gmod|Killing Floor 2=kf2|MORDHAU|FiveM=gta v 5 grand theft auto|RedM=red dead redemption rdr2"
+    "Arma Reforger|Killing Floor 2=kf2|MORDHAU|FiveM=gta v 5 grand theft auto|RedM=red dead redemption rdr2"
   ),
   ...list("shooter", "account", "Arma 3|Red Orchestra 2"),
   ...list("shooter", "rent", "Hell Let Loose=hll"),
@@ -88,7 +100,7 @@ export const CATALOG: CatalogGame[] = [
   ...list(
     "driving",
     "planned",
-    "Euro Truck Simulator 2=ets2 kamion|American Truck Simulator=ats kamion|Wreckfest=autó"
+    "Euro Truck Simulator 2=ets2 kamion|American Truck Simulator=ats kamion"
   ),
   ...list("driving", "account", "Assetto Corsa Competizione=acc autó"),
 ];

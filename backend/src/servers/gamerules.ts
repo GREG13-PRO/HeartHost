@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { rconCommands, RconError } from "./rcon";
 import { readGameRules as readGameRulesNbt, type RawGameRule } from "./anvil";
-import { readProperties } from "./properties";
 import { isServerRunning } from "./process-manager";
+import { worldDir } from "./world-layout";
 import type { ServerEntry } from "../types";
 
 /**
@@ -153,12 +153,6 @@ const CATEGORY: Record<string, GameRuleCategory> = {
   globalSoundEvents: "messages",
 };
 
-/** The world folder the server is actually loading, not an assumed "world". */
-function worldDir(entry: ServerEntry): string {
-  const props = readProperties(path.join(entry.folder, "server.properties"));
-  return path.join(entry.folder, props["level-name"] || "world");
-}
-
 export interface GameRuleState {
   rules: GameRuleDef[];
   /** Whether the values are live or the last ones written to disk. */
@@ -176,9 +170,15 @@ function catalogue(entry: ServerEntry): GameRuleDef[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The reply is "Gamerule x is currently set to: y", or an error for a rule the server does not have. */
-function parseReply(reply: string): string | null {
-  const match = /is currently set to:\s*(.+)$/i.exec(reply.trim());
+/** The first of these names that this server has, or the first one if its rules cannot be read. */
+export function ruleName(entry: ServerEntry, ...names: string[]): string {
+  const known = new Set(catalogue(entry).map((rule) => rule.name));
+  return names.find((name) => known.has(name)) ?? names[0];
+}
+
+/** The reply is "Gamerule x is currently set to: y", since Minecraft 26 "Game rule x is currently set to y", or an error for a rule the server does not have. */
+export function parseReply(reply: string): string | null {
+  const match = /is currently set to:?\s*(.+)$/i.exec(reply.trim());
   return match ? match[1].trim() : null;
 }
 

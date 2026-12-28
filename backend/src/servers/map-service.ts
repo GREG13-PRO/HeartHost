@@ -5,6 +5,7 @@ import { env } from "../config/env";
 import { listRegions, readSpawn } from "./anvil";
 import { regionSurface, REGION_BLOCKS, EMPTY } from "./map-surface";
 import { renderSurfacePng, colourOf } from "./map-render";
+import { levelName, regionDirs, worldDir, type Dimension } from "./world-layout";
 import type { ServerEntry } from "../types";
 
 /**
@@ -16,20 +17,12 @@ import type { ServerEntry } from "../types";
  * per drag.
  */
 
-export type Dimension = "overworld" | "nether" | "end";
-
-const DIMENSION_DIRS: Record<Dimension, string[]> = {
-  // Bukkit-family servers split dimensions into sibling folders; vanilla keeps
-  // them inside the world folder. Both layouts are checked.
-  overworld: ["world/region"],
-  nether: ["world_nether/DIM-1/region", "world/DIM-1/region"],
-  end: ["world_the_end/DIM1/region", "world/DIM1/region"],
-};
+export type { Dimension };
 
 export class MapError extends Error {}
 
 export function regionDirFor(entry: ServerEntry, dim: Dimension): string | null {
-  for (const rel of DIMENSION_DIRS[dim]) {
+  for (const rel of regionDirs(levelName(entry), dim)) {
     const dir = path.join(entry.folder, rel);
     if (fs.existsSync(dir)) return dir;
   }
@@ -56,7 +49,7 @@ function spawnFor(dim: Dimension, overworld: { x: number; z: number }): { x: num
 
 export async function mapInfo(entry: ServerEntry): Promise<MapInfo> {
   const overworldSpawn =
-    (await readSpawn(path.join(entry.folder, "world", "level.dat"))) ?? { x: 0, z: 0 };
+    (await readSpawn(path.join(worldDir(entry), "level.dat"))) ?? { x: 0, z: 0 };
   const dimensions: MapInfo["dimensions"] = [];
   for (const dim of ["overworld", "nether", "end"] as Dimension[]) {
     const dir = regionDirFor(entry, dim);

@@ -85,7 +85,7 @@ test("every game is complete, and none shares its name with another", () => {
     assert.ok(game.presets.includes(game.defaultPreset), game.id);
     if (game.joinBy === "address") assert.ok(game.tunnel || game.routerPorts, game.id);
     // Each has to be able to say when it is ready: on its own, or when asked.
-    if (game.untested) assert.ok(game.probe, game.id);
+    if (game.untested) assert.ok(game.probe ?? game.logFile, game.id);
   }
 });
 
@@ -363,7 +363,10 @@ test("the router is asked for a game's ports, and gives them back", async () => 
     assert.equal(open.size, 0);
     await resumeRouter(find);
     assert.equal(open.size, 5);
+    // What players are told goes with it; an address from elsewhere would stay.
+    serverRegistry.setPublicAddress(entry.id, "203.0.113.7:26900");
     await closeRouter(entry.id);
+    assert.equal(serverRegistry.get(entry.id)!.hosted!.publicAddress, undefined);
     assert.equal(open.size, 0);
     await resumeRouter(find);
     assert.equal(open.size, 0);

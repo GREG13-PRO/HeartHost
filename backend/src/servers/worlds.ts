@@ -6,6 +6,7 @@ import { isServerRunning } from "./process-manager";
 import { readProperties, writeProperties } from "./properties";
 import { clearMapCache } from "./map-service";
 import { snapshotConfigs } from "./config-history";
+import { regionDirs } from "./world-layout";
 import type { ServerEntry } from "../types";
 import { endSleep } from "./sleep";
 
@@ -110,8 +111,8 @@ export async function listWorlds(entry: ServerEntry): Promise<WorldSummary[]> {
       sizeBytes: await directorySize(dir),
       seed: info?.seed ?? null,
       lastPlayed: info?.lastPlayed ?? null,
-      hasNether: fs.existsSync(path.join(entry.folder, `${name}_nether`)),
-      hasEnd: fs.existsSync(path.join(entry.folder, `${name}_the_end`)),
+      hasNether: regionDirs(name, "nether").some((rel) => fs.existsSync(path.join(entry.folder, rel))),
+      hasEnd: regionDirs(name, "end").some((rel) => fs.existsSync(path.join(entry.folder, rel))),
     });
   }
   return worlds.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));

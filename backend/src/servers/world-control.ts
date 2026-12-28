@@ -1,4 +1,5 @@
 import { sendCommand, isServerRunning } from "./process-manager";
+import { ruleName } from "./gamerules";
 import type { ServerEntry } from "../types";
 
 /**
@@ -17,19 +18,26 @@ const WORLD_COMMANDS: Record<string, string> = {
   clear: "weather clear",
   rain: "weather rain",
   thunder: "weather thunder",
-  // Freezing the clock is what people actually want a "always day" button for.
-  freeze_time: "gamerule doDaylightCycle false",
-  resume_time: "gamerule doDaylightCycle true",
-  freeze_weather: "gamerule doWeatherCycle false",
-  resume_weather: "gamerule doWeatherCycle true",
 };
 
-export const WORLD_ACTIONS = Object.keys(WORLD_COMMANDS);
+/**
+ * Freezing the clock is what people actually want a "always day" button for.
+ * These rules have a new and an old name, and a server only knows one of them.
+ */
+const RULE_ACTIONS: Record<string, { names: [string, string]; value: string }> = {
+  freeze_time: { names: ["advance_time", "doDaylightCycle"], value: "false" },
+  resume_time: { names: ["advance_time", "doDaylightCycle"], value: "true" },
+  freeze_weather: { names: ["advance_weather", "doWeatherCycle"], value: "false" },
+  resume_weather: { names: ["advance_weather", "doWeatherCycle"], value: "true" },
+};
+
+export const WORLD_ACTIONS = [...Object.keys(WORLD_COMMANDS), ...Object.keys(RULE_ACTIONS)];
 
 export class WorldControlError extends Error {}
 
 export async function runWorldAction(entry: ServerEntry, action: string): Promise<void> {
-  const command = WORLD_COMMANDS[action];
+  const rule = RULE_ACTIONS[action];
+  const command = rule ? `gamerule ${ruleName(entry, ...rule.names)} ${rule.value}` : WORLD_COMMANDS[action];
   if (!command) {
     throw new WorldControlError(`Unknown world action: ${action}`);
   }

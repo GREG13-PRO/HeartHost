@@ -1,14 +1,24 @@
+import { abioticFactor } from "./abiotic-factor";
 import { arkAscended, arkEvolved } from "./ark";
+import { avorion } from "./avorion";
 import { bedrock } from "./bedrock";
 import { coreKeeper } from "./core-keeper";
+import { enshrouded } from "./enshrouded";
 import { farming17, farming19, farming22, farming25 } from "./farming";
 import { emptyState, type GameState, type HostedGame } from "./game";
 import { palworld } from "./palworld";
+import { projectZomboid } from "./project-zomboid";
 import { rust } from "./rust";
+import { satisfactory } from "./satisfactory";
 import { sevenDays } from "./seven-days";
+import { sonsOfTheForest } from "./sons-of-the-forest";
+import { counterStrikeSource, garrysMod, teamFortress2 } from "./source-engine";
 import { teamspeak } from "./teamspeak";
 import { terraria } from "./terraria";
+import { theForest } from "./the-forest";
+import { vRising } from "./v-rising";
 import { valheim } from "./valheim";
+import { wreckfest } from "./wreckfest";
 import type { Game, ServerEntry } from "../types";
 
 /** Every game besides Minecraft, in the order they are offered. */
@@ -23,6 +33,18 @@ export const HOSTED_GAMES: HostedGame[] = [
   arkEvolved,
   rust,
   sevenDays,
+  avorion,
+  vRising,
+  sonsOfTheForest,
+  theForest,
+  abioticFactor,
+  enshrouded,
+  projectZomboid,
+  satisfactory,
+  counterStrikeSource,
+  garrysMod,
+  teamFortress2,
+  wreckfest,
   farming25,
   farming22,
   farming19,

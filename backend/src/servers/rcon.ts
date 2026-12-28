@@ -22,14 +22,17 @@ export async function rconCommands(entry: ServerEntry, commands: string[]): Prom
   if (!entry.rcon.enabled) throw new RconError("Ehhez a szerverhez nincs bekapcsolva az RCON.");
   if (commands.length === 0) return [];
 
-  let rcon: Rcon | undefined;
+  const rcon = new Rcon({
+    host: entry.rcon.host,
+    port: entry.rcon.port,
+    password: entry.rcon.password,
+    timeout: 5000,
+  });
+  // A server that stops while it is being asked drops the connection. Without a
+  // listener that is an unhandled event, which would end the whole program.
+  rcon.on("error", () => undefined);
   try {
-    rcon = await Rcon.connect({
-      host: entry.rcon.host,
-      port: entry.rcon.port,
-      password: entry.rcon.password,
-      timeout: 5000,
-    });
+    await rcon.connect();
     const out: string[] = [];
     for (const command of commands) {
       out.push(await rcon.send(command));
@@ -38,7 +41,7 @@ export async function rconCommands(entry: ServerEntry, commands: string[]): Prom
   } catch (err) {
     throw new RconError(err instanceof Error ? err.message : "RCON hiba.");
   } finally {
-    await rcon?.end().catch(() => undefined);
+    await rcon.end().catch(() => undefined);
   }
 }
 
