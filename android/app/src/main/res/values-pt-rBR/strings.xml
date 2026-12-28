@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Conectar</string>
+    <string name="setup_hint">O endereço do computador em que o Hearthost está rodando.</string>
+    <string name="host_hint">Endereço ou IP</string>
+    <string name="port_hint">Porta</string>
+    <string name="connect">Conectar</string>
+    <string name="host_required">Digite o endereço.</string>
+    <string name="cannot_reach_server">Não foi possível acessar o Hearthost neste endereço.</string>
+    <string name="retry">Tentar de novo</string>
+    <string name="change_server">Mudar endereço</string>
+    <string name="quit">Sair</string>
+    <string name="download_started">Download iniciado</string>
+    <string name="download_failed">O download não começou</string>
+    <string name="cannot_open_link">Não foi possível abrir o link</string>
+    <string name="update_title">Nova versão disponível</string>
+    <string name="update_message">A versão %1$s está disponível, você tem a %2$s. Baixar agora?</string>
+    <string name="update_now">Baixar</string>
+    <string name="update_later">Agora não</string>
+    <string name="update_downloading">Baixando…</string>
+    <string name="update_failed">Não foi possível baixar a atualização</string>
+    <string name="update_needs_permission">Para instalar a atualização, permita que este app instale de fontes desconhecidas.</string>
+</resources>

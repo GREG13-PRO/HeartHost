@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t } from "../lib/i18n";
+import { getLanguage, t, tf } from "../lib/i18n";
 import { escapeHtml } from "../lib/escape";
 import { currentUsername } from "../auth-state";
 import type { AdminXp } from "../types";
@@ -55,8 +55,8 @@ export function renderXpView(root: HTMLElement): () => void {
               ${mine ? `<span class="pb-badge" style="margin-left:6px;">${t("te")}</span>` : ""}
             </div>
             <div style="font-size:13px;">
-              <strong>${a.level}. szint</strong>
-              <span style="color:var(--text-dim);"> · ${a.points} pont · ${a.actions} művelet</span>
+              <strong>${tf("u_level", { n: a.level })}</strong>
+              <span style="color:var(--text-dim);"> · ${tf("u_points", { p: a.points, a: a.actions })}</span>
             </div>
           </div>
 
@@ -64,8 +64,8 @@ export function renderXpView(root: HTMLElement): () => void {
             <div style="height:100%;width:${pct}%;background:var(--accent);"></div>
           </div>
           <div style="color:var(--text-dim);font-size:11px;">
-            ${a.progress} / ${a.nextLevelAt} a következő szintig${
-              a.lastActiveAt ? ` · utoljára aktív: ${new Date(a.lastActiveAt).toLocaleString("hu-HU")}` : ""
+            ${tf("u_next", { a: a.progress, b: a.nextLevelAt })}${
+              a.lastActiveAt ? ` · ${tf("u_active", { when: new Date(a.lastActiveAt).toLocaleString(getLanguage()) })}` : ""
             }
           </div>
 

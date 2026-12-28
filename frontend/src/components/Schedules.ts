@@ -107,7 +107,7 @@ export function renderSchedules(root: HTMLElement, serverId: string): void {
           draft.action === "command"
             ? `<div class="field">
                  <label for="sc-command">${t("parancs_cimke")}</label>
-                 <input id="sc-command" value="${escapeHtml(draft.command ?? "")}" placeholder="say Szia!" />
+                 <input id="sc-command" value="${escapeHtml(draft.command ?? "")}" placeholder="say Hello!" />
                </div>`
             : ""
         }

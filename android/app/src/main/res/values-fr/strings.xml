@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Connexion</string>
+    <string name="setup_hint">L’adresse de l’ordinateur sur lequel tourne Hearthost.</string>
+    <string name="host_hint">Adresse ou IP</string>
+    <string name="port_hint">Port</string>
+    <string name="connect">Se connecter</string>
+    <string name="host_required">Saisis l’adresse.</string>
+    <string name="cannot_reach_server">Hearthost est injoignable à cette adresse.</string>
+    <string name="retry">Réessayer</string>
+    <string name="change_server">Changer d’adresse</string>
+    <string name="quit">Quitter</string>
+    <string name="download_started">Téléchargement lancé</string>
+    <string name="download_failed">Le téléchargement n’a pas démarré</string>
+    <string name="cannot_open_link">Impossible d’ouvrir le lien</string>
+    <string name="update_title">Nouvelle version disponible</string>
+    <string name="update_message">La version %1$s est disponible, tu as la %2$s. La télécharger maintenant ?</string>
+    <string name="update_now">Télécharger</string>
+    <string name="update_later">Pas maintenant</string>
+    <string name="update_downloading">Téléchargement…</string>
+    <string name="update_failed">Impossible de télécharger la mise à jour</string>
+    <string name="update_needs_permission">Pour installer la mise à jour, autorise cette application à installer depuis des sources inconnues.</string>
+</resources>

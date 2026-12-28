@@ -33,10 +33,6 @@ export function nextTextSize(size: TextSize): TextSize {
   return size === "normal" ? "large" : size === "large" ? "xlarge" : "normal";
 }
 
-export function textSizeLabel(size: TextSize): string {
-  return { normal: "Normál", large: "Nagy", xlarge: "Extra nagy" }[size];
-}
-
 export function getHighContrast(): boolean {
   return localStorage.getItem(CONTRAST_KEY) === "1";
 }

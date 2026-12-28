@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t } from "../lib/i18n";
+import { getLanguage, t, tf } from "../lib/i18n";
 import { escapeHtml } from "../lib/escape";
 import type { AuditRecord } from "../types";
 import { pageHead } from "../components/PageHead";
@@ -75,19 +75,19 @@ export function renderAuditView(root: HTMLElement): () => void {
             .map(
               (e) => `
             <tr>
-              <td style="white-space:nowrap;">${new Date(e.at).toLocaleString("hu-HU")}</td>
+              <td style="white-space:nowrap;">${new Date(e.at).toLocaleString(getLanguage())}</td>
               <td>${escapeHtml(e.actor)}</td>
               <td>${escapeHtml(e.action)}</td>
               <td>${escapeHtml(e.serverName ?? "")}</td>
               <td>${escapeHtml(e.detail ?? "")}</td>
-              <td style="color:${e.ok ? "var(--green)" : "var(--red)"};">${e.ok ? "ok" : "hiba"}</td>
+              <td style="color:${e.ok ? "var(--green)" : "var(--red)"};">${e.ok ? "ok" : t("u_failed")}</td>
             </tr>`
             )
             .join("")}
         </tbody>
       </table>
       <p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.8rem;">
-        ${shown.length} bejegyzés${needle ? ` (${entries.length}-ből)` : ""}
+        ${needle ? tf("u_entries_of", { n: shown.length, all: entries.length }) : tf("u_entries", { n: shown.length })}
       </p>
     `;
   }

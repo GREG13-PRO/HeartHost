@@ -1,3 +1,5 @@
+import { consoleText, serverText } from "./lib/server-texts";
+
 type ServerMessage =
   | { type: "output"; data: string }
   | { type: "status"; running: boolean }
@@ -36,13 +38,13 @@ export class ConsoleSocket {
     }
     switch (msg.type) {
       case "output":
-        this.handlers.onOutput(base64ToUtf8(msg.data));
+        this.handlers.onOutput(consoleText(base64ToUtf8(msg.data)));
         break;
       case "status":
         this.handlers.onStatus(msg.running);
         break;
       case "error":
-        this.handlers.onError?.(msg.message);
+        this.handlers.onError?.(serverText(msg.message));
         break;
     }
   }

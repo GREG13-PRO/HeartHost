@@ -1,3 +1,5 @@
+import type { LocaleKey } from "./lib/i18n";
+
 export interface RconPublicConfig {
   enabled: boolean;
   host: string;
@@ -198,13 +200,13 @@ export type PlayerAction =
 
 // Only the in-game moderation verbs; ban/whitelist live in their own tab so
 // this row of buttons stays short next to every online player.
-export const PLAYER_ACTIONS: { action: PlayerAction; label: string }[] = [
-  { action: "kill", label: "Ölés" },
-  { action: "heal", label: "Gyógyítás" },
-  { action: "feed", label: "Etetés" },
-  { action: "starve", label: "Éheztetés" },
-  { action: "kick", label: "Kirúgás" },
-  { action: "ban", label: "Kitiltás" },
+export const PLAYER_ACTIONS: { action: PlayerAction; label: LocaleKey }[] = [
+  { action: "kill", label: "u_kill" },
+  { action: "heal", label: "u_heal" },
+  { action: "feed", label: "u_feed" },
+  { action: "starve", label: "u_starve" },
+  { action: "kick", label: "u_kick" },
+  { action: "ban", label: "kitiltas" },
 ];
 
 export interface AccessEntry {
@@ -856,6 +858,8 @@ export interface Webhook {
   format: "discord" | "json";
   events: WebhookEvent[];
   enabled: boolean;
+  /** What its messages are written in. */
+  locale?: string;
   createdAt: string;
 }
 

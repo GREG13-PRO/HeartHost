@@ -8,7 +8,7 @@ import type { ServerPermissions, ServerWithStatus, UserInput, UserPublic } from 
 import { pageHead } from "../components/PageHead";
 
 const CAPABILITIES: { key: keyof ServerPermissions; label: string }[] = [
-  { key: "console", label: "Konzol" },
+  { key: "console", label: t("konzol") },
   { key: "files", label: t("fajlok") },
   { key: "players", label: t("jatekosok") },
   { key: "settings", label: t("beallitasok") },
@@ -121,7 +121,7 @@ export function renderUsersView(root: HTMLElement): () => void {
         <input id="u-username" value="${existing?.username ?? ""}" />
       </div>
       <div class="field">
-        <label for="u-password">Jelszó ${existing ? t("uresen_hagyva_nem_valtozik") : ""}</label>
+        <label for="u-password">${t("jelszo")} ${existing ? t("uresen_hagyva_nem_valtozik") : ""}</label>
         <input id="u-password" type="password" />
       </div>
       <div class="field checkbox-row">

@@ -233,9 +233,7 @@ export function renderServerView(
           ${sparklineSvg({ values: mem, color: "var(--yellow)", max: peakMem * 1.15 })}
         </div>
       </div>
-      <div style="padding:0 1.5rem;font-size:0.72rem;color:var(--text-dim);">utolsó ${Math.round(
-        (samples.length * 5) / 60
-      )} perc</div>`;
+      <div style="padding:0 1.5rem;font-size:0.72rem;color:var(--text-dim);">${tf("u_last_min", { n: Math.round((samples.length * 5) / 60) })}</div>`;
   }
 
   async function runAction(fn: () => Promise<void>) {
@@ -479,7 +477,7 @@ export function renderServerView(
                   (l) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border);">
             <div>
-              <div style="font-size:13px;">${new Date(l.endedAt).toLocaleString("hu-HU")}</div>
+              <div style="font-size:13px;">${new Date(l.endedAt).toLocaleString(getLanguage())}</div>
               <div style="color:var(--text-dim);font-size:11px;">${(l.sizeBytes / 1024).toFixed(0)} kB</div>
             </div>
             <div style="display:flex;gap:6px;">
@@ -1378,8 +1376,7 @@ export function renderServerView(
 
     content.innerHTML = `
       <p style="max-width:640px;color:var(--text-dim);font-size:12px;margin-top:0;">
-        A fájlok a WorldEdit saját schematics mappájába kerülnek, tehát amit ide feltöltesz,
-        azonnal használható a játékban is — és amit a játékban mentesz, itt megjelenik.
+        ${t("u_schem_text")}
         ${
           data.worldEdit
             ? ""
@@ -1407,8 +1404,8 @@ export function renderServerView(
           <div>${escapeHtml(sc.filename)}</div>
           <div style="color:var(--text-dim);font-size:11px;">
             ${(sc.sizeBytes / 1024).toFixed(0)} kB${
-              sc.size ? ` · ${sc.size.x}×${sc.size.y}×${sc.size.z} blokk` : ""
-            } · ${new Date(sc.modifiedAt).toLocaleDateString("hu-HU")}
+              sc.size ? ` · ${tf("u_blocks", { size: `${sc.size.x}×${sc.size.y}×${sc.size.z}` })}` : ""
+            } · ${new Date(sc.modifiedAt).toLocaleDateString(getLanguage())}
           </div>
         </div>
         <div style="display:flex;gap:6px;">
@@ -1478,7 +1475,7 @@ export function renderServerView(
         <p style="color:var(--text-dim);font-size:12px;">${escapeHtml(filename)}</p>
         <div class="field">
           <label for="ps-player">${t("jatekos_az_o_poziciojaba_kerul")}</label>
-          <input id="ps-player" placeholder="pl. Bumimaci" />
+          <input id="ps-player" placeholder="${escapeHtml(tf("u_example", { v: "Steve" }))}" />
         </div>
         <p style="color:var(--text-dim);font-size:12px;margin:-8px 0 12px;">${t("vagy_hagyd_uresen_es_adj_meg_koordinatakat")}</p>
         <div style="display:flex;gap:8px;">
@@ -1547,7 +1544,7 @@ export function renderServerView(
     };
 
     const hours = (minutes: number) =>
-      minutes >= 60 ? `${(minutes / 60).toFixed(1)} óra` : `${Math.round(minutes)} perc`;
+      minutes >= 60 ? tf("u_hours", { n: (minutes / 60).toFixed(1) }) : tf("u_minutes", { n: Math.round(minutes) });
 
     const maxPeak = Math.max(1, ...c.daily.map((d) => d.peak));
 
@@ -1569,23 +1566,19 @@ export function renderServerView(
         <div style="flex:1;min-width:190px;padding:12px;border:0.5px solid var(--border);border-radius:var(--radius-md);">
           <div style="color:var(--text-dim);font-size:11px;">${m.label}</div>
           <div style="font-size:22px;font-weight:600;">${m.now}</div>
-          <div style="font-size:12px;">${delta(m.change)} <span style="color:var(--text-dim);">múlt hét: ${
-            m.before
-          }</span></div>
+          <div style="font-size:12px;">${delta(m.change)} <span style="color:var(--text-dim);">${tf("u_last_week", { v: m.before })}</span></div>
         </div>`
           )
           .join("")}
         <div style="flex:1;min-width:190px;padding:12px;border:0.5px solid var(--border);border-radius:var(--radius-md);">
           <div style="color:var(--text-dim);font-size:11px;">${t("becsult_jatekido")}</div>
           <div style="font-size:22px;font-weight:600;">${hours(c.thisWeek.playtimeMinutes)}</div>
-          <div style="font-size:12px;">${delta(c.playtimeChange)} <span style="color:var(--text-dim);">múlt hét: ${hours(
-            c.lastWeek.playtimeMinutes
-          )}</span></div>
+          <div style="font-size:12px;">${delta(c.playtimeChange)} <span style="color:var(--text-dim);">${tf("u_last_week", { v: hours(c.lastWeek.playtimeMinutes) })}</span></div>
         </div>
         <div style="flex:1;min-width:190px;padding:12px;border:0.5px solid var(--border);border-radius:var(--radius-md);">
           <div style="color:var(--text-dim);font-size:11px;">${t("uzemido_ezen_a_heten")}</div>
           <div style="font-size:22px;font-weight:600;">${hours(c.thisWeek.upMinutes)}</div>
-          <div style="font-size:12px;color:var(--text-dim);">múlt hét: ${hours(c.lastWeek.upMinutes)}</div>
+          <div style="font-size:12px;color:var(--text-dim);">${tf("u_last_week", { v: hours(c.lastWeek.upMinutes) })}</div>
         </div>
       </div>
 
@@ -1595,7 +1588,7 @@ export function renderServerView(
           .map(
             (d) => `
           <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;"
-               title="${escapeHtml(d.date)}: ${d.peak} játékos">
+               title="${escapeHtml(tf("u_peak", { date: d.date, n: d.peak }))}">
             <div style="width:100%;background:var(--accent);border-radius:3px 3px 0 0;height:${
               (d.peak / maxPeak) * 100
             }%;min-height:${d.peak > 0 ? 3 : 1}px;opacity:${d.peak > 0 ? 1 : 0.25};"></div>
@@ -1610,9 +1603,7 @@ export function renderServerView(
 
       ${
         c.thisWeek.samples === 0
-          ? `<p style="color:var(--text-dim);font-size:12px;margin-top:16px;">
-               Még nincs adat — a gyűjtés a szerver futása közben, 5 percenként történik.
-             </p>`
+          ? `<p style="color:var(--text-dim);font-size:12px;margin-top:16px;">${t("u_no_data")}</p>`
           : ""
       }
     `;
@@ -1657,7 +1648,7 @@ export function renderServerView(
           <div style="min-width:0;">
             <div style="font-weight:600;">${escapeHtml(m.name)}</div>
             <div style="color:var(--text-dim);font-size:12px;">
-              ${m.steps.length} lépés${m.description ? ` · ${escapeHtml(m.description)}` : ""}
+              ${tf("u_steps", { n: m.steps.length })}${m.description ? ` · ${escapeHtml(m.description)}` : ""}
             </div>
           </div>
           <div style="display:flex;gap:6px;">
@@ -1705,8 +1696,8 @@ export function renderServerView(
           const r = await api.runMacro(serverId, btn.dataset.run!);
           showToast(
             r.skipped.length > 0
-              ? `${r.executed} parancs lefutott, ${r.skipped.length} kihagyva`
-              : `${r.executed} parancs lefutott`
+              ? tf("u_ran_skipped", { n: r.executed, s: r.skipped.length })
+              : tf("u_ran", { n: r.executed })
           );
         } catch (err) {
           showToast(err instanceof ApiError ? err.message : t("nem_sikerult"), "error");
@@ -1756,9 +1747,9 @@ export function renderServerView(
                 (st, i) => `
               <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
                 <span style="color:var(--text-dim);font-size:11px;width:16px;">${i + 1}</span>
-                <input data-cmd="${i}" value="${escapeHtml(st.command)}" placeholder="parancs" style="flex:1;" />
+                <input data-cmd="${i}" value="${escapeHtml(st.command)}" placeholder="${escapeHtml(t("u_command"))}" style="flex:1;" />
                 <input data-delay="${i}" type="number" min="0" max="30000" value="${st.delayMs}"
-                       title="Várakozás utána (ms)" style="width:96px;" />
+                       title="${escapeHtml(t("u_wait"))}" style="width:96px;" />
                 <button class="btn btn-danger" data-rm="${i}">✕</button>
               </div>`
               )
@@ -1956,7 +1947,7 @@ export function renderServerView(
         const base = content.querySelector<HTMLInputElement>("#pack-base")!.value.trim();
         try {
           const { sha1 } = await api.activateResourcePack(serverId, btn.dataset.activate!, base);
-          showToast(`Kiosztva (SHA-1 ${sha1.slice(0, 8)}…)`);
+          showToast(tf("u_pack_on", { sha: sha1.slice(0, 8) }));
           await renderContent(content);
         } catch (err) {
           showToast(err instanceof ApiError ? err.message : t("nem_sikerult"), "error");
@@ -2120,8 +2111,7 @@ export function renderServerView(
         const rec = await api.getJvmRecommendation(serverId);
         box.innerHTML = `
           <div style="color:var(--text-dim);font-size:12px;margin-bottom:8px;">
-            A gépben ${(rec.hostMemoryMb / 1024).toFixed(1)} GB RAM van.
-            Ajánlott heap: <strong>${(rec.recommendedHeapMb / 1024).toFixed(1)} GB</strong>.
+            ${tf("u_ram", { ram: (rec.hostMemoryMb / 1024).toFixed(1), heap: (rec.recommendedHeapMb / 1024).toFixed(1) })}
           </div>
           <ul style="margin:0 0 12px;padding-left:18px;color:var(--text-dim);font-size:12px;">
             ${rec.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}
@@ -2193,7 +2183,7 @@ export function renderServerView(
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
         <button class="btn" id="tm-now" ${running ? "" : "disabled"}>${t("pillanatkep_most")}</button>
         <button class="btn btn-danger" id="tm-clear">${t("elozmenyek_torlese")}</button>
-        <span style="color:var(--text-dim);font-size:12px;">${snapshots.length} pillanatkép · ${mb} MB</span>
+        <span style="color:var(--text-dim);font-size:12px;">${tf("u_snaps", { n: snapshots.length })} · ${mb} MB</span>
       </div>
 
       ${
@@ -2205,8 +2195,8 @@ export function renderServerView(
           snapshots.length - 1
         }" style="width:100%;" />
         <div style="display:flex;justify-content:space-between;color:var(--text-dim);font-size:11px;">
-          <span>${new Date(snapshots[0].at).toLocaleString("hu-HU")}</span>
-          <span>${new Date(snapshots[snapshots.length - 1].at).toLocaleString("hu-HU")}</span>
+          <span>${new Date(snapshots[0].at).toLocaleString(getLanguage())}</span>
+          <span>${new Date(snapshots[snapshots.length - 1].at).toLocaleString(getLanguage())}</span>
         </div>
         <div style="margin-top:16px;padding:12px;border:0.5px solid var(--border);border-radius:var(--radius-md);">
           <div id="tm-selected" style="font-size:14px;font-weight:600;"></div>
@@ -2222,7 +2212,7 @@ export function renderServerView(
       const el = e.target as HTMLInputElement;
       try {
         await api.updateServer(serverId, { timeMachine: { ...config, enabled: el.checked } });
-        showToast(el.checked ? "Time Machine bekapcsolva" : "Time Machine kikapcsolva");
+        showToast(el.checked ? t("time_machine_bekapcsolva") : t("u_tm_off"));
         callbacks.onChanged();
       } catch (err) {
         el.checked = !el.checked;
@@ -2279,8 +2269,8 @@ export function renderServerView(
       const meta = content.querySelector<HTMLDivElement>("#tm-selected-meta")!;
       const paint = () => {
         const snap = snapshots[Number(slider.value)];
-        label.textContent = new Date(snap.at).toLocaleString("hu-HU");
-        meta.textContent = `${snap.fileCount} világfájl`;
+        label.textContent = new Date(snap.at).toLocaleString(getLanguage());
+        meta.textContent = tf("u_world_files", { n: snap.fileCount });
       };
       slider.oninput = paint;
       paint();
@@ -2371,7 +2361,7 @@ export function renderServerView(
             ${
               e.reason || e.created
                 ? `<div style="color:var(--text-dim);font-size:0.78rem;">${escapeHtml(
-                    [e.reason, e.created ? new Date(e.created).toLocaleDateString("hu-HU") : null]
+                    [e.reason, e.created ? new Date(e.created).toLocaleDateString(getLanguage()) : null]
                       .filter(Boolean)
                       .join(" · ")
                   )}</div>`
@@ -2379,7 +2369,7 @@ export function renderServerView(
             }
           </div>
           <button class="btn" data-remove="${removeAction}" data-name="${escapeHtml(e.name)}" ${
-            running ? "" : "disabled title='A szervernek futnia kell'"
+            running ? "" : `disabled title="${escapeHtml(t("u_must_run"))}"`
           }>${t("eltavolitas")}</button>
         </div>`
             )
@@ -2398,24 +2388,24 @@ export function renderServerView(
       </div>
       <div id="wl-list">${listHtml(access.whitelist, "whitelist_remove", t("a_whitelist_ures"))}</div>
 
-      <h4 style="margin:1.5rem 0 0.4rem;">Kitiltott játékosok (${access.bannedPlayers.length})</h4>
+      <h4 style="margin:1.5rem 0 0.4rem;">${t("u_banned_players")} (${access.bannedPlayers.length})</h4>
       <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
         <input id="ban-name" placeholder="${t("jatekosnev")}" style="max-width:200px;" ${running ? "" : "disabled"} />
         <button class="btn btn-danger" id="ban-add" ${running ? "" : "disabled"}>${t("kitiltas")}</button>
       </div>
-      <div id="ban-list">${listHtml(access.bannedPlayers, "pardon", "Senki nincs kitiltva.")}</div>
+      <div id="ban-list">${listHtml(access.bannedPlayers, "pardon", t("u_nobody_banned"))}</div>
 
-      <h4 style="margin:1.5rem 0 0.4rem;">Kitiltott IP-címek (${access.bannedIps.length})</h4>
+      <h4 style="margin:1.5rem 0 0.4rem;">${t("u_banned_ips")} (${access.bannedIps.length})</h4>
       <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
-        <input id="ip-value" placeholder="pl. 192.168.1.10" style="max-width:200px;" ${running ? "" : "disabled"} />
+        <input id="ip-value" placeholder="${escapeHtml(tf("u_example", { v: "192.168.1.10" }))}" style="max-width:200px;" ${running ? "" : "disabled"} />
         <button class="btn btn-danger" id="ip-add" ${running ? "" : "disabled"}>${t("ip_kitiltasa")}</button>
       </div>
-      <div id="ip-list">${listHtml(access.bannedIps, "pardon_ip", "Nincs kitiltott IP.")}</div>
+      <div id="ip-list">${listHtml(access.bannedIps, "pardon_ip", t("u_no_banned_ip"))}</div>
 
       ${
         running
           ? ""
-          : `<p style="color:var(--text-dim);font-size:0.8rem;margin-top:1rem;">A listák szerkesztéséhez futnia kell a szervernek (a whitelist kapcsoló állóban is működik).</p>`
+          : `<p style="color:var(--text-dim);font-size:0.8rem;margin-top:1rem;">${t("u_lists_hint")}</p>`
       }
     `;
 
@@ -2423,7 +2413,7 @@ export function renderServerView(
       const el = e.target as HTMLInputElement;
       try {
         await api.setWhitelistMode(serverId, el.checked);
-        showToast(el.checked ? "Whitelist bekapcsolva" : "Whitelist kikapcsolva");
+        showToast(el.checked ? t("u_wl_on") : t("u_wl_off"));
       } catch (err) {
         el.checked = !el.checked;
         showToast(err instanceof ApiError ? err.message : t("nem_sikerult_allitani"), "error");
@@ -2445,19 +2435,19 @@ export function renderServerView(
     content.querySelector<HTMLButtonElement>("#wl-add")!.onclick = () => {
       const name = content.querySelector<HTMLInputElement>("#wl-name")!.value.trim();
       if (!name) return;
-      void run(() => api.playerAction(serverId, name, "whitelist_add"), `${name} felkerült a whitelistre`);
+      void run(() => api.playerAction(serverId, name, "whitelist_add"), tf("u_wl_added", { name }));
     };
     content.querySelector<HTMLButtonElement>("#ban-add")!.onclick = async () => {
       const name = content.querySelector<HTMLInputElement>("#ban-name")!.value.trim();
       if (!name) return;
       if (!(await confirmModal(tf("q_ban", { name: escapeHtml(name) })))) return;
-      void run(() => api.playerAction(serverId, name, "ban"), `${name} kitiltva`);
+      void run(() => api.playerAction(serverId, name, "ban"), tf("u_banned", { name }));
     };
     content.querySelector<HTMLButtonElement>("#ip-add")!.onclick = async () => {
       const ip = content.querySelector<HTMLInputElement>("#ip-value")!.value.trim();
       if (!ip) return;
       if (!(await confirmModal(tf("q_ban", { name: escapeHtml(ip) })))) return;
-      void run(() => api.ipAction(serverId, ip, "ban"), `${ip} kitiltva`);
+      void run(() => api.ipAction(serverId, ip, "ban"), tf("u_banned", { name: ip }));
     };
 
     content.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((btn) => {
@@ -2465,9 +2455,9 @@ export function renderServerView(
         const name = btn.dataset.name!;
         const kind = btn.dataset.remove!;
         if (kind === "pardon_ip") {
-          void run(() => api.ipAction(serverId, name, "pardon"), `${name} feloldva`);
+          void run(() => api.ipAction(serverId, name, "pardon"), tf("u_unbanned", { name }));
         } else {
-          void run(() => api.playerAction(serverId, name, kind as PlayerAction), `${name} eltávolítva`);
+          void run(() => api.playerAction(serverId, name, kind as PlayerAction), tf("u_removed", { name }));
         }
       };
     });
@@ -2514,9 +2504,7 @@ export function renderServerView(
               </div>
               ${
                 p.updateAvailable
-                  ? `<div style="color:var(--yellow);font-size:0.8rem;margin-top:0.2rem;">Elérhető frissítés: ${escapeHtml(
-                      p.latestVersion ?? ""
-                    )}</div>`
+                  ? `<div style="color:var(--yellow);font-size:0.8rem;margin-top:0.2rem;">${escapeHtml(tf("u_update", { v: p.latestVersion ?? "" }))}</div>`
                   : ""
               }
             </div>
@@ -2557,7 +2545,7 @@ export function renderServerView(
 
   function actionButtonsHtml(prefix: string): string {
     return PLAYER_ACTIONS.map(
-      ({ action, label }) => `<button class="btn" data-${prefix}-action="${action}">${label}</button>`
+      ({ action, label }) => `<button class="btn" data-${prefix}-action="${action}">${t(label)}</button>`
     ).join("");
   }
 
@@ -2565,7 +2553,7 @@ export function renderServerView(
     if (!name) return;
     try {
       await api.playerAction(serverId, name, action);
-      showToast(`${action} elküldve: ${name}`);
+      showToast(tf("u_sent", { what: `${action} ${name}` }));
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), "error");
     }
@@ -2581,7 +2569,7 @@ export function renderServerView(
       : !players
         ? `<div class="empty-state" style="padding:1rem 0;">${t("nincs_adat_a_szerver_all_vagy_meg_nem_erkezett_r")}</div>`
         : `
-          <p>${players.online} / ${players.max} játékos online</p>
+          <p>${tf("u_online", { n: players.online, max: players.max })}</p>
           <div id="player-chips">
             ${
               players.names
@@ -2595,17 +2583,17 @@ export function renderServerView(
                 .join("") || `<em>${t("senki_nincs_bent")}</em>`
             }
           </div>
-          <p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem;">Frissítve: ${new Date(players.fetchedAt).toLocaleTimeString()}</p>
+          <p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem;">${tf("u_updated", { when: new Date(players.fetchedAt).toLocaleTimeString(getLanguage()) })}</p>
         `;
 
     // Time and weather sit with the player tools: both are live moderation of
     // a running world.
     const worldButtons = [
-      { action: "day", label: "Nappal" },
+      { action: "day", label: t("u_day") },
       { action: "night", label: t("ejszaka") },
       { action: "clear", label: t("napos_ido") },
       { action: "rain", label: t("eso") },
-      { action: "thunder", label: "Vihar" },
+      { action: "thunder", label: t("u_storm") },
       { action: "freeze_time", label: t("ido_megallitasa") },
       { action: "resume_time", label: t("ido_inditasa") },
     ];
@@ -2637,7 +2625,7 @@ export function renderServerView(
       btn.onclick = async () => {
         try {
           await api.worldAction(serverId, btn.dataset.world!);
-          showToast(`${btn.textContent} elküldve`);
+          showToast(tf("u_sent", { what: btn.textContent ?? "" }));
         } catch (err) {
           showToast(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), "error");
         }
@@ -2669,14 +2657,14 @@ export function renderServerView(
       <div class="field"><label>Start script</label><div>${server.startScript}</div></div>
       <div class="field"><label>${t("stop_parancs")}</label><div>${server.stopCommand}</div></div>
       <div class="field"><label>Screen session</label><div>${server.screenName}</div></div>
-      <div class="field"><label>RCON</label><div>${server.rcon.enabled ? `${server.rcon.host}:${server.rcon.port}` : "kikapcsolva"}</div></div>
+      <div class="field"><label>RCON</label><div>${server.rcon.enabled ? `${server.rcon.host}:${server.rcon.port}` : t("u_off")}</div></div>
       <div class="field"><label>${t("utemezett_ujrainditas")}</label><div>${
-        server.scheduledRestart.enabled ? `minden nap ${server.scheduledRestart.time}-kor` : "kikapcsolva"
+        server.scheduledRestart.enabled ? tf("u_daily", { time: server.scheduledRestart.time }) : t("u_off")
       }</div></div>
       <div class="field"><label>${t("ujrainditas_osszeomlas_utan")}</label><div>${
         server.crashRestart?.enabled
-          ? `bekapcsolva (max ${server.crashRestart.maxAttempts} próbálkozás 10 percen belül)`
-          : "kikapcsolva"
+          ? tf("u_on_max", { n: server.crashRestart.maxAttempts })
+          : t("u_off")
       }</div></div>`;
     };
     content.innerHTML = `

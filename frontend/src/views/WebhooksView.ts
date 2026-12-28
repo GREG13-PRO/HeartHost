@@ -1,6 +1,6 @@
 import { api, ApiError } from "../api";
 import { escapeHtml } from "../lib/escape";
-import { t } from "../lib/i18n";
+import { getLanguage, t } from "../lib/i18n";
 import { confirmModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
 import type { WebhooksResponse } from "../types";
@@ -154,6 +154,7 @@ export function renderWebhooksView(root: HTMLElement): () => void {
       }
       try {
         await api.saveWebhook({
+          locale: getLanguage(),
           name: root.querySelector<HTMLInputElement>("#wh-name")!.value,
           url,
           format: root.querySelector<HTMLSelectElement>("#wh-format")!.value as "discord" | "json",

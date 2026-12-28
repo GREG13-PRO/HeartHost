@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">连接</string>
+    <string name="setup_hint">运行 Hearthost 的电脑的地址。</string>
+    <string name="host_hint">地址或 IP</string>
+    <string name="port_hint">端口</string>
+    <string name="connect">连接</string>
+    <string name="host_required">请输入地址。</string>
+    <string name="cannot_reach_server">无法通过此地址连接 Hearthost。</string>
+    <string name="retry">重试</string>
+    <string name="change_server">更改地址</string>
+    <string name="quit">退出</string>
+    <string name="download_started">已开始下载</string>
+    <string name="download_failed">下载未能开始</string>
+    <string name="cannot_open_link">无法打开链接</string>
+    <string name="update_title">有新版本</string>
+    <string name="update_message">新版本 %1$s 可用，当前为 %2$s。现在下载吗？</string>
+    <string name="update_now">下载</string>
+    <string name="update_later">暂不</string>
+    <string name="update_downloading">正在下载…</string>
+    <string name="update_failed">更新下载失败</string>
+    <string name="update_needs_permission">要安装更新，请允许此应用安装未知来源的应用。</string>
+</resources>

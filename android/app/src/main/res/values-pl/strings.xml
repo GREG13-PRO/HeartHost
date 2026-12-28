@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Połączenie</string>
+    <string name="setup_hint">Adres komputera, na którym działa Hearthost.</string>
+    <string name="host_hint">Adres lub IP</string>
+    <string name="port_hint">Port</string>
+    <string name="connect">Połącz</string>
+    <string name="host_required">Podaj adres.</string>
+    <string name="cannot_reach_server">Hearthost jest niedostępny pod tym adresem.</string>
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="change_server">Zmień adres</string>
+    <string name="quit">Zakończ</string>
+    <string name="download_started">Rozpoczęto pobieranie</string>
+    <string name="download_failed">Pobieranie się nie rozpoczęło</string>
+    <string name="cannot_open_link">Nie udało się otworzyć linku</string>
+    <string name="update_title">Dostępna nowa wersja</string>
+    <string name="update_message">Dostępna jest wersja %1$s, masz %2$s. Pobrać teraz?</string>
+    <string name="update_now">Pobierz</string>
+    <string name="update_later">Nie teraz</string>
+    <string name="update_downloading">Pobieranie…</string>
+    <string name="update_failed">Nie udało się pobrać aktualizacji</string>
+    <string name="update_needs_permission">Aby zainstalować aktualizację, zezwól tej aplikacji na instalowanie z nieznanych źródeł.</string>
+</resources>

@@ -75,12 +75,22 @@ import type {
   RouterState,
 } from "./types";
 import { rememberGame } from "./lib/games";
+import { consoleText, loadServerTexts, serverText, serverTexts } from "./lib/server-texts";
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
+
+/** What the backend answered, in a language the reader can read. */
+async function refusal(status: number, message: string): Promise<ApiError> {
+  await loadServerTexts();
+  return new ApiError(status, serverText(message));
+}
+
+/** Files, settings and talk that people wrote: shown, and saved again, as they are. */
+const AS_WRITTEN = /\/(files|chat|console-logs|properties|motd|config-history\/[^/]+\/diff)(\/content)?(\?|$)/;
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -90,10 +100,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiError(res.status, body.error ?? res.statusText);
+    throw await refusal(res.status, body.error ?? res.statusText);
   }
   if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  const answer = (await res.json()) as T;
+  if (AS_WRITTEN.test(path)) return answer;
+  await loadServerTexts();
+  return serverTexts(answer);
 }
 
 export const api = {
@@ -235,7 +248,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
   },
   downloadUrl(serverId: string, filePath: string): string {
@@ -321,7 +334,7 @@ export const api = {
     const { content } = await request<{ content: string }>(
       `/servers/${serverId}/console-logs/${encodeURIComponent(filename)}`
     );
-    return content;
+    return consoleText(content);
   },
   async deleteConsoleLog(serverId: string, filename: string): Promise<void> {
     await request(`/servers/${serverId}/console-logs/${encodeURIComponent(filename)}`, { method: "DELETE" });
@@ -394,7 +407,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
     const { build } = await res.json();
     return build as PublishedBuild;
@@ -470,7 +483,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
     const { report } = await res.json();
     return report as BundleRestoreReport;
@@ -707,7 +720,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
   },
   async deleteSchematic(serverId: string, filename: string): Promise<void> {
@@ -748,7 +761,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
   },
   async deletePack(serverId: string, kind: PackKind, filename: string): Promise<void> {
@@ -917,7 +930,7 @@ export const api = {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({ error: res.statusText }));
-      throw new ApiError(res.status, body.error ?? res.statusText);
+      throw await refusal(res.status, body.error ?? res.statusText);
     }
   },
   async deleteServerIcon(serverId: string): Promise<void> {

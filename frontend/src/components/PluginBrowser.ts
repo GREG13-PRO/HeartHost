@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t } from "../lib/i18n";
+import { getLanguage, t, tf } from "../lib/i18n";
 import { showToast } from "./Toast";
 import { openModal, confirmModal } from "./Modal";
 import { escapeHtml } from "../lib/escape";
@@ -52,7 +52,7 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
           <option value="modrinth">Modrinth</option>
           <option value="hangar">Hangar (PaperMC)</option>
         </select>
-        <input class="pb-search" id="pb-query" placeholder="pl. LuckPerms, WorldEdit, EssentialsX" />
+        <input class="pb-search" id="pb-query" placeholder="${escapeHtml(tf("u_example", { v: "LuckPerms, WorldEdit, EssentialsX" }))}" />
         <select id="pb-sort" style="max-width:150px;">
           <option value="relevance">${t("talalati_sorrend")}</option>
           <option value="downloads">${t("nepszeruseg")}</option>
@@ -134,16 +134,14 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
     const filtered = category ? results.filter((r) => r.categories.includes(category!)) : results;
     if (sort === "relevance") return filtered;
     return [...filtered].sort((a, b) =>
-      sort === "name" ? a.name.localeCompare(b.name, "hu") : b.downloads - a.downloads
+      sort === "name" ? a.name.localeCompare(b.name, getLanguage()) : b.downloads - a.downloads
     );
   }
 
   function renderGrid() {
     const shown = visibleResults();
     if (shown.length === 0) {
-      resultsEl.innerHTML = `<div class="empty-state" style="padding:20px;">Nincs találat a(z) ${escapeHtml(
-        SOURCE_LABELS[source]
-      )} regiszterben.</div>`;
+      resultsEl.innerHTML = `<div class="empty-state" style="padding:20px;">${escapeHtml(tf("u_no_result", { where: SOURCE_LABELS[source] }))}</div>`;
       return;
     }
 
@@ -205,7 +203,7 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
           const versions = versionCache.get(r.id) ?? (await api.listPluginVersions(serverId, source, r.id));
           versionCache.set(r.id, versions);
           if (token !== badgeToken) return;
-          badge.textContent = compatLabel(versions) ?? "nincs build";
+          badge.textContent = compatLabel(versions) ?? t("u_no_build");
         } catch {
           badge.textContent = "—";
         }
@@ -240,7 +238,7 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
         }
       }
       const plugin = await api.installPlugin(serverId, source, projectId, version.id);
-      showToast(`Telepítve: ${plugin.filename}`);
+      showToast(tf("u_installed", { name: plugin.filename }));
       onInstalled();
       btn.classList.remove("installing");
       btn.textContent = t("telepitve");
@@ -295,7 +293,7 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
                   : ""
               }</span>
               <span style="color:var(--text-dim);">${
-                v.datePublished ? new Date(v.datePublished).toLocaleDateString("hu-HU") : ""
+                v.datePublished ? new Date(v.datePublished).toLocaleDateString(getLanguage()) : ""
               }</span>
             </div>`
                 )

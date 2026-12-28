@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Kapcsolódás</string>
+    <string name="setup_hint">Annak a gépnek a címe, amelyiken a dashboard fut.</string>
+    <string name="host_hint">Cím vagy IP</string>
+    <string name="port_hint">Port</string>
+    <string name="connect">Kapcsolódás</string>
+    <string name="host_required">Add meg a szerver címét.</string>
+    <string name="cannot_reach_server">A Hearthost nem érhető el ezen a címen.</string>
+    <string name="retry">Újra</string>
+    <string name="change_server">Szerver módosítása</string>
+    <string name="quit">Kilépés</string>
+    <string name="download_started">Letöltés elindult</string>
+    <string name="download_failed">A letöltés nem indult el</string>
+    <string name="cannot_open_link">Nem sikerült megnyitni a hivatkozást</string>
+    <string name="update_title">Új verzió elérhető</string>
+    <string name="update_message">A Hearthost a(z) %1$s verziót kínálja, a telepített %2$s. Letöltöd most?</string>
+    <string name="update_now">Letöltés</string>
+    <string name="update_later">Most nem</string>
+    <string name="update_downloading">Letöltés folyamatban…</string>
+    <string name="update_failed">A frissítés letöltése nem sikerült</string>
+    <string name="update_needs_permission">A frissítés telepítéséhez engedélyezned kell ennek az alkalmazásnak az ismeretlen forrásból való telepítést.</string>
+</resources>

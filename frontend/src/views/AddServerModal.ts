@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t } from "../lib/i18n";
+import { t, tf } from "../lib/i18n";
 import { openModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
 import { escapeHtml } from "../lib/escape";
@@ -53,8 +53,8 @@ export function openAddServerModal(onCreated: () => void, existing?: ServerEntry
           <input id="f-port" type="number" value="25565" />
         </div>
         <div class="field">
-          <label for="f-motd">MOTD (a szerverlistában megjelenő szöveg)</label>
-          <input id="f-motd" placeholder="Egy Minecraft szerver" />
+          <label for="f-motd">${t("u_motd_label")}</label>
+          <input id="f-motd" placeholder="${escapeHtml(t("u_motd_example"))}" />
         </div>
         <div class="field">
           <label for="f-difficulty">${t("nehezseg")}</label>
@@ -84,7 +84,7 @@ export function openAddServerModal(onCreated: () => void, existing?: ServerEntry
     }
     <div class="field">
       <label for="f-name">${t("nev")}</label>
-      <input id="f-name" placeholder="pl. Survival, BungeeCord Proxy" value="${existing?.name ?? ""}" />
+      <input id="f-name" placeholder="${escapeHtml(tf("u_example", { v: "Survival, BungeeCord Proxy" }))}" value="${existing?.name ?? ""}" />
     </div>
     <div class="field">
       <label for="f-folder">${t("mappa_abszolut_utvonal_a_szerveren")}</label>
@@ -111,7 +111,7 @@ export function openAddServerModal(onCreated: () => void, existing?: ServerEntry
       <input id="f-rcon-port" type="number" value="${existing?.rcon.port ?? 25575}" />
     </div>
     <div class="field">
-      <label for="f-rcon-password">RCON jelszó ${existing ? t("uresen_hagyva_nem_valtozik") : ""}</label>
+      <label for="f-rcon-password">${t("u_rcon_password")} ${existing ? t("uresen_hagyva_nem_valtozik") : ""}</label>
       <input id="f-rcon-password" type="password" />
     </div>
     <p class="finding-advice" style="margin:0 0 12px;">${t("utemezett_ujrainditas_athelyezve")}</p>

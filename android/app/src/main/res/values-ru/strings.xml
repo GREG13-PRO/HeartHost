@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Подключение</string>
+    <string name="setup_hint">Адрес компьютера, на котором работает Hearthost.</string>
+    <string name="host_hint">Адрес или IP</string>
+    <string name="port_hint">Порт</string>
+    <string name="connect">Подключиться</string>
+    <string name="host_required">Введите адрес.</string>
+    <string name="cannot_reach_server">Hearthost недоступен по этому адресу.</string>
+    <string name="retry">Повторить</string>
+    <string name="change_server">Изменить адрес</string>
+    <string name="quit">Выйти</string>
+    <string name="download_started">Загрузка началась</string>
+    <string name="download_failed">Загрузка не началась</string>
+    <string name="cannot_open_link">Не удалось открыть ссылку</string>
+    <string name="update_title">Доступна новая версия</string>
+    <string name="update_message">Доступна версия %1$s, у вас %2$s. Загрузить сейчас?</string>
+    <string name="update_now">Загрузить</string>
+    <string name="update_later">Не сейчас</string>
+    <string name="update_downloading">Загрузка…</string>
+    <string name="update_failed">Не удалось загрузить обновление</string>
+    <string name="update_needs_permission">Чтобы установить обновление, разрешите этому приложению установку из неизвестных источников.</string>
+</resources>

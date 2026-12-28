@@ -44,6 +44,8 @@ export interface Webhook {
   format: "discord" | "json";
   events: WebhookEvent[];
   enabled: boolean;
+  /** The language of whoever set it up. Hooks from before 4.4.2 have none, and stay Hungarian. */
+  locale?: string;
   createdAt: string;
 }
 
@@ -102,6 +104,7 @@ export async function saveWebhook(input: Partial<Webhook> & { url: string }): Pr
     format: input.format === "json" ? "json" : "discord",
     events: (input.events ?? []).filter((e) => WEBHOOK_EVENTS.includes(e)),
     enabled: input.enabled !== false,
+    locale: typeof input.locale === "string" ? input.locale.slice(0, 10) : existing?.locale,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
   if (existing) all[all.indexOf(existing)] = hook;
@@ -117,6 +120,21 @@ export async function deleteWebhook(id: string): Promise<void> {
     all.splice(index, 1);
     await persist();
   }
+}
+
+const ENGLISH: [RegExp, string][] = [
+  [/^(.*) magától leállt, újraindítás következik\.$/, "$1 stopped by itself, restarting it."],
+  [/^(.*) leállt \(a türelmi idő letelte után kilőve\)\.$/, "$1 stopped (killed after the waiting time was over)."],
+  [/^(.*) leállt\.$/, "$1 stopped."],
+  [/^(.*) elindult\.$/, "$1 started."],
+  [/^Teszt a dashboardból\.$/, "Test from Hearthost."],
+];
+
+/** These go out to other people's screens, where the page cannot translate them. */
+export function inLanguageOf(hook: Pick<Webhook, "locale">, message: string): string {
+  if (!hook.locale || hook.locale === "hu") return message;
+  const known = ENGLISH.find(([pattern]) => pattern.test(message));
+  return known ? message.replace(known[0], known[1]) : message;
 }
 
 function body(hook: Webhook, event: WebhookEvent, message: string, detail: unknown): string {
@@ -171,7 +189,7 @@ export async function emit(event: WebhookEvent, message: string, detail?: unknow
     targets.map(async (hook) => {
       const started = Date.now();
       try {
-        const { status, headers } = await post(hook.url, body(hook, event, message, detail));
+        const { status, headers } = await post(hook.url, body(hook, event, inLanguageOf(hook, message), detail));
         record({
           at: new Date().toISOString(),
           webhookId: hook.id,
