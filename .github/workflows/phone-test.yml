@@ -1,0 +1,75 @@
+name: Phone trial
+
+# The question is whether an old phone can be the server. One job builds the
+# trial app and runs a Minecraft server with it inside Android; the others try
+# the PC-only servers of other games on an ARM processor, translated by Box64.
+on:
+  push:
+    branches: [phone-test]
+    paths: ["phone-test/**", ".github/workflows/phone-test.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the app for phones
+        run: |
+          bash phone-test/tools/pack-java.sh arm64-v8a "$JAVA_HOME/lib/security/cacerts"
+          cd phone-test && gradle wrapper --gradle-version 8.7 && ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../hearthost-phone-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: hearthost-phone-test, path: hearthost-phone-test.apk }
+      - name: Build it for the emulator
+        run: |
+          mv phone-test/app/src/main/assets/java-arm64-v8a.zip "$RUNNER_TEMP/"
+          bash phone-test/tools/pack-java.sh x86_64 "$JAVA_HOME/lib/security/cacerts"
+          cd phone-test && ./gradlew --no-daemon assembleDebug
+      - name: Run a server inside Android 13
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8192M
+          disable-animations: true
+          script: python3 phone-test/tools/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-screenshots, path: "*.png", if-no-files-found: warn }
+
+  other-games:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [terraria, core-keeper, valheim, palworld]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Box64
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb unzip cmake libicu-dev libgl1 libglx-mesa0 libxi6 libxrandr2 libxcursor1 >/dev/null
+          git clone -q --depth 1 --branch v0.4.5-2 https://github.com/ptitSeb/box64
+          test "$(git -C box64 rev-parse HEAD)" = 76a690cf67ccdfd45900751873d972954001b12c
+          cmake -S box64 -B box64/build -DARM_DYNAREC=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo >/dev/null
+          cmake --build box64/build -j"$(nproc)" >/dev/null && sudo cmake --install box64/build >/dev/null
+          box64 --version
+      - name: Run the server
+        run: bash phone-test/tools/arm-games.sh ${{ matrix.game }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "log-${{ matrix.game }}", path: "*.log", if-no-files-found: warn }

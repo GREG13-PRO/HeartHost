@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'hu.hearthost.phonetest'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "hu.hearthost.phonetest"
+        minSdk 26
+        // Kept at 28 on purpose: from 29 on, Android refuses to run a program
+        // from the app's own folder, and Java is unpacked there.
+        targetSdk 28
+        versionCode 1
+        versionName "1"
+    }
+
+    // Java's own files are already packed; packing them twice only takes time.
+    androidResources { noCompress 'zip' }
+    lint { abortOnError = false; checkReleaseBuilds = false }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
