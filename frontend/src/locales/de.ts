@@ -772,6 +772,7 @@ export const de: Partial<Locale> = {
   wz_step_java: "Java wird heruntergeladen",
   wz_step_server: "Server wird heruntergeladen",
   wz_step_start: "Server startet und baut die Welt",
+  wz_step_start_plain: "Server startet",
   wz_firewall: "Wenn Windows nach dem Netzwerkzugriff fragt, wähle Zulassen. Sonst können deine Freunde nicht beitreten.",
   wz_failed: "Es hat nicht geklappt",
   wz_retry: "Erneut versuchen",

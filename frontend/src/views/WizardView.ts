@@ -58,9 +58,13 @@ const STEPS: { id: Step; label: LocaleKey }[] = [
   { id: "server", label: "wz_step_server" },
   { id: "start", label: "wz_step_start" },
 ];
+/** These build no world when they first start: voice chat, and games played on ready-made maps. */
+const NO_WORLD: Game[] = ["teamspeak", "counter-strike-source", "garrys-mod", "team-fortress-2", "wreckfest"];
 /** Only Minecraft runs on Java, and Farming Simulator is already installed. */
 const stepsOf = (game: Game) =>
-  STEPS.filter((step) => (step.id === "java" ? game === "minecraft" : step.id !== "server" || !isFarming(game)));
+  STEPS.filter((step) => (step.id === "java" ? game === "minecraft" : step.id !== "server" || !isFarming(game))).map((step) =>
+    step.id === "start" && NO_WORLD.includes(game) ? { ...step, label: "wz_step_start_plain" as const } : step,
+  );
 
 /** Chosen on the page of all games, for the wizard that opens next. */
 let wanted: { game: Game; offers: Offers } | null = null;

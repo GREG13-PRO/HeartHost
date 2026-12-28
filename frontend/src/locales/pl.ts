@@ -772,6 +772,7 @@ export const pl: Partial<Locale> = {
   wz_step_java: "Pobieranie Javy",
   wz_step_server: "Pobieranie serwera",
   wz_step_start: "Uruchamianie i tworzenie świata",
+  wz_step_start_plain: "Uruchamianie",
   wz_firewall: "Jeśli Windows zapyta o dostęp do sieci, wybierz Zezwól. Inaczej znajomi nie dołączą.",
   wz_failed: "Nie udało się",
   wz_retry: "Spróbuj ponownie",

@@ -773,6 +773,7 @@ export const hu: typeof en = {
   wz_step_java: "Java letöltése",
   wz_step_server: "Szerver letöltése",
   wz_step_start: "Indítás és a világ felépítése",
+  wz_step_start_plain: "Indítás",
   wz_firewall: "Ha a Windows a hálózati hozzáférésről kérdez, válaszd az Engedélyezést. Különben a barátaid nem tudnak belépni.",
   wz_failed: "Nem sikerült",
   wz_retry: "Újrapróbálom",

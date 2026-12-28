@@ -772,6 +772,7 @@ export const es: Partial<Locale> = {
   wz_step_java: "Descargando Java",
   wz_step_server: "Descargando el servidor",
   wz_step_start: "Iniciando y creando el mundo",
+  wz_step_start_plain: "Iniciando",
   wz_firewall: "Si Windows pregunta por el acceso a la red, elige Permitir. Si no, tus amigos no podrán entrar.",
   wz_failed: "No ha funcionado",
   wz_retry: "Reintentar",

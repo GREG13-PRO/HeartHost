@@ -1779,6 +1779,15 @@ table.file-table tr.file-row:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* Except the small rings that say "still working": standing still, they look
+     like a program that has frozen. They turn slower here instead. */
+  .wz-step[data-state="now"] .wz-mark,
+  .spinner,
+  .pb-spinner {
+    animation-duration: 1800ms !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 /* -------------------------------------------------------------- scrollbar */

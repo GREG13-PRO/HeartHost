@@ -772,6 +772,7 @@ export const ru: Partial<Locale> = {
   wz_step_java: "Загрузка Java",
   wz_step_server: "Загрузка сервера",
   wz_step_start: "Запуск и создание мира",
+  wz_step_start_plain: "Запуск",
   wz_firewall: "Если Windows спросит о доступе к сети, выберите «Разрешить». Иначе друзья не смогут войти.",
   wz_failed: "Не получилось",
   wz_retry: "Попробовать снова",

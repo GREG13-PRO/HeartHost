@@ -772,6 +772,7 @@ export const zhCN: Partial<Locale> = {
   wz_step_java: "下载 Java",
   wz_step_server: "下载服务器",
   wz_step_start: "启动并生成世界",
+  wz_step_start_plain: "启动",
   wz_firewall: "如果 Windows 询问网络访问权限，请选择“允许”，否则你的朋友无法加入。",
   wz_failed: "没有成功",
   wz_retry: "重试",

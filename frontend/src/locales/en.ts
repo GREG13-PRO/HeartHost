@@ -771,6 +771,7 @@ export const en = {
   wz_step_java: "Downloading Java",
   wz_step_server: "Downloading the server",
   wz_step_start: "Starting it and building the world",
+  wz_step_start_plain: "Starting it",
   wz_firewall: "If Windows asks about network access, choose Allow. Otherwise your friends cannot join.",
   wz_failed: "It did not work",
   wz_retry: "Try again",
