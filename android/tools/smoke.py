@@ -19,6 +19,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 
 PACKAGE = "hu.mcdashboard.app"
@@ -105,10 +106,23 @@ PERMISSION_PACKAGE = "com.android.permissioncontroller"
 
 
 def dump(name):
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-    adb("pull", "/sdcard/ui.xml", name)
-    with open(name, encoding="utf-8", errors="replace") as handle:
-        return handle.read()
+    """One reading of the screen, tried again when the emulator gives none.
+
+    uiautomator gives up while anything on the screen is still moving. The old
+    file is removed first, so a failed try cannot pass off the last screen as
+    this one.
+    """
+    said = ""
+    for _ in range(8):
+        adb("shell", "rm", "-f", "/sdcard/ui.xml", check=False)
+        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", capture=True, check=False)
+        xml = adb("exec-out", "cat", "/sdcard/ui.xml", capture=True, check=False).decode("utf-8", "replace")
+        if "</hierarchy>" in xml:
+            with open(name, "w", encoding="utf-8") as handle:
+                handle.write(xml)
+            return xml
+        time.sleep(2)
+    raise SystemExit(f"the emulator never gave a reading of the screen: {said!r}")
 
 
 def hierarchy(name, clear_dialogs=True):
@@ -310,9 +324,7 @@ def main():
         print(after[:4000])
         print("--- app logcat ---")
         print(adb("logcat", "-d", "-t", "200", capture=True).decode("utf-8", "replace")[-4000:])
-        for line in failures:
-            print(f"FAIL: {line}")
-        sys.exit(1)
+        sys.exit("; ".join(failures))
 
     print("PASS: page rendered in the WebView")
     print("PASS: JavaScript and localStorage work")
@@ -320,4 +332,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as problem:
+        # Shown on the run's page, where the log itself needs signing in.
+        if not isinstance(problem, SystemExit) or problem.code:
+            where = [f"{f.name}:{f.lineno}" for f in traceback.extract_tb(problem.__traceback__)]
+            print(f"::error::{type(problem).__name__}: {problem} ({' > '.join(where)})".replace("\n", " "))
+        raise
