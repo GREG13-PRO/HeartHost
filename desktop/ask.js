@@ -64,4 +64,49 @@ function ask({ parent, title, detail = "", buttons = ["OK"] }) {
   });
 }
 
-module.exports = { ask };
+/**
+ * A small window that says how far something is. `set` takes 0 to 1;
+ * `cancelled` is called when the person has had enough of it.
+ */
+function showProgress({ parent, title, detail, cancel, cancelled }) {
+  const owner = parent && !parent.isDestroyed() && parent.isVisible() && !parent.isMinimized() ? parent : undefined;
+  const win = new BrowserWindow({
+    width: WIDTH,
+    height: 210,
+    parent: owner,
+    show: false,
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#232129" : "#ffffff",
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  let done = false;
+  let last = -1;
+  win.webContents.on("did-navigate-in-page", () => win.close());
+  win.webContents.on("will-navigate", (event) => event.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.on("closed", () => !done && cancelled());
+  win
+    .loadFile(path.join(__dirname, "progress.html"), { query: { title, detail, cancel } })
+    .then(() => win.show())
+    .catch(() => {});
+  return {
+    set(part) {
+      const percent = Math.floor(Math.min(1, part) * 100);
+      if (percent === last || win.isDestroyed()) return;
+      last = percent;
+      win.setProgressBar(part);
+      win.webContents.executeJavaScript(`show(${percent})`).catch(() => {});
+    },
+    close() {
+      done = true;
+      if (!win.isDestroyed()) win.close();
+    },
+  };
+}
+
+module.exports = { ask, showProgress };

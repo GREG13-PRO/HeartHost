@@ -56,6 +56,11 @@ Both first build the backend and the frontend and pack them with the app, so
 `npm install` is needed in the root too. The result goes into `release/`. For a tag,
 `.github/workflows/desktop-release.yml` makes both.
 
+On Windows `scripts/build-setup.js` then puts that installer into Hearthost's own
+window (`installer/Setup.cs` and `installer/look.xaml`). It uses the compiler and
+the .NET that Windows already has. Setup files with `/S` install silently, but not
+while Hearthost is open.
+
 ## Signing
 
 The installers are **not signed**, because that needs paid certificates. So:

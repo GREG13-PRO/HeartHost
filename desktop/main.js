@@ -451,6 +451,7 @@ async function quitSafely() {
     });
     if (pressed !== 0) {
       quitting = "no";
+      updater.forget();
       return;
     }
     win.loadFile(CLOSING_PAGE, { query: { title: t("closing"), text: t("closing_text") } });
@@ -476,15 +477,22 @@ app.on("before-quit", (event) => {
   void quitSafely();
 });
 
+// By now the servers have stopped, so a downloaded update may take over.
+app.on("will-quit", () => updater.startInstaller());
+
 // Never quits on window close: the tray is the app's resting state.
 app.on("window-all-closed", () => {});
 
 // A second copy would start a second backend over the same worlds. Opening the
 // app again means "show me the one that is running".
-if (!app.requestSingleInstanceLock()) {
+if (!app.requestSingleInstanceLock() || process.argv.includes("--quit-for-update")) {
   app.exit(0);
 } else {
-  app.on("second-instance", showWindow);
+  app.on("second-instance", (_event, argv) => {
+    // The installer asks this way; the question about running servers still comes.
+    if (argv.includes("--quit-for-update")) app.quit();
+    else showWindow();
+  });
 
   app.whenReady().then(() => {
     strings.setLocale(app.getLocale());
@@ -493,6 +501,7 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu();
     createWindow();
     buildTray();
+    updater.tidy();
     updater.checkForUpdates(false, win);
 
     const renew = () => void localServer.signIn(session.defaultSession).catch(() => false);

@@ -66,7 +66,7 @@ knowledge of the command line.
 1. Open the [latest release](https://github.com/GREG13-PRO/HeartHost/releases/latest)
    and download the file that starts with `Hearthost.Setup`.
 2. Run it. The installer is not signed, so Windows may warn you: choose
-   **More info**, then **Run anyway**.
+   **More info**, then **Run anyway**. Press **Install** and wait for the bar to fill.
 3. Open Hearthost and choose **Make a server on this computer**.
 
 That is all. Java is downloaded for you, and there is no password to invent.
@@ -368,6 +368,11 @@ The search box reaches all of it from wherever you are.
 
 The Windows and Mac app looks for a new version when it starts and tells you.
 Nothing installs itself — it asks first.
+
+On Windows, press **Update now**. Hearthost downloads the new version, checks that
+it arrived unharmed, saves your worlds, closes, updates and opens again. If
+servers are running, it asks before it stops them. On a Mac the button opens the
+download page.
 
 On a Linux server, **Manage → Apps** can also fetch each release from GitHub and
 offer it to every copy of the app on your network.

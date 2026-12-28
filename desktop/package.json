@@ -1,14 +1,14 @@
 {
   "name": "mc-dashboard-desktop",
   "private": true,
-  "version": "4.6.1",
+  "version": "4.7.0",
   "license": "MIT",
   "description": "Hearthost",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist:mac": "npm run prepare:backend && electron-builder --mac",
-    "dist:win": "npm run prepare:backend && electron-builder --win",
+    "dist:win": "npm run prepare:backend && electron-builder --win && node scripts/build-setup.js",
     "dist": "electron-builder --mac --win",
     "prepare:backend": "node scripts/prepare-backend.js"
   },
@@ -26,6 +26,7 @@
       "setup.html",
       "closing.html",
       "ask.html",
+      "progress.html",
       "ask.js",
       "look.css",
       "profiles.js",
@@ -64,7 +65,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "include": "installer/installer.nsh"
     },
     "extraResources": [
       {
