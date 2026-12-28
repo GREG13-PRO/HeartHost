@@ -231,7 +231,7 @@ export function openPluginBrowser(serverId: string, onInstalled: () => void): ()
       if (!version) throw new ApiError(400, t("ehhez_a_szerverhez_nincs_telepitheto_build"));
       if (!compatible && version.compatibility?.message) {
         const proceed = await confirmModal(
-          `${escapeHtml(version.compatibility.message)}<br><br>Mindenképp telepíted?`
+          `${escapeHtml(version.compatibility.message)}<br><br>${t("q_install_anyway")}`
         );
         if (!proceed) {
           btn.classList.remove("installing");

@@ -1,6 +1,6 @@
 import { api, ApiError } from "../api";
 import { escapeHtml } from "../lib/escape";
-import { t } from "../lib/i18n";
+import { t, tf } from "../lib/i18n";
 import { openModal, confirmModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
 import { getCurrentUser } from "../auth-state";
@@ -99,7 +99,7 @@ export function renderUsersView(root: HTMLElement): () => void {
       btn.onclick = async () => {
         const user = users.find((u) => u.id === btn.dataset.delete);
         if (!user) return;
-        if (await confirmModal(`Biztosan törlöd a(z) <strong>${escapeHtml(user.username)}</strong> felhasználót?`)) {
+        if (await confirmModal(tf("q_delete_user", { name: escapeHtml(user.username) }))) {
           try {
             await api.deleteUser(user.id);
             showToast(t("felhasznalo_torolve"));

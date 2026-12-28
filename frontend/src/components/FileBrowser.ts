@@ -1,7 +1,7 @@
 import { api, ApiError } from "../api";
 import { icon } from "../lib/icons";
 import { escapeHtml } from "../lib/escape";
-import { t } from "../lib/i18n";
+import { t, tf } from "../lib/i18n";
 import { openFileEditor } from "./FileEditor";
 import { confirmModal, promptModal } from "./Modal";
 import { showToast } from "./Toast";
@@ -125,7 +125,7 @@ export class FileBrowser {
       btn.onclick = async (e) => {
         e.stopPropagation();
         const path = this.currentPath ? `${this.currentPath}/${btn.dataset.name}` : btn.dataset.name!;
-        if (await confirmModal(`Biztosan törlöd: <strong>${btn.dataset.name}</strong>?`)) {
+        if (await confirmModal(tf("q_delete", { name: escapeHtml(btn.dataset.name!) }))) {
           try {
             await api.deleteFile(this.serverId, path);
             void this.render();

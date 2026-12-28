@@ -1,5 +1,5 @@
 import { api, ApiError } from "../api";
-import { t, tf } from "../lib/i18n";
+import { getLanguage, t, tf } from "../lib/i18n";
 import { ConsoleSocket } from "../ws-client";
 import { ConsoleLogView } from "../components/ConsoleLog";
 import { FileBrowser } from "../components/FileBrowser";
@@ -178,7 +178,7 @@ export function renderServerView(
     root.querySelector<HTMLButtonElement>("#kill-btn")?.addEventListener("click", async () => {
       if (
         await confirmModal(
-          `Biztosan <strong>kill</strong>-eled a(z) <strong>${escapeHtml(server!.name)}</strong> szervert? Ez azonnal leállítja mentés és várakozás nélkül - csak akkor használd, ha a normál Stop nem reagál.`
+          tf("q_kill", { name: escapeHtml(server!.name) })
         )
       ) {
         void runAction(() => api.killServer(serverId));
@@ -1454,7 +1454,7 @@ export function renderServerView(
     listEl.querySelectorAll<HTMLButtonElement>("[data-del-schem]").forEach((btn) => {
       btn.onclick = async () => {
         const filename = btn.dataset.delSchem!;
-        if (!(await confirmModal(`Törlöd? <strong>${escapeHtml(filename)}</strong>`))) return;
+        if (!(await confirmModal(tf("q_delete", { name: escapeHtml(filename) })))) return;
         try {
           await api.deleteSchematic(serverId, filename);
           showToast(t("torolve"));
@@ -1967,7 +1967,7 @@ export function renderServerView(
     content.querySelectorAll<HTMLButtonElement>("[data-del-pack]").forEach((btn) => {
       btn.onclick = async () => {
         const [kind, filename] = btn.dataset.delPack!.split("|");
-        if (!(await confirmModal(`Törlöd ezt a csomagot? <strong>${escapeHtml(filename)}</strong>`))) return;
+        if (!(await confirmModal(tf("q_delete", { name: escapeHtml(filename) })))) return;
         try {
           await api.deletePack(serverId, kind as "resourcepack" | "datapack", filename);
           showToast(t("torolve"));
@@ -2289,16 +2289,14 @@ export function renderServerView(
         const snap = snapshots[Number(slider.value)];
         if (
           !(await confirmModal(
-            `Visszatekered a világot erre: <strong>${escapeHtml(
-              new Date(snap.at).toLocaleString("hu-HU")
-            )}</strong>? Az azóta történt változások elvesznek.`
+            tf("q_rewind", { when: escapeHtml(new Date(snap.at).toLocaleString(getLanguage())) })
           ))
         ) {
           return;
         }
         try {
           const restored = await api.restoreSnapshot(serverId, snap.id);
-          showToast(`Visszaállítva: ${restored} fájl`);
+          showToast(tf("q_rewound", { n: restored }));
         } catch (err) {
           showToast(err instanceof ApiError ? err.message : t("visszaallitas_sikertelen"), "error");
         }
@@ -2452,13 +2450,13 @@ export function renderServerView(
     content.querySelector<HTMLButtonElement>("#ban-add")!.onclick = async () => {
       const name = content.querySelector<HTMLInputElement>("#ban-name")!.value.trim();
       if (!name) return;
-      if (!(await confirmModal(`Biztosan kitiltod: <strong>${escapeHtml(name)}</strong>?`))) return;
+      if (!(await confirmModal(tf("q_ban", { name: escapeHtml(name) })))) return;
       void run(() => api.playerAction(serverId, name, "ban"), `${name} kitiltva`);
     };
     content.querySelector<HTMLButtonElement>("#ip-add")!.onclick = async () => {
       const ip = content.querySelector<HTMLInputElement>("#ip-value")!.value.trim();
       if (!ip) return;
-      if (!(await confirmModal(`Biztosan kitiltod ezt az IP-t: <strong>${escapeHtml(ip)}</strong>?`))) return;
+      if (!(await confirmModal(tf("q_ban", { name: escapeHtml(ip) })))) return;
       void run(() => api.ipAction(serverId, ip, "ban"), `${ip} kitiltva`);
     };
 
@@ -2530,7 +2528,7 @@ export function renderServerView(
         listEl.querySelectorAll<HTMLButtonElement>("[data-del-plugin]").forEach((btn) => {
           btn.onclick = async () => {
             const filename = btn.dataset.delPlugin!;
-            if (!(await confirmModal(`Biztosan törlöd ezt a bővítményt? <strong>${escapeHtml(filename)}</strong>`))) {
+            if (!(await confirmModal(tf("q_delete", { name: escapeHtml(filename) })))) {
               return;
             }
             try {
@@ -2717,7 +2715,7 @@ export function renderServerView(
       content.querySelector<HTMLButtonElement>("#edit-btn")!.onclick = () => openAddServerModal(reload, server!);
     }
     content.querySelector<HTMLButtonElement>("#delete-btn")?.addEventListener("click", async () => {
-      if (await confirmModal(`Biztosan törlöd a(z) <strong>${escapeHtml(server!.name)}</strong> szervert a listából?`)) {
+      if (await confirmModal(tf("q_remove_server", { name: escapeHtml(server!.name) }))) {
         try {
           await api.deleteServer(serverId);
           callbacks.onDeleted();
@@ -2774,7 +2772,7 @@ export function renderServerView(
           const filename = btn.dataset.restore!;
           if (
             await confirmModal(
-              `Biztosan visszaállítod ezt a mentést? Ez <strong>${t("felulirja")}</strong> a jelenlegi szerver-mappa tartalmát.`
+              t("q_restore")
             )
           ) {
             try {
