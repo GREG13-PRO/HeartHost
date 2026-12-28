@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-server/
+dist-open/
+# The version that opens with a double click; made by the build.
+/index.html
