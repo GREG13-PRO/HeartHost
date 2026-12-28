@@ -30,7 +30,7 @@ jobs:
           cd phone-test && gradle wrapper --gradle-version 8.7 && ./gradlew --no-daemon assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../hearthost-phone-test.apk
       - uses: actions/upload-artifact@v4
-        with: { name: hearthost-phone-test, path: hearthost-phone-test.apk }
+        with: { name: hearthost-phone-test, path: hearthost-phone-test.apk, retention-days: 5 }
       - name: Build it for the emulator
         run: |
           mv phone-test/app/src/main/assets/java-arm64-v8a.zip "$RUNNER_TEMP/"
@@ -49,7 +49,7 @@ jobs:
           script: python3 phone-test/tools/smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: phone-screenshots, path: "*.png", if-no-files-found: warn }
+        with: { name: phone-screenshots, path: "*.png", if-no-files-found: warn, retention-days: 5 }
 
   other-games:
     runs-on: ubuntu-24.04-arm
@@ -72,4 +72,4 @@ jobs:
         run: bash phone-test/tools/arm-games.sh ${{ matrix.game }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "log-${{ matrix.game }}", path: "*.log", if-no-files-found: warn }
+        with: { name: "log-${{ matrix.game }}", path: "*.log", if-no-files-found: warn, retention-days: 5 }
