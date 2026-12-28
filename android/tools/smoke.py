@@ -243,6 +243,12 @@ def wait_for(text, timeout=30):
     return xml
 
 
+def label(name):
+    """A text of the app as the emulator shows it: in English, the default."""
+    with open("android/app/src/main/res/values/strings.xml", encoding="utf-8") as handle:
+        return re.search(rf'name="{name}"[^>]*>([^<]*)<', handle.read()).group(1)
+
+
 def main():
     server = serve()
     adb("install", "-r", "android/app/build/outputs/apk/debug/app-debug.apk")
@@ -281,7 +287,9 @@ def main():
     # all - uiautomator only ever dumps the topmost window.
     offer = wait_for(OFFERED_VERSION, timeout=25)
     screenshot("3-update-offer.png")
-    tap_text("Most nem", "ui-offer.xml")
+    # Left open it hides the page, and every check below would blame the page.
+    if not tap_text(label("update_later"), "ui-offer.xml"):
+        print("the update offer had no button to close it")
     time.sleep(2)
 
     after = wait_for("WEBVIEW OK")
