@@ -111,6 +111,12 @@ interface TemurinAsset {
 
 const installing = new Map<number, Promise<string>>();
 
+/** Where that release is, if it is here. */
+export function javaRelease(major: number): string | null {
+  const java = javaBinary(javaHome(major));
+  return fs.existsSync(java) ? java : null;
+}
+
 async function install(major: number, onProgress?: DownloadProgress): Promise<string> {
   const home = javaHome(major);
   if (fs.existsSync(javaBinary(home))) return javaBinary(home);
@@ -154,7 +160,11 @@ export async function ensureJava(
   onProgress?: DownloadProgress
 ): Promise<string | null> {
   if (process.platform !== "win32") return null;
-  const major = await requiredJava(type, version);
+  return ensureJavaRelease(await requiredJava(type, version), onProgress);
+}
+
+/** The same for a known release, for a game that is not Minecraft. */
+export async function ensureJavaRelease(major: number, onProgress?: DownloadProgress): Promise<string> {
   let running = installing.get(major);
   if (!running) {
     running = install(major, onProgress).finally(() => installing.delete(major));

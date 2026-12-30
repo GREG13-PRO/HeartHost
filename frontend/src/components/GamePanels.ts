@@ -22,6 +22,8 @@ const PRESET_LABEL: Record<string, LocaleKey> = {
   journey: "preset_journey",
   pve: "preset_pve",
   pvp: "preset_pvp",
+  survival: "preset_survival",
+  sandbox: "preset_sandbox",
 };
 
 /** ARK is asked who fights whom, the others how hard it should be. */
@@ -46,6 +48,9 @@ export const GAME_NOTE: Partial<Record<Game, LocaleKey>> = {
   "farming-22": "fs_note",
   "farming-25": "fs_note",
   "the-forest": "saves_note",
+  barotrauma: "bt_note",
+  // It has no password either.
+  mindustry: "rust_note",
 };
 
 export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
@@ -65,6 +70,10 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   "farming-22": "fs_card_text",
   "farming-25": "fs_card_text",
   avorion: "pw_card_text",
+  necesse: "tr_card_text",
+  "vintage-story": "pw_card_text",
+  barotrauma: "pw_card_text",
+  mindustry: "rust_card_text",
   "v-rising": "pw_card_text",
   "sons-of-the-forest": "pw_card_text",
   "the-forest": "pw_card_text",
@@ -129,6 +138,10 @@ const DIRECT: Partial<Record<Game, DirectJoin>> = {
   "farming-22": { how: "fs_how" },
   "farming-25": { how: "fs_how" },
   avorion: { how: "av_how" },
+  necesse: { how: "nc_how", split: true },
+  "vintage-story": { how: "vst_how" },
+  barotrauma: { how: "bt_how" },
+  mindustry: { how: "mi_how" },
   "v-rising": { how: "vr_how" },
   "sons-of-the-forest": { how: "sf_how" },
   "the-forest": { how: "fav_how" },
@@ -377,7 +390,7 @@ export async function renderGameSettings(
       <div class="field" ${access.presets.length > 1 ? "" : "hidden"}>
         <label for="game-preset">${escapeHtml(t(presetLabel(access.presets)))}</label>
         <select id="game-preset" ${access.presetFixed ? "disabled" : ""}>${presetOptions(access.presets, access.preset)}</select>
-        ${access.presetFixed ? `<p class="game-hint">${escapeHtml(t("preset_fixed"))}</p>` : ""}
+        ${access.presetFixed ? `<p class="game-hint">${escapeHtml(t(gameOf(server.id) === "terraria" ? "preset_fixed" : "preset_stays"))}</p>` : ""}
       </div>
       <p class="error-text" id="game-error" role="alert"></p>
       <button class="btn btn-primary">${escapeHtml(t("mentes"))}</button>

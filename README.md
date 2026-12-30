@@ -111,6 +111,10 @@ You choose the game, and Hearthost sets up its server on Windows.
 | **The Forest** | address and password | 1.8 GB | 1.5 GB |
 | **Abiotic Factor** | address and password | 3.2 GB | 1 GB empty, more with players |
 | **Avorion** | address and password | 140 MB | 1 GB, more with players |
+| **Necesse** | address, port and password | 80 MB | 1 GB |
+| **Vintage Story** | address and password | 100 MB | 1 GB, more with players |
+| **Barotrauma** | address and password | 80 MB | 0.3 GB, more with players |
+| **Mindustry** | address | 70 MB | 0.2 GB |
 | **Garry's Mod** | a line pasted into the console | 6.7 GB | 0.5 GB |
 | **Counter-Strike: Source** | a line pasted into the console | 2.3 GB | 0.5 GB |
 | **TeamSpeak 6** (voice chat) | address and password | 20 MB | 0.1 GB |
@@ -152,6 +156,9 @@ Wreckfest's server starts, but we could not check that friends can find it.
 - **Terraria**: only the computer version can join.
 - **Core Keeper**: you need the Steam version. The Game ID always stays the same.
 - **Rust**: it has no password, so anyone who knows the address can join.
+- **Mindustry**: it has no password either.
+- **Barotrauma**: the campaign is saved at the end of every round, so stop the server between
+  two rounds. The crew votes on the submarine and the game mode.
 - **Palworld** and **Rust**: we tried them on a PC with 8 GB of memory and no players.
 - **TeamSpeak**: with a free public address you can talk, but not send files.
 - **Sons of the Forest**, **The Forest**, **Enshrouded** and **V Rising**: a copy of the

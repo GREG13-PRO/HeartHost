@@ -49,7 +49,8 @@ async function assertWorldSaved(entry: ServerEntry, game: HostedGame): Promise<v
   const files = await fsp.readdir(saveDir(entry), { recursive: true }).catch(() => [] as string[]);
   if (files.some((file) => game.worldFile.test(file))) return;
   throw new GameError(
-    "A világ még nincs elmentve, ezért nincs mit lemásolni. Állítsd le a szervert, az elmenti, és utána készíts másolatot."
+    game.notSavedYet ??
+      "A világ még nincs elmentve, ezért nincs mit lemásolni. Állítsd le a szervert, az elmenti, és utána készíts másolatot."
   );
 }
 

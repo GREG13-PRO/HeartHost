@@ -86,6 +86,26 @@ const ART: Record<Game, Art> = {
     to: "#1b1f4d",
     shape: '<path d="M12 2.5c3 2.6 4.4 6 4.4 9.7l3.1 3.6v4l-4.6-2H9.1l-4.6 2v-4l3.1-3.6c0-3.7 1.4-7.1 4.4-9.7z"/>',
   },
+  necesse: {
+    from: "#5aa84f",
+    to: "#2b4a6b",
+    shape: line('<path d="M5 20v-8l7-6 7 6v8zM10 20v-5h4v5M3 13.5L12 5.5l9 8M17 7.5V4"/>'),
+  },
+  "vintage-story": {
+    from: "#b98a4a",
+    to: "#4a3320",
+    shape: line('<path d="M5 20L15 10M9.5 5.5c4-2.5 8-1.5 10 1.5-3 0-4.5.5-6 2.5zM13 8l3 3"/>'),
+  },
+  barotrauma: {
+    from: "#2f8f8a",
+    to: "#0d2b3a",
+    shape: line('<path d="M3 14.5c0-3 3-4.5 9-4.5s9 1.5 9 4.5-3 4.5-9 4.5-9-1.5-9-4.5zM10 10V6h4v4M12 6V3.5h2.5"/><circle cx="8" cy="14.5" r="1.2"/><circle cx="12.5" cy="14.5" r="1.2"/><circle cx="17" cy="14.5" r="1.2"/>'),
+  },
+  mindustry: {
+    from: "#e8b04a",
+    to: "#5b3d8a",
+    shape: line('<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4zM12 7.5l4 2.3v4.5l-4 2.3-4-2.3V9.8z"/>'),
+  },
   "v-rising": {
     from: "#b3264a",
     to: "#3f0d24",

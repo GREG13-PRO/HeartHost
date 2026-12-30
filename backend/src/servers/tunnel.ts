@@ -257,7 +257,7 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
   return null;
 }
 
-interface Tunnel {
+export interface Tunnel {
   name?: string;
   display_address: string;
   tunnel_type: string | null;
@@ -324,8 +324,8 @@ export function findTunnel(tunnels: Tunnel[], target: TunnelTarget): Tunnel | un
     if (Number(local ?? USUAL_PORT[type ?? ""]) !== port) return false;
     // One made by hand on playit's site may be of another type, and just as good.
     if (protocol === "udp") return tunnel.port_type === "udp" || tunnel.port_type === "both";
-    if (protocol === "both") return tunnel.tunnel_type === type || tunnel.port_type === "both";
-    return tunnel.tunnel_type === type;
+    if (protocol === "both") return (type !== null && tunnel.tunnel_type === type) || tunnel.port_type === "both";
+    return type === null ? tunnel.port_type !== "udp" : tunnel.tunnel_type === type;
   });
 }
 

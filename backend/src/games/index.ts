@@ -1,11 +1,14 @@
 import { abioticFactor } from "./abiotic-factor";
 import { arkAscended, arkEvolved } from "./ark";
 import { avorion } from "./avorion";
+import { barotrauma } from "./barotrauma";
 import { bedrock } from "./bedrock";
 import { coreKeeper } from "./core-keeper";
 import { enshrouded } from "./enshrouded";
 import { farming17, farming19, farming22, farming25 } from "./farming";
 import { emptyState, type GameState, type HostedGame } from "./game";
+import { mindustry } from "./mindustry";
+import { necesse } from "./necesse";
 import { palworld } from "./palworld";
 import { projectZomboid } from "./project-zomboid";
 import { rust } from "./rust";
@@ -18,6 +21,7 @@ import { terraria } from "./terraria";
 import { theForest } from "./the-forest";
 import { vRising } from "./v-rising";
 import { valheim } from "./valheim";
+import { vintageStory } from "./vintage-story";
 import { wreckfest } from "./wreckfest";
 import type { Game, ServerEntry } from "../types";
 
@@ -34,6 +38,10 @@ export const HOSTED_GAMES: HostedGame[] = [
   rust,
   sevenDays,
   avorion,
+  necesse,
+  vintageStory,
+  barotrauma,
+  mindustry,
   vRising,
   sonsOfTheForest,
   theForest,

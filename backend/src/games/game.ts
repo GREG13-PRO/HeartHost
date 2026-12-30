@@ -75,6 +75,8 @@ export interface HostedGame {
   savesOnClose?: boolean;
   /** Its world, among the files of the save folder. */
   worldFile: RegExp;
+  /** What to say when there is no world yet and stopping it would not make one. */
+  notSavedYet?: string;
   /** Why its world cannot be copied from here at all. */
   noBackup?: string;
   /** Why it must not be stopped right now, or null. */
