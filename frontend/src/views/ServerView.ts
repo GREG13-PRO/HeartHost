@@ -1156,12 +1156,15 @@ export function renderServerView(
       };
     });
 
-    content.querySelector<HTMLButtonElement>("#guard-install")?.addEventListener("click", async () => {
+    content.querySelector<HTMLButtonElement>("#guard-install")?.addEventListener("click", async (e) => {
+      const button = e.currentTarget as HTMLButtonElement;
+      button.disabled = true;
       try {
         await api.installAntiCheat(serverId);
         showToast(t("anticheat_telepitve"));
         void renderSecurity(content);
       } catch (err) {
+        button.disabled = false;
         showToast(err instanceof ApiError ? err.message : t("nem_sikerult"), "error");
       }
     });
@@ -1182,9 +1185,8 @@ export function renderServerView(
       ? `<button class="btn btn-danger" id="guard-remove" ${
           guard.running ? "disabled" : ""
         }>${t("anticheat_eltavolitasa")}</button>`
-      : `<button class="btn btn-primary" id="guard-install" ${
-          guard.running || !guard.availableVersion ? "disabled" : ""
-        }>${t("anticheat_telepitese")}</button>`;
+      : // Pressed while the server runs, it says that it has to be stopped first.
+        `<button class="btn btn-primary" id="guard-install">${t("anticheat_telepitese")}</button>`;
 
     return `
       <h3 style="margin:24px 0 4px;font-size:13px;">${t("anticheat")}</h3>
@@ -1198,7 +1200,7 @@ export function renderServerView(
         ${
           guard.availableVersion
             ? ` · ${t("elerheto")}: ${escapeHtml(guard.availableVersion)}`
-            : ` · ${t("nincs_kozzeteve_plugin")}`
+            : ""
         }
         ${
           guard.generatedAt

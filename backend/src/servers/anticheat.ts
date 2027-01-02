@@ -2,6 +2,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { publishedFor, buildPath } from "../app-dist/app-dist";
+import { fetchPlugin } from "../app-dist/github-sync";
 import { isServerRunning } from "./process-manager";
 import type { ServerEntry } from "../types";
 
@@ -109,7 +110,8 @@ export async function antiCheatStatus(entry: ServerEntry): Promise<AntiCheatStat
 }
 
 /**
- * Copies the published plugin jar into the server's plugins folder.
+ * Copies the plugin jar into the server's plugins folder, and fetches it from
+ * the project's own releases first if nobody has published one here.
  *
  * Requires the server to be stopped: Paper reads the folder at startup, and a
  * jar dropped in beside a running server is either ignored until the next
@@ -119,12 +121,7 @@ export async function installAntiCheat(entry: ServerEntry): Promise<string> {
   if (await isServerRunning(entry)) {
     throw new AntiCheatError("Ehhez le kell állítani a szervert.");
   }
-  const published = await publishedFor("plugin");
-  if (!published) {
-    throw new AntiCheatError(
-      "Nincs közzétett anti-cheat plugin. Töltsd fel az Alkalmazások képernyőn."
-    );
-  }
+  const published = (await publishedFor("plugin")) ?? (await fetchPlugin());
 
   const dir = pluginsDir(entry);
   await fsp.mkdir(dir, { recursive: true });

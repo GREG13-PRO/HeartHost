@@ -3,7 +3,7 @@ import fsp from "node:fs/promises";
 import https from "node:https";
 import path from "node:path";
 import { env } from "../config/env";
-import { pickAssets, saveBuild, publishedFor, compareVersions, type PublishedBuild } from "./app-dist";
+import { identify, pickAssets, saveBuild, publishedFor, compareVersions, type PublishedBuild } from "./app-dist";
 
 /**
  * Pulls the release artefacts from GitHub so they do not have to be downloaded
@@ -27,7 +27,8 @@ import { pickAssets, saveBuild, publishedFor, compareVersions, type PublishedBui
  */
 
 const REPO = "GREG13-PRO/HeartHost";
-const API = `https://api.github.com/repos/${REPO}/releases/latest`;
+const RELEASES = `https://api.github.com/repos/${REPO}/releases`;
+const API = `${RELEASES}/latest`;
 const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_REDIRECTS = 5;
 
@@ -197,6 +198,24 @@ export async function syncLatestRelease(): Promise<PublishedBuild[]> {
     published.push(await saveBuild(asset.name, data));
   }
   return published;
+}
+
+/**
+ * Fetches the anti-cheat plugin alone, for whoever wants it on a server.
+ *
+ * The newest release may still be without it: GitHub adds the files one by one,
+ * and it takes a while to build them all.
+ */
+export async function fetchPlugin(): Promise<PublishedBuild> {
+  const token = await readToken();
+  const releases = JSON.parse(
+    (await request(`${RELEASES}?per_page=5`, token, "application/vnd.github+json")).toString("utf-8")
+  ) as Release[];
+  const asset = releases
+    .flatMap((release) => release.assets)
+    .find(({ name }) => identify(name)?.platform === "plugin");
+  if (!asset) throw new GithubSyncError("A kiadások között most nincs anti-cheat plugin. Próbáld újra később.");
+  return saveBuild(asset.name, await request(asset.url, token, "application/octet-stream"));
 }
 
 /**
