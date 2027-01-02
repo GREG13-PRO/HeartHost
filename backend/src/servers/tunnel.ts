@@ -500,17 +500,18 @@ async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: stri
 
 export function tunnelState(serverId?: string): TunnelState {
   const claimed = fs.existsSync(secretPath());
-  const paused =
-    serverId !== undefined && claimed && !claim && asked === 0 && !up.has(serverId) && readEnabled().includes(serverId);
+  // One agent serves them all, so that it runs says nothing about this server.
+  const mine = serverId === undefined || readEnabled().includes(serverId);
+  const paused = serverId !== undefined && mine && claimed && !claim && asked === 0 && !up.has(serverId);
   const known = (key: string) => (child || paused ? (addresses.get(key) ?? null) : null);
   return {
-    running: child !== null || claim !== null,
+    running: claim !== null || (mine && child !== null),
     claimed,
     claimUrl: claim?.url ?? null,
     address: serverId ? known(serverId) : null,
     phoneAddress: serverId ? known(phoneKey(serverId)) : null,
     paused,
-    problem,
+    problem: mine ? problem : null,
     agentVersion: pin()?.version ?? "",
     log: [...log],
   };
