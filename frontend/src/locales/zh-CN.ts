@@ -905,6 +905,7 @@ export const zhCN: Partial<Locale> = {
   tun_forgotten: "playit.gg 已不再识别这台电脑。请在下方解除账户关联，然后重新获取地址。",
   tun_stopped: "playit.gg 程序已停止。请重新开启。",
   tun_late: "playit.gg 尚未提供地址。请几分钟后再试。",
+  tun_paused: "服务器已停止，因此它的公网地址也已关闭。启动服务器后会自动恢复。",
   inv_who: "谁可以加入？",
   inv_listed: "仅限我添加的人",
   inv_anyone: "任何知道地址的人",

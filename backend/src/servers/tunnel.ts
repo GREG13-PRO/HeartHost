@@ -10,7 +10,9 @@ import type { TunnelKind } from "../games/game";
 import { hostedGame } from "../games/index";
 import { downloadFile } from "./http-download";
 import { serverPort } from "./connection-doctor";
+import { isServerRunning } from "./process-manager";
 import { serverRegistry } from "./registry";
+import { isAsleep } from "./sleep";
 import type { ServerEntry } from "../types";
 
 /**
@@ -36,7 +38,9 @@ import type { ServerEntry } from "../types";
  *     not the system-wide one, which is the only reason this needs no
  *     privileges at all;
  *   - nothing is published until somebody says so - the route refuses without
- *     an explicit acceptance, and the claim is a link the operator opens.
+ *     an explicit acceptance, and the claim is a link the operator opens;
+ *   - it only runs while one of the servers it is for does. With all of them
+ *     stopped there is nothing to reach, so there is no way in either.
  *
  * Updating the agent is deliberately a code change. "Fetch the newest release
  * and run it" is the shape of the attack this project has already survived.
@@ -89,6 +93,8 @@ export interface TunnelState {
   address: string | null;
   /** The same for those on a phone, where a server has a way in of its own for them. */
   phoneAddress: string | null;
+  /** Switched on, and off only for as long as the server is. */
+  paused: boolean;
   /**
    * Why there is no address yet, when the reason is known: one of the codes
    * the interface can explain in the reader's language, or a plain sentence.
@@ -104,6 +110,13 @@ const addresses = new Map<string, string>();
 let problem: string | null = null;
 let claim: { url: string; cancelled: boolean } | null = null;
 let child: ChildProcessByStdio<null, Readable, Readable> | null = null;
+/** The servers with a tunnel that were up in the last round. */
+const up = new Set<string>();
+/** Addresses somebody is waiting for right now, which a stopped server can have too. */
+let asked = 0;
+let lastNeeded = 0;
+/** The whole program is closing, so nothing brings the agent back. */
+let closing = false;
 
 function homeDir(): string {
   return path.join(env.dataDir, "tunnel");
@@ -486,21 +499,26 @@ async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: stri
 // ----------------------------------------------------------------- lifecycle
 
 export function tunnelState(serverId?: string): TunnelState {
+  const claimed = fs.existsSync(secretPath());
+  const paused =
+    serverId !== undefined && claimed && !claim && asked === 0 && !up.has(serverId) && readEnabled().includes(serverId);
+  const known = (key: string) => (child || paused ? (addresses.get(key) ?? null) : null);
   return {
     running: child !== null || claim !== null,
-    claimed: fs.existsSync(secretPath()),
+    claimed,
     claimUrl: claim?.url ?? null,
-    address: child && serverId ? (addresses.get(serverId) ?? null) : null,
-    phoneAddress: child && serverId ? (addresses.get(phoneKey(serverId)) ?? null) : null,
+    address: serverId ? known(serverId) : null,
+    phoneAddress: serverId ? known(phoneKey(serverId)) : null,
+    paused,
     problem,
     agentVersion: pin()?.version ?? "",
     log: [...log],
   };
 }
 
-async function readEnabled(): Promise<string[]> {
+function readEnabled(): string[] {
   try {
-    const ids = JSON.parse(await fsp.readFile(enabledPath(), "utf-8")) as unknown;
+    const ids = JSON.parse(fs.readFileSync(enabledPath(), "utf-8")) as unknown;
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
@@ -511,6 +529,8 @@ async function runDaemon(): Promise<void> {
   if (child) return;
   const daemon = await ensureBinary();
   if (process.platform !== "win32") await fsp.rm(socketPath(), { force: true });
+  // Another server's may have been quicker while this one was being checked.
+  if (child || closing) return;
   const started = spawn(daemon, ["--secret-path", secretPath(), "--socket-path", socketPath()], {
     cwd: homeDir(),
     env: { ...process.env, HOME: homeDir() },
@@ -541,17 +561,29 @@ async function connect(entry: ServerEntry): Promise<void> {
   }
 }
 
+/** The same for somebody who just asked for it, whether or not the server is up. */
+async function connectNow(entry: ServerEntry): Promise<void> {
+  asked++;
+  try {
+    await connect(entry);
+  } finally {
+    asked--;
+  }
+}
+
 export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
   if (!wanted(entry)) throw new TunnelError("Ehhez a játékhoz nem kell nyilvános cím.");
   if (claim) throw new TunnelError("Már folyamatban van egy összekapcsolás.");
   problem = null;
   // Fetched and checked first, so a refusal comes back as this button's answer.
   await ensureBinary();
-  const enabled = new Set([...(await readEnabled()), entry.id]);
+  // Connected from here, so the next round need not.
+  up.add(entry.id);
+  const enabled = new Set([...readEnabled(), entry.id]);
   await fsp.writeFile(enabledPath(), JSON.stringify([...enabled]), "utf-8");
 
   if (readSecret()) {
-    void connect(entry);
+    void connectNow(entry);
     // Long enough for an address that already exists to be in this answer.
     for (let i = 0; i < 12 && !addresses.has(entry.id) && !problem; i++) await sleep(250);
     return tunnelState(entry.id);
@@ -567,7 +599,7 @@ export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
     try {
       await writeSecret(secret);
       note("összekapcsolva");
-      await connect(entry);
+      await connectNow(entry);
     } catch (err) {
       problem = (err as Error).message;
     }
@@ -575,10 +607,8 @@ export async function startTunnel(entry: ServerEntry): Promise<TunnelState> {
   return tunnelState(entry.id);
 }
 
+/** Stops the agent alone. Which servers it is for, and where they are, is kept. */
 async function stopDaemon(): Promise<void> {
-  if (claim) claim.cancelled = true;
-  claim = null;
-  addresses.clear();
   const running = child;
   child = null;
   if (running) {
@@ -593,28 +623,79 @@ async function stopDaemon(): Promise<void> {
 
 export async function stopTunnel(): Promise<TunnelState> {
   // Told a way in that is gone, the servers would send people nowhere.
-  for (const id of await readEnabled()) serverRegistry.setPublicAddress(id, undefined);
+  for (const id of readEnabled()) serverRegistry.setPublicAddress(id, undefined);
   await fsp.rm(enabledPath(), { force: true });
+  if (claim) claim.cancelled = true;
+  claim = null;
+  addresses.clear();
+  up.clear();
   await stopDaemon();
   problem = null;
   return tunnelState();
 }
 
 /** Stops the agent with the dashboard, and remembers that it was running. */
-export const stopTunnelOnShutdown = stopDaemon;
+export async function stopTunnelOnShutdown(): Promise<void> {
+  closing = true;
+  if (claim) claim.cancelled = true;
+  await stopDaemon();
+}
+
+const ROUND_MS = 3_000;
+/** A restart is over sooner than this, and need not throw the agent out. */
+const LINGER_MS = 6_000;
+
+/** One that is asleep counts: friends wake it through its public address. */
+const isUp = async (entry: ServerEntry) => isAsleep(entry.id) || (await isServerRunning(entry));
+
+const real = { isUp, connect, running: () => child !== null, stop: stopDaemon };
 
 /**
- * Brings back the tunnels that were on when the dashboard last closed.
+ * Has the agent run exactly while a server it is for does.
  *
- * Only ever ones somebody switched on and did not switch off: the address a
- * friend saved has to keep working after the computer was restarted.
+ * Looked at from here rather than told by whoever stops a server: they also
+ * stop by crashing, by a command typed into the game and by a schedule, and
+ * the way in has to close after every one of those. Only ever opens for
+ * servers somebody switched it on for, and did not switch off.
  */
-export async function resumeTunnels(): Promise<void> {
-  if (!readSecret()) return;
-  for (const id of await readEnabled()) {
+export async function tunnelRound(now = Date.now(), { isUp, connect, running, stop } = real): Promise<void> {
+  if (closing || !readSecret()) return;
+  const started: ServerEntry[] = [];
+  let needed = asked > 0;
+  for (const id of readEnabled()) {
     const entry = serverRegistry.get(id);
-    if (entry) await connect(entry);
+    if (!entry || !(await isUp(entry))) {
+      up.delete(id);
+      continue;
+    }
+    needed = true;
+    if (up.has(id)) continue;
+    up.add(id);
+    started.push(entry);
   }
+  if (needed) lastNeeded = now;
+  if (started.length > 0) {
+    if (asked === 0) problem = null;
+    void (async () => {
+      for (const entry of started) await connect(entry);
+    })();
+  }
+  if (needed || !running() || now - lastNeeded < LINGER_MS) return;
+  await stop();
+  problem = null;
+}
+
+export function startTunnelWatch(): void {
+  let busy = false;
+  const round = () => {
+    if (busy) return;
+    busy = true;
+    void tunnelRound()
+      .catch((err) => console.error("[tunnel]", err))
+      .finally(() => (busy = false));
+  };
+  round();
+  setInterval(round, ROUND_MS).unref();
 }
 
 /**

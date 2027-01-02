@@ -904,6 +904,7 @@ export const en = {
   tun_forgotten: "playit.gg no longer knows this computer. Forget the account link below, then ask for an address again.",
   tun_stopped: "The playit.gg program stopped. Try turning it on again.",
   tun_late: "playit.gg has not given an address yet. Try again in a few minutes.",
+  tun_paused: "The server is stopped, so its public address is off too. It comes back by itself when you start the server.",
   inv_who: "Who can join?",
   inv_listed: "Only people I add",
   inv_anyone: "Anyone with the address",

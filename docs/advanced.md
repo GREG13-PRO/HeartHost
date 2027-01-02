@@ -150,7 +150,8 @@ folder**, then give:
 ## Friends from outside
 
 - **playit.gg**: built in, on Windows and Linux. A free public address without touching
-  the router. Some people report that friends could not join Rust servers this way.
+  the router. Its program only runs while a server that uses it is running or asleep.
+  Some people report that friends could not join Rust servers this way.
 - **Router (UPnP)**: Hearthost can ask the router to let friends in. Farming Simulator
   needs this. It works if UPnP is on in the router and your provider gives you your own
   public IP address.

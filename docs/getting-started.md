@@ -300,6 +300,10 @@ beginner.
 4. Your public address appears in Hearthost. Send it to your friends: that is what
    they type into Minecraft.
 
+Hearthost turns the tunnel off by itself when you stop the server, so nothing is
+left open, and back on when you start it. The address stays the same. A server that
+is only asleep keeps it, because that is how your friends wake it up.
+
 **The direct way — port forwarding.** In your router's settings, forward TCP
 port 25565 to your machine's local address. Your friends then connect to your
 home's public IP.

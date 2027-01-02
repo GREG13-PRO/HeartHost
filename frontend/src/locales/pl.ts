@@ -905,6 +905,7 @@ export const pl: Partial<Locale> = {
   tun_forgotten: "playit.gg nie zna już tego komputera. Odłącz konto poniżej i poproś o adres ponownie.",
   tun_stopped: "Program playit.gg się zatrzymał. Włącz go ponownie.",
   tun_late: "playit.gg nie podał jeszcze adresu. Spróbuj za kilka minut.",
+  tun_paused: "Serwer jest zatrzymany, więc jego publiczny adres też jest wyłączony. Wróci sam, gdy uruchomisz serwer.",
   inv_who: "Kto może dołączyć?",
   inv_listed: "Tylko dodane osoby",
   inv_anyone: "Każdy, kto zna adres",

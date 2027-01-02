@@ -906,6 +906,7 @@ export const hu: typeof en = {
   tun_forgotten: "A playit.gg már nem ismeri ezt a gépet. Lent válaszd le a fiókot, aztán kérj újra címet.",
   tun_stopped: "A playit.gg programja leállt. Próbáld újra bekapcsolni.",
   tun_late: "A playit.gg még nem adott címet. Próbáld újra pár perc múlva.",
+  tun_paused: "A szerver áll, ezért a nyilvános címe is ki van kapcsolva. Ha elindítod, magától visszajön.",
   inv_who: "Ki léphet be?",
   inv_listed: "Csak akit hozzáadok",
   inv_anyone: "Bárki, aki tudja a címet",

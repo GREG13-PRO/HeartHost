@@ -16,6 +16,7 @@ import type { AccessLists, RouterState, TunnelState } from "../types";
  */
 
 const POLL_MS = 3000;
+const SLOW_POLL_MS = 8000;
 export const PLAYER_NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 /** Names on Xbox, which is what phones play with. As in the backend. */
 export const GAMERTAG_RE = /^[\p{L}\p{N}][\p{L}\p{N} _'#-]{0,19}$/u;
@@ -102,7 +103,7 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
 
   function drawFar(tunnel: TunnelState, supported: boolean) {
     // Redrawing on every poll would close the details and drop the tick.
-    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.phoneAddress, tunnel.problem]);
+    const key = JSON.stringify([tunnel.running, tunnel.claimed, tunnel.claimUrl, tunnel.address, tunnel.phoneAddress, tunnel.paused, tunnel.problem]);
     if (key === drawn) return;
     drawn = key;
 
@@ -128,6 +129,11 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
 
     if (!supported) {
       far.innerHTML = `${heading}<p class="inv-note">${escapeHtml(t("alagut_nem_tamogatott"))}</p>${router}`;
+    } else if (tunnel.paused) {
+      far.innerHTML =
+        (tunnel.address ? options.rows(tunnel.address, tunnel.phoneAddress) : heading) +
+        `<p class="inv-note">${escapeHtml(t("tun_paused"))}</p>` +
+        problem + note + controls;
     } else if (tunnel.address) {
       far.innerHTML = options.rows(tunnel.address, tunnel.phoneAddress) + problem + note + controls;
     } else if (tunnel.claimUrl) {
@@ -185,17 +191,18 @@ export function renderFar(far: HTMLElement, serverId: string, options: FarOption
   async function pollFar() {
     if (disposed) return;
     if (timer) clearTimeout(timer);
-    let busy = true;
+    let wait = POLL_MS;
     try {
       const { tunnel, supported } = await api.getTunnel(serverId);
       if (disposed) return;
       drawFar(tunnel, supported);
-      busy = tunnel.running && (!tunnel.address || Boolean(options.phones && !tunnel.phoneAddress && !tunnel.problem));
+      const coming = tunnel.running && (!tunnel.address || Boolean(options.phones && !tunnel.phoneAddress && !tunnel.problem));
+      // With an address it only changes when the server starts or stops.
+      if (!coming) wait = tunnel.paused || tunnel.address ? SLOW_POLL_MS : 0;
     } catch {
       // Asked again below.
     }
-    // Something is only on its way while the agent runs without an address.
-    if (busy && !disposed) timer = setTimeout(() => void pollFar(), POLL_MS);
+    if (wait && !disposed) timer = setTimeout(() => void pollFar(), wait);
   }
 
   void pollFar();

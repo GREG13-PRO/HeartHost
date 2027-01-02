@@ -567,6 +567,8 @@ export interface TunnelState {
   address: string | null;
   /** For phones, where a server has a way in of its own for them. */
   phoneAddress?: string | null;
+  /** Switched on, and off only for as long as the server is. */
+  paused: boolean;
   /** A code the interface explains, or a plain sentence. */
   problem: string | null;
   agentVersion: string;
