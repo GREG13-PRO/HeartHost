@@ -4,8 +4,9 @@ import { t, tf } from "../lib/i18n";
 import { openModal, confirmModal } from "../components/Modal";
 import { showToast } from "../components/Toast";
 import { getCurrentUser } from "../auth-state";
-import type { ServerPermissions, ServerWithStatus, UserInput, UserPublic } from "../types";
+import type { LanState, ServerPermissions, ServerWithStatus, UserInput, UserPublic } from "../types";
 import { pageHead } from "../components/PageHead";
+import { addressRow, copyOnClick } from "../components/InvitePanel";
 
 const CAPABILITIES: { key: keyof ServerPermissions; label: string }[] = [
   { key: "console", label: t("konzol") },
@@ -41,8 +42,12 @@ export function renderUsersView(root: HTMLElement): () => void {
         description: t("hub_felhasznalok"),
         actions: `<button class="btn btn-primary" id="add-user-btn">${t("uj_felhasznalo")}</button>`,
       })}
+      <section class="inv-card" id="lan-card" style="margin-bottom:16px;" hidden></section>
       <div id="users-list"></div>
     `;
+    const card = root.querySelector<HTMLElement>("#lan-card")!;
+    copyOnClick(card);
+    void api.getLanAccess().then((lan) => drawLan(card, lan), () => undefined);
 
     root.querySelector<HTMLButtonElement>("#add-user-btn")!.onclick = () => openUserModal();
 
@@ -110,6 +115,35 @@ export function renderUsersView(root: HTMLElement): () => void {
         }
       };
     });
+  }
+
+  /** The switch for letting others on the same network open this panel. */
+  function drawLan(card: HTMLElement, lan: LanState) {
+    card.hidden = !lan.available;
+    const others = users.some((u) => u.id !== getCurrentUser()?.id);
+    card.innerHTML = `
+      <h3>${escapeHtml(t("lan_title"))}</h3>
+      <p class="inv-note">${escapeHtml(t("lan_text"))}</p>
+      <label class="checkbox-row"><input type="checkbox" ${lan.enabled ? "checked" : ""} />${escapeHtml(t("lan_on"))}</label>
+      ${lan.problem ? `<p class="error-text" role="alert">${escapeHtml(t(lan.problem === "taken" ? "lan_taken" : "lan_none"))}</p>` : ""}
+      ${
+        lan.address
+          ? addressRow(t("lan_address"), lan.address) +
+            addressRow(t("port"), String(lan.port)) +
+            `<p class="inv-note">${escapeHtml(t("lan_how"))}</p>` +
+            (others ? "" : `<p class="inv-note"><strong>${escapeHtml(t("lan_no_user"))}</strong></p>`)
+          : ""
+      }`;
+    const box = card.querySelector<HTMLInputElement>("input")!;
+    box.onchange = async () => {
+      box.disabled = true;
+      try {
+        drawLan(card, await api.setLanAccess(box.checked));
+      } catch (err) {
+        showToast(err instanceof ApiError ? err.message : t("muvelet_sikertelen"), "error");
+        drawLan(card, lan);
+      }
+    };
   }
 
   function openUserModal(existing?: UserPublic) {

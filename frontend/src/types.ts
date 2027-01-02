@@ -560,6 +560,15 @@ export interface PlayerProfileSummary {
   banned: boolean;
 }
 
+/** Whether others on the home network may open this panel. */
+export interface LanState {
+  available: boolean;
+  enabled: boolean;
+  address: string | null;
+  port: number;
+  problem: "taken" | "none" | null;
+}
+
 export interface TunnelState {
   running: boolean;
   claimed: boolean;

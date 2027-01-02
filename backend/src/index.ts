@@ -20,6 +20,7 @@ import { hasScreen, ownedServerNames, stopOwnedServers } from "./servers/process
 import { stopProcessHelper } from "./servers/host-info";
 import { closeRouterOnShutdown, resumeRouter } from "./servers/router-ports";
 import { startTunnelWatch, stopTunnelOnShutdown } from "./servers/tunnel";
+import { startLanAccess } from "./lan-access";
 import { connectDesktopApp } from "./auth/desktop-link";
 
 async function main() {
@@ -64,6 +65,7 @@ async function main() {
   httpServer.listen(env.port, env.host, () => {
     console.log(`Hearthost listening on http://localhost:${env.port}`);
     startTunnelWatch();
+    startLanAccess(app);
     void resumeRouter().catch(() => undefined);
   });
 

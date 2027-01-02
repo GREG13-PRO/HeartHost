@@ -304,6 +304,12 @@ Hearthost turns the tunnel off by itself when you stop the server, so nothing is
 left open, and back on when you start it. The address stays the same. A server that
 is only asleep keeps it, because that is how your friends wake it up.
 
+**Managing the servers together.** In the app, **Manage → Users** has a switch
+called **Let others help**. With it on, somebody on the same home network can open
+your panel from their own Hearthost, with a name and password you give them, and
+only see the servers you allowed. It is off by default and does not work over the
+internet.
+
 **The direct way — port forwarding.** In your router's settings, forward TCP
 port 25565 to your machine's local address. Your friends then connect to your
 home's public IP.

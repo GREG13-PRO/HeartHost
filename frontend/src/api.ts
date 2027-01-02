@@ -24,6 +24,7 @@ import type {
   ChatMessage,
   ConnectionReport,
   TunnelState,
+  LanState,
   PlayerProfile,
   TimelineChange,
   PlayerProfileSummary,
@@ -120,6 +121,12 @@ export const api = {
     return request("/auth/status");
   },
 
+  async getLanAccess(): Promise<LanState> {
+    return request("/lan-access");
+  },
+  async setLanAccess(enabled: boolean): Promise<LanState> {
+    return request("/lan-access", { method: "PUT", body: JSON.stringify({ enabled }) });
+  },
   async listUsers(): Promise<UserPublic[]> {
     const { users } = await request<{ users: UserPublic[] }>("/users");
     return users;
