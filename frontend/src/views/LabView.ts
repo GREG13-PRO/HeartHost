@@ -18,7 +18,7 @@ export function renderLabView(root: HTMLElement): () => void {
   let disposed = false;
   let editor: EditorView | null = null;
   let projects: LabProject[] = [];
-  let toolchain: LabToolchain = { javac: null, jar: null };
+  let toolchain: LabToolchain = { javac: null, jar: null, install: "" };
   let servers: ServerWithStatus[] = [];
   let current: string | null = null;
 
@@ -59,7 +59,7 @@ export function renderLabView(root: HTMLElement): () => void {
             ? `<p class="finding-detail">${t("forditó")}: ${escapeHtml(toolchain.javac)}</p>`
             : `<div class="finding finding-warning"><p class="finding-detail">${t(
                 "nincs_jdk"
-              )}</p><p class="finding-advice">sudo apt install openjdk-21-jdk-headless</p></div>`
+              )}</p><p class="finding-advice"><code>${escapeHtml(toolchain.install)}</code></p></div>`
         }
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;">
@@ -141,14 +141,21 @@ export function renderLabView(root: HTMLElement): () => void {
   }
 
   function bind() {
-    root.querySelector<HTMLSelectElement>("#lab-project")?.addEventListener("change", (e) => {
-      current = (e.target as HTMLSelectElement).value;
+    root.querySelector<HTMLSelectElement>("#lab-project")?.addEventListener("change", async (e) => {
+      const next = (e.target as HTMLSelectElement).value;
+      // What was typed into the one being left would be gone.
+      if (!(await save())) {
+        (e.target as HTMLSelectElement).value = current ?? "";
+        return;
+      }
+      current = next;
       paint();
     });
 
     root.querySelector<HTMLButtonElement>("#lab-new")?.addEventListener("click", async () => {
       const name = await promptModal(t("projekt_neve"), "", "text");
       if (!name) return;
+      if (current && !(await save())) return;
       try {
         const created = await api.saveLabProject(name);
         current = created.name;

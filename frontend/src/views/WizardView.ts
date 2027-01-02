@@ -59,7 +59,16 @@ const STEPS: { id: Step; label: LocaleKey }[] = [
   { id: "start", label: "wz_step_start" },
 ];
 /** These build no world when they first start: voice chat, and games played on ready-made maps. */
-const NO_WORLD: Game[] = ["teamspeak", "counter-strike-source", "garrys-mod", "team-fortress-2", "wreckfest"];
+const NO_WORLD: Game[] = [
+  "teamspeak",
+  "counter-strike-source",
+  "garrys-mod",
+  "team-fortress-2",
+  "left-4-dead-2",
+  "half-life-2-deathmatch",
+  "day-of-defeat-source",
+  "wreckfest",
+];
 /** Only Minecraft runs on Java, and Farming Simulator is already installed. */
 const stepsOf = (game: Game) =>
   STEPS.filter((step) => (step.id === "java" ? game === "minecraft" : step.id !== "server" || !isFarming(game))).map((step) =>
@@ -67,7 +76,7 @@ const stepsOf = (game: Game) =>
   );
 
 /** Chosen on the page of all games, for the wizard that opens next. */
-let wanted: { game: Game; offers: Offers } | null = null;
+let wanted: { game: Game; offers: Offers; edition?: Edition; name?: string } | null = null;
 
 export function openWizardWith(game: Game, offers: Offers): void {
   wanted = { game, offers };
@@ -93,7 +102,7 @@ export function renderWizard(root: HTMLElement, options: WizardOptions): () => v
 
   const asked = wanted;
   wanted = null;
-  if (asked) ask(asked.game, asked.offers);
+  if (asked) ask(asked.game, asked.offers, asked.edition, asked.name);
   else choose();
   return () => dispose();
 }
@@ -447,7 +456,7 @@ function renderQuestions(
     }
   }
 
-  function showFailure(message: string, serverId?: string) {
+  function showFailure(message: string, serverId?: string, name?: string) {
     if (disposed) return;
     page(`
       <div class="wz-card wz-failed">
@@ -463,7 +472,7 @@ function renderQuestions(
       </div>`);
     // Nothing was created, so the way on is the same questions again.
     root.querySelector<HTMLButtonElement>("#wz-again")?.addEventListener("click", () => {
-      wanted = { game, offers };
+      wanted = { game, offers, edition, name };
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
   }
@@ -521,7 +530,7 @@ function renderQuestions(
       id = server.id;
     } catch (err) {
       installing = false;
-      return showFailure(err instanceof ApiError ? err.message : t("ismeretlen_hiba_tortent"));
+      return showFailure(err instanceof ApiError ? err.message : t("ismeretlen_hiba_tortent"), undefined, chosen.name);
     }
     installing = false;
     if (!disposed) showStep("start");

@@ -49,6 +49,7 @@ export type HostedGame =
   | "vintage-story"
   | "barotrauma"
   | "mindustry"
+  | "luanti"
   | "v-rising"
   | "sons-of-the-forest"
   | "the-forest"
@@ -59,6 +60,9 @@ export type HostedGame =
   | "counter-strike-source"
   | "garrys-mod"
   | "team-fortress-2"
+  | "left-4-dead-2"
+  | "half-life-2-deathmatch"
+  | "day-of-defeat-source"
   | "wreckfest";
 export type Game = "minecraft" | HostedGame;
 
@@ -852,6 +856,8 @@ export interface LabProject {
 export interface LabToolchain {
   javac: string | null;
   jar: string | null;
+  /** How to get one on the computer the servers run on. */
+  install: string;
 }
 
 export interface LabCompileResult {

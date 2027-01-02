@@ -76,7 +76,8 @@ import type {
   RouterState,
 } from "./types";
 import { rememberGame } from "./lib/games";
-import { consoleText, loadServerTexts, serverText, serverTexts } from "./lib/server-texts";
+import { getLanguage } from "./lib/i18n";
+import { consoleText, inHungarian, loadServerTexts, serverText, serverTexts } from "./lib/server-texts";
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -87,7 +88,7 @@ class ApiError extends Error {
 /** What the backend answered, in a language the reader can read. */
 async function refusal(status: number, message: string): Promise<ApiError> {
   await loadServerTexts();
-  return new ApiError(status, serverText(message));
+  return new ApiError(status, getLanguage() === "hu" ? inHungarian(message) : serverText(message));
 }
 
 /** Files, settings and talk that people wrote: shown, and saved again, as they are. */

@@ -8,6 +8,7 @@ import { test } from "node:test";
 
 import { readLine as readBarotrauma, settingsOf, withSavePath } from "../src/games/barotrauma";
 import { emptyState } from "../src/games/game";
+import { newestEngine, newestGame, readLine as readLuanti, settingsOf as luantiSettings } from "../src/games/luanti";
 import { firstCommands, newestRelease, newestSlot, readLine as readMindustry } from "../src/games/mindustry";
 import { launchArguments, necesse, readLine as readNecesse } from "../src/games/necesse";
 import { newestDotnet, newestServer, readLine as readVintage, readSettings, withSettings } from "../src/games/vintage-story";
@@ -144,4 +145,41 @@ test("a tunnel for a plain port is not mistaken for another kind", () => {
   assert.equal(findTunnel([tunnel("tcp"), tunnel("udp")], target("both")), undefined);
   assert.equal(findTunnel([tunnel("tcp"), tunnel("both")], target("both"))?.port_type, "both");
   assert.equal(findTunnel([tunnel("udp"), tunnel("tcp")], target("tcp"))?.port_type, "tcp");
+});
+
+test("Luanti and its game are only taken with a digest", () => {
+  const release = { tag_name: "5.18.1", assets: [{ name: "luanti-5.18.1-win64.zip", digest: `sha256:${HASH}` }] };
+  assert.equal(newestEngine(release)?.url, "https://github.com/luanti-org/luanti/releases/download/5.18.1/luanti-5.18.1-win64.zip");
+  assert.equal(newestEngine({ ...release, tag_name: "../x" }), null);
+  assert.equal(newestEngine({ tag_name: "5.18.1", assets: [{ name: "luanti-5.18.1-win64.zip" }] }), null);
+  assert.equal(newestEngine({ message: "rate limit" }), null);
+
+  const game = { id: 40325, url: "https://cdn.content.luanti.org/uploads/16b7948d54.zip", sha256: HASH };
+  assert.equal(newestGame([game, {}])?.id, "40325");
+  assert.equal(newestGame([{ ...game, url: "https://example.org/uploads/a.zip" }]), null);
+  assert.equal(newestGame([{ ...game, sha256: undefined }]), null);
+  assert.equal(newestGame({}), null);
+});
+
+test("Luanti is told who may come in, and says who did", () => {
+  const settings = luantiSettings("Őrség\nname = x", { ...config, preset: "creative" });
+  assert.match(settings, /^server_name = Orsegname = x\n/);
+  assert.match(settings, /\ndefault_password = titok123\n/);
+  assert.match(settings, /\ncreative_mode = true\nenable_damage = false\n/);
+
+  const state = emptyState();
+  const says = (text: string) => readLuanti(state, `2027-01-02 18:01:00: ${text}`);
+  says("ACTION[Main]: World at [C:\\a]");
+  assert.equal(state.ready, false);
+  says('ACTION[Main]: Server for gameid="mineclonia" listening on 0.0.0.0:30000.');
+  assert.equal(state.ready, true);
+  says("ACTION[Server]: Mari [127.0.0.1] joins game. List of players: Mari");
+  says("ACTION[Server]: Pista [127.0.0.1] joins game. List of players: Mari Pista");
+  says("ACTION[Server]: CHAT: <Mari> Pista leaves game. ");
+  assert.deepEqual([...state.names.values()], ["Mari", "Pista"]);
+  says("ACTION[Server]: Mari leaves game. List of players: Pista");
+  says("ACTION[Server]: Pista times out. List of players: ");
+  assert.equal(state.names.size, 0);
+  says("ACTION[Main]: Server: Shutting down");
+  assert.equal(state.quitting, true);
 });

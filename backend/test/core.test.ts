@@ -17,7 +17,9 @@ import {
   splitManagedScript,
   windowsJavaPreamble,
   memoryFlags,
+  withTypedAsUtf8,
 } from "../src/servers/java-runtime";
+import { withSaid } from "../src/servers/chat";
 import { parseHelperRows, parseNetstat } from "../src/servers/host-info";
 import { suggestedMemoryMb } from "../src/servers/install-defaults";
 import { installProgress, trackInstall } from "../src/servers/install-progress";
@@ -186,6 +188,10 @@ test("without the app there is no password-free way in", () => {
 test("a stopped server's log is turned into a reason", () => {
   assert.equal(readProblem(""), null);
   assert.equal(readProblem("[Server thread/INFO]: Stopping server\n"), null);
+  assert.equal(
+    readProblem("java.io.IOException: A folyamat nem fér hozzá a fájlhoz\n\tat net.minecraft.util.DirectoryLock.create(DirectoryLock.java:25)"),
+    "locked"
+  );
   assert.equal(readProblem("[WARN]: **** FAILED TO BIND TO PORT!\n[INFO]: Stopping server"), "port");
   assert.equal(readProblem("Error: Could not reserve enough space for 4194304KB object heap"), "memory");
   assert.equal(readProblem("Unable to initialise RCON on 0.0.0.0:25575\nStopping server"), null);
@@ -365,4 +371,28 @@ test("an older Java starts with the options that save memory", () => {
   assert.ok(flags.includes("-XX:+IgnoreUnrecognizedVMOptions"));
   // All of it in one line of a start script, where a space parts one from the next.
   assert.ok(flags.every((flag) => /^-X\S+$/.test(flag)));
+});
+
+test("what is typed into the console is read as UTF-8, on servers made earlier too", () => {
+  const before = '"%JAVA_EXE%" -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Xmx1024M -jar paper.jar\n';
+  const after = withTypedAsUtf8(before);
+  assert.ok(after.includes("-Dstderr.encoding=UTF-8 -Dstdin.encoding=UTF-8 -Xmx1024M"));
+  assert.equal(withTypedAsUtf8(after), after);
+  assert.equal(withTypedAsUtf8("-Dstderr.encoding=UTF-8\r\n-Xmx1G\r\n"), "-Dstderr.encoding=UTF-8\r\n-Dstdin.encoding=UTF-8\r\n-Xmx1G\r\n");
+  // A script somebody wrote is left alone.
+  assert.equal(withTypedAsUtf8("java -jar server.jar\n"), "java -jar server.jar\n");
+});
+
+test("what was said from the dashboard stands where it was said", () => {
+  const message = (text: string) => ({ at: "10:00:00", kind: "chat" as const, player: "Mia", text });
+  const log = [
+    { end: 10, messages: [message("one")] },
+    { end: 20, messages: [message("three")] },
+  ];
+  const sent = [
+    { after: 10, message: message("two") },
+    { after: 20, message: message("four") },
+  ];
+  assert.deepEqual(withSaid(log, sent).map(({ text }) => text), ["one", "two", "three", "four"]);
+  assert.deepEqual(withSaid([], sent).length, 2);
 });

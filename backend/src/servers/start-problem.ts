@@ -23,7 +23,9 @@ const CAUSES: [StartProblem, RegExp][] = [
     "java",
     /UnsupportedClassVersionError|requires running the server with Java|java(?:\.exe)?['"]? is not recognized|java: (?:command )?not found/i,
   ],
-  ["locked", /session\.lock: already locked|LockException|LevelStorageException.*lock/i],
+  // Windows says it in the computer's own language, so there it is known by the
+  // place it happened at.
+  ["locked", /session\.lock: already locked|LockException|LevelStorageException.*lock|DirectoryLock\.create/i],
 ];
 
 /** What the server prints when it was asked to stop. */

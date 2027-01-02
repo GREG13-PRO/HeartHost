@@ -242,6 +242,9 @@ export interface JvmRecommendation {
   notes: string[];
 }
 
+/** What Aikar advises for most servers, however much the computer has. */
+const MOST_HEAP_MB = 10 * 1024;
+
 /**
  * Aikar's flags, which are the de-facto standard for Minecraft servers, sized
  * against the machine's actual RAM. The G1 region size and the new-generation
@@ -254,7 +257,8 @@ export async function recommendJvmFlags(entry: ServerEntry, requestedHeapMb?: nu
 
   // Leave room for the OS, the dashboard and any other server on the box.
   const headroomMb = Math.max(1024, Math.floor(hostMemoryMb * 0.25));
-  const suggested = requestedHeapMb ?? Math.max(1024, hostMemoryMb - headroomMb);
+  // More than this only makes the pauses longer: there is more to clean up at once.
+  const suggested = requestedHeapMb ?? Math.min(MOST_HEAP_MB, Math.max(1024, hostMemoryMb - headroomMb));
   const recommendedHeapMb = Math.min(suggested, hostMemoryMb - 512);
 
   if (recommendedHeapMb >= hostMemoryMb - headroomMb + 1) {

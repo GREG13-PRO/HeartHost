@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import { ENGLISH } from "../../frontend/src/lib/server-texts-en";
+import { HUNGARIAN as IN_HUNGARIAN } from "../../frontend/src/lib/server-texts-hu";
 import { inLanguageOf } from "../src/webhooks/webhooks";
 
 /**
@@ -73,4 +74,12 @@ test("a webhook speaks the language of whoever set it up", () => {
   assert.equal(inLanguageOf({ locale: "hu" }, said), said);
   assert.equal(inLanguageOf({}, said), said);
   assert.equal(inLanguageOf({ locale: "en" }, "something else"), "something else");
+});
+
+test("what the backend says in English has its Hungarian", () => {
+  const known = new Set(IN_HUNGARIAN.map(([english]) => english));
+  for (const name of ["auth/auth.middleware.ts", "auth/auth.routes.ts", "auth/user-store.ts", "auth/users.routes.ts"]) {
+    const source = fs.readFileSync(path.join(__dirname, "../src", name), "utf-8");
+    for (const [, text] of source.matchAll(/(?:error: |new Error\()"([^"]+)"/g)) assert.ok(known.has(text), `${name}: ${text}`);
+  }
 });

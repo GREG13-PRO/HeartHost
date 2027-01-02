@@ -115,8 +115,12 @@ You choose the game, and Hearthost sets up its server on Windows.
 | **Vintage Story** | address and password | 100 MB | 1 GB, more with players |
 | **Barotrauma** | address and password | 80 MB | 0.3 GB, more with players |
 | **Mindustry** | address | 70 MB | 0.2 GB |
+| **Luanti** (a free game like Minecraft) | address, port and password | 50 MB | 0.4 GB |
 | **Garry's Mod** | a line pasted into the console | 6.7 GB | 0.5 GB |
 | **Counter-Strike: Source** | a line pasted into the console | 2.3 GB | 0.5 GB |
+| **Left 4 Dead 2** | a line pasted into the console | 4.7 GB | 0.3 GB |
+| **Half-Life 2: Deathmatch** | a line pasted into the console | 400 MB | 0.2 GB |
+| **Day of Defeat: Source** | a line pasted into the console | 850 MB | 0.2 GB |
 | **TeamSpeak 6** (voice chat) | address and password | 20 MB | 0.1 GB |
 
 We have started and stopped all of these servers ourselves. Most of
@@ -157,14 +161,18 @@ Wreckfest's server starts, but we could not check that friends can find it.
 - **Core Keeper**: you need the Steam version. The Game ID always stays the same.
 - **Rust**: it has no password, so anyone who knows the address can join.
 - **Mindustry**: it has no password either.
+- **Luanti**: it used to be called Minetest, and the server runs the game Mineclonia. Friends
+  choose a name, type the password and press **Login**, not Register. The first start can take
+  a minute or two.
+- **Left 4 Dead 2**: the server plays the campaign, for four players.
 - **Barotrauma**: the campaign is saved at the end of every round, so stop the server between
   two rounds. The crew votes on the submarine and the game mode.
 - **Palworld** and **Rust**: we tried them on a PC with 8 GB of memory and no players.
 - **TeamSpeak**: with a free public address you can talk, but not send files.
 - **Sons of the Forest**, **The Forest**, **Enshrouded** and **V Rising**: a copy of the
   world can be made once the game has saved it for the first time.
-- **Garry's Mod** and **Counter-Strike: Source**: there is no world to copy, every round
-  starts from the beginning.
+- **Garry's Mod**, **Counter-Strike: Source**, **Left 4 Dead 2**, **Half-Life 2: Deathmatch** and
+  **Day of Defeat: Source**: there is no world to copy, every round starts from the beginning.
 - Mods are only managed for Minecraft.
 
 </details>

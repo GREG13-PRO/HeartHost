@@ -44,6 +44,7 @@ export type HostedGameId =
   | "vintage-story"
   | "barotrauma"
   | "mindustry"
+  | "luanti"
   | "v-rising"
   | "sons-of-the-forest"
   | "the-forest"
@@ -54,6 +55,9 @@ export type HostedGameId =
   | "counter-strike-source"
   | "garrys-mod"
   | "team-fortress-2"
+  | "left-4-dead-2"
+  | "half-life-2-deathmatch"
+  | "day-of-defeat-source"
   | "wreckfest";
 export type Game = "minecraft" | HostedGameId;
 

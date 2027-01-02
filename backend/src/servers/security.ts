@@ -249,7 +249,8 @@ function checkConfig(entry: ServerEntry, findings: Finding[]): void {
 
   try {
     const mode = fs.statSync(propsPath).mode & 0o777;
-    if (props["enable-rcon"] === "true" && mode & 0o044) {
+    // Windows has no such bits: Node makes them up, and always says "everybody".
+    if (process.platform !== "win32" && props["enable-rcon"] === "true" && mode & 0o044) {
       findings.push({
         id: "properties-readable",
         severity: "warning",

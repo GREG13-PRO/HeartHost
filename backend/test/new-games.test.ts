@@ -12,6 +12,7 @@ import { emptyState } from "../src/games/game";
 import { withIni } from "../src/games/ini";
 import { heapFor, javaArguments } from "../src/games/project-zomboid";
 import { settingsOf as sonsSettings } from "../src/games/sons-of-the-forest";
+import { inHiddenConsole } from "../src/games/hidden-console";
 import { launchArguments as sourceArguments, readStatus, settingsOf as sourceSettings } from "../src/games/source-engine";
 import { steamQuery } from "../src/games/steam-query";
 import { settingsOf as forestSettings } from "../src/games/the-forest";
@@ -39,9 +40,10 @@ test("an ini file is changed under its own heading only", () => {
   assert.equal(withIni("A=1\nPassword=\n", null, { Password: "b", Port: "2" }), "Port=2\nA=1\nPassword=b\n");
 });
 
-test("nothing somebody typed is on the line that cmd.exe reads", () => {
-  const args = sourceArguments({ exe: "srcds_win64.exe", mod: "cstrike", map: "de_dust2", maxPlayers: 16 }, "hh-0a1b.cfg", 27015);
-  assert.match(args.join(" "), /^\/d \/c \.\\srcds_win64\.exe [-+\w. ]+ <CONIN\$$/);
+test("nothing somebody typed is among the arguments of a Source server", () => {
+  const args = sourceArguments({ mod: "cstrike", map: "de_dust2", maxPlayers: 16 }, "hh-0a1b.cfg", 27015);
+  assert.match(args.join(" "), /^[-+\w. ]+ \+exec hh-0a1b\.cfg \+map de_dust2$/);
+  assert.ok(sourceArguments({ mod: "hl2mp", map: "a", maxPlayers: 2, forgetsName: true }, "b.cfg", 1).includes("+servercfgfile"));
   // Neither can it end its own line in the settings.
   assert.match(sourceSettings(NAME, config), /^hostname "Penteki este; quit"\nsv_password "titok123"\nrcon_password "admin456"\n/);
 });

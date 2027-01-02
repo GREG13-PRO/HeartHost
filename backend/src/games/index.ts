@@ -7,6 +7,7 @@ import { coreKeeper } from "./core-keeper";
 import { enshrouded } from "./enshrouded";
 import { farming17, farming19, farming22, farming25 } from "./farming";
 import { emptyState, type GameState, type HostedGame } from "./game";
+import { luanti } from "./luanti";
 import { mindustry } from "./mindustry";
 import { necesse } from "./necesse";
 import { palworld } from "./palworld";
@@ -15,7 +16,14 @@ import { rust } from "./rust";
 import { satisfactory } from "./satisfactory";
 import { sevenDays } from "./seven-days";
 import { sonsOfTheForest } from "./sons-of-the-forest";
-import { counterStrikeSource, garrysMod, teamFortress2 } from "./source-engine";
+import {
+  counterStrikeSource,
+  dayOfDefeatSource,
+  garrysMod,
+  halfLife2Deathmatch,
+  left4Dead2,
+  teamFortress2,
+} from "./source-engine";
 import { teamspeak } from "./teamspeak";
 import { terraria } from "./terraria";
 import { theForest } from "./the-forest";
@@ -42,6 +50,7 @@ export const HOSTED_GAMES: HostedGame[] = [
   vintageStory,
   barotrauma,
   mindustry,
+  luanti,
   vRising,
   sonsOfTheForest,
   theForest,
@@ -52,6 +61,9 @@ export const HOSTED_GAMES: HostedGame[] = [
   counterStrikeSource,
   garrysMod,
   teamFortress2,
+  left4Dead2,
+  halfLife2Deathmatch,
+  dayOfDefeatSource,
   wreckfest,
   farming25,
   farming22,

@@ -28,6 +28,12 @@ function normalizePermissions(
   return result;
 }
 
+/** Others on the network can try passwords too. Those set before this still work. */
+const MIN_PASSWORD = 8;
+function assertLongEnough(password: string): void {
+  if (password.length < MIN_PASSWORD) throw new Error("The password must be at least 8 characters long");
+}
+
 class UserStore {
   private entries: Map<string, UserRecord> = new Map();
   private loaded = false;
@@ -111,6 +117,7 @@ class UserStore {
     if (!input.password) {
       throw new Error("Password is required");
     }
+    assertLongEnough(input.password);
 
     const now = new Date().toISOString();
     const user: UserRecord = {
@@ -144,6 +151,8 @@ class UserStore {
     if (existing.isAdmin && input.isAdmin === false && this.countAdmins() <= 1) {
       throw new Error("Cannot remove admin rights from the last remaining admin");
     }
+
+    if (input.password) assertLongEnough(input.password);
 
     const updated: UserRecord = {
       ...existing,

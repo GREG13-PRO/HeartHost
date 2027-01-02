@@ -2,17 +2,18 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { asciiName, assertSimplePassword, newPassword, onWindows, type GameState, type HostedGame } from "./game";
 import { folderName, freePort, isTcpFree, isUdpFree } from "./game-files";
+import { inHiddenConsole } from "./hidden-console";
 import { sourceRcon } from "./remote";
 import { steamApp } from "./steam-app";
 import type { HostedConfig, HostedGameId } from "../types";
 
 /**
- * Counter-Strike: Source, Garry's Mod and Team Fortress 2, on Windows: three
- * games on one engine, whose servers are the same program.
+ * Counter-Strike: Source, Garry's Mod, Team Fortress 2 and their relatives, on
+ * Windows: games on one engine, whose servers are the same program.
  *
- * It wants to read a real console and crashes on anything else, so cmd.exe
- * hands it the hidden one it is given. Names and passwords go into a file, and
- * nothing somebody typed is ever on a line that cmd.exe reads.
+ * It wants to read a real console and crashes on anything else, so it is let
+ * have its own, out of sight (hidden-console.ts). Names and passwords go into a
+ * file, and nothing somebody typed is ever among its arguments.
  */
 
 interface SourceGame {
@@ -25,24 +26,26 @@ interface SourceGame {
   map: string;
   maxPlayers: number;
   more?: string[];
+  /** Settings it cannot be joined without. */
+  settings?: string[];
+  /** Goes back to a name of its own at every map, so it has to be told again. */
+  forgetsName?: boolean;
   downloadMb: number;
   neededGb: number;
   untested?: boolean;
 }
 
-export const settingsOf = (name: string, config: HostedConfig): string =>
+export const settingsOf = (name: string, config: HostedConfig, more: string[] = []): string =>
   [
     `hostname "${asciiName(name)}"`,
     `sv_password "${config.password}"`,
     `rcon_password "${config.adminPassword}"`,
     "sv_lan 0",
+    ...more,
     "",
   ].join("\n");
 
-export const launchArguments = (game: Pick<SourceGame, "exe" | "mod" | "map" | "maxPlayers" | "more">, file: string, port: number) => [
-  "/d",
-  "/c",
-  `.\\${game.exe}`,
+export const launchArguments = (game: Pick<SourceGame, "mod" | "map" | "maxPlayers" | "more" | "forgetsName">, file: string, port: number) => [
   "-console",
   ...["-game", game.mod],
   ...["-ip", "0.0.0.0"],
@@ -51,9 +54,9 @@ export const launchArguments = (game: Pick<SourceGame, "exe" | "mod" | "map" | "
   "-nohltv",
   ...["-maxplayers", String(game.maxPlayers)],
   ...(game.more ?? []),
+  ...(game.forgetsName ? ["+servercfgfile", file] : []),
   ...["+exec", file],
   ...["+map", game.map],
-  "<CONIN$",
 ];
 
 /** What "status" answers: a line with the count, and one for everybody in. */
@@ -99,13 +102,8 @@ function sourceGame(game: SourceGame): HostedGame {
       const file = `${folderName(entry.id)}.cfg`;
       const folder = path.join(app.dir(), game.mod, "cfg");
       await fsp.mkdir(folder, { recursive: true });
-      await fsp.writeFile(path.join(folder, file), settingsOf(entry.name, entry.hosted!), "utf-8");
-      return {
-        command: path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe"),
-        args: launchArguments(game, file, entry.hosted!.port!),
-        cwd: app.dir(),
-        env: {},
-      };
+      await fsp.writeFile(path.join(folder, file), settingsOf(entry.name, entry.hosted!, game.settings), "utf-8");
+      return inHiddenConsole(path.join(app.dir(), game.exe), launchArguments(game, file, entry.hosted!.port!), app.dir());
     },
     read: () => undefined,
     probe: async (entry, state) => readStatus(state, await sourceRcon(entry, "status")),
@@ -157,4 +155,44 @@ export const teamFortress2 = sourceGame({
   downloadMb: 13_900,
   neededGb: 18,
   untested: true,
+});
+
+export const left4Dead2 = sourceGame({
+  id: "left-4-dead-2",
+  label: "Left 4 Dead 2",
+  appId: "222860",
+  exe: "srcds.exe",
+  mod: "left4dead2",
+  map: "c1m1_hotel",
+  // Four survivors; it takes no more in a campaign.
+  maxPlayers: 4,
+  // Otherwise it only lets in those who come from a lobby on Steam.
+  settings: ["sv_allow_lobby_connect_only 0"],
+  downloadMb: 4700,
+  neededGb: 15,
+});
+
+export const halfLife2Deathmatch = sourceGame({
+  id: "half-life-2-deathmatch",
+  label: "Half-Life 2: Deathmatch",
+  appId: "232370",
+  exe: "srcds_win64.exe",
+  mod: "hl2mp",
+  map: "dm_lockdown",
+  maxPlayers: 16,
+  forgetsName: true,
+  downloadMb: 390,
+  neededGb: 3,
+});
+
+export const dayOfDefeatSource = sourceGame({
+  id: "day-of-defeat-source",
+  label: "Day of Defeat: Source",
+  appId: "232290",
+  exe: "srcds_win64.exe",
+  mod: "dod",
+  map: "dod_anzio",
+  maxPlayers: 24,
+  downloadMb: 850,
+  neededGb: 4,
 });

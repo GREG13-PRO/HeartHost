@@ -176,9 +176,27 @@ export async function ensureJavaRelease(major: number, onProgress?: DownloadProg
 // ------------------------------------------------------------ start scripts
 
 /** The console is read as UTF-8, and Java would otherwise write in the system's
- *  own code page, which turns every accented letter into a question mark. */
+ *  own code page, which turns every accented letter into a question mark. What is
+ *  typed into it goes the same way, and has a setting of its own. */
 export const UTF8_FLAGS =
-  "-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8";
+  "-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dstdin.encoding=UTF-8";
+
+/** The last of these came later, so servers made before it get it added. */
+export const withTypedAsUtf8 = (text: string): string =>
+  text.includes("-Dstdin.encoding=") ? text : text.replace(/(-Dstderr\.encoding=UTF-8)(\r?\n| )/, (_, flag, gap) => `${flag}${gap}-Dstdin.encoding=UTF-8${gap}`);
+
+export async function readTypedAsUtf8(folder: string, startScript: string): Promise<void> {
+  for (const name of [startScript, "user_jvm_args.txt"]) {
+    const file = path.join(folder, name);
+    try {
+      const before = await fsp.readFile(file, "utf-8");
+      const after = withTypedAsUtf8(before);
+      if (after !== before) await fsp.writeFile(file, after, "utf-8");
+    } catch {
+      // Not there, or not ours to change: it starts as it did before.
+    }
+  }
+}
 
 /**
  * How much memory a server may take, and that it gives back what it does not use.

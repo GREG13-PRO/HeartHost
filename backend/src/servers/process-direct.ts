@@ -189,7 +189,7 @@ async function killById(id: string): Promise<void> {
   if (process.platform === "win32") {
     // The JVM is a grandchild of cmd.exe, so killing the immediate child would
     // leave the server running with nothing holding its handle.
-    await execFileAsync("taskkill", ["/pid", String(found.child.pid), "/T", "/F"]).catch(
+    await execFileAsync("taskkill", ["/pid", String(found.child.pid), "/T", "/F"], { windowsHide: true }).catch(
       () => undefined
     );
   } else {

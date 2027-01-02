@@ -59,6 +59,7 @@ export const CATALOG: CatalogGame[] = [
   { name: "Vintage Story", category: "survival", status: "ready", game: "vintage-story" },
   { name: "Barotrauma", category: "survival", status: "ready", game: "barotrauma", also: "tengeralattjáró submarine" },
   { name: "Mindustry", category: "building", status: "ready", game: "mindustry", also: "gyár factory tower defense" },
+  { name: "Luanti", category: "building", status: "ready", game: "luanti", also: "minetest mineclonia ingyenes free" },
   { name: "V Rising", category: "survival", status: "ready", game: "v-rising", also: "vrising vámpír" },
   { name: "Sons of the Forest", category: "survival", status: "ready", game: "sons-of-the-forest", also: "sotf" },
   { name: "The Forest", category: "survival", status: "ready", game: "the-forest" },
@@ -69,6 +70,9 @@ export const CATALOG: CatalogGame[] = [
   { name: "Counter-Strike: Source", category: "shooter", status: "ready", game: "counter-strike-source", also: "cs css" },
   { name: "Garry's Mod", category: "shooter", status: "ready", game: "garrys-mod", also: "gmod" },
   { name: "Team Fortress 2", category: "shooter", status: "ready", game: "team-fortress-2", also: "tf2" },
+  { name: "Left 4 Dead 2", category: "shooter", status: "ready", game: "left-4-dead-2", also: "l4d2 left for dead zombi" },
+  { name: "Half-Life 2: Deathmatch", category: "shooter", status: "ready", game: "half-life-2-deathmatch", also: "hl2dm hl2" },
+  { name: "Day of Defeat: Source", category: "shooter", status: "ready", game: "day-of-defeat-source", also: "dods" },
   { name: "Wreckfest", category: "driving", status: "ready", game: "wreckfest", also: "autó" },
   ...list(
     "survival",

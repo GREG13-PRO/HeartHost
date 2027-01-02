@@ -133,6 +133,27 @@ export function parseChat(lines: string[]): ChatMessage[] {
   return out;
 }
 
+/**
+ * What was said from here. The game does not write it into its log, so without
+ * this the one who sent it would never see it in the conversation.
+ */
+const said = new Map<string, { after: number; message: ChatMessage }[]>();
+const KEEP_SAID = 200;
+
+/** A fresh start empties the log, and these belonged to the one before. */
+export const forgetSaid = (serverId: string): void => void said.delete(serverId);
+
+/** Puts them back where they were said, by how long the log was then. */
+export function withSaid(lines: { end: number; messages: ChatMessage[] }[], sent: { after: number; message: ChatMessage }[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  let next = 0;
+  for (const { end, messages } of lines) {
+    while (next < sent.length && sent[next].after < end) out.push(sent[next++].message);
+    out.push(...messages);
+  }
+  return [...out, ...sent.slice(next).map(({ message }) => message)];
+}
+
 /** How much of the log to read back. Enough for a conversation, not a history. */
 const TAIL_BYTES = 512 * 1024;
 
@@ -151,8 +172,11 @@ export async function recentChat(entry: ServerEntry, limit = 200): Promise<ChatM
     await handle.close();
   }
   // The first line of a mid-file read is half a line.
-  const lines = text.split("\n").slice(from > 0 ? 1 : 0);
-  return parseChat(lines).slice(-limit);
+  let end = from;
+  const lines = text.split("\n").map((line) => ({ end: (end += Buffer.byteLength(line) + 1), messages: parseChat([line]) }));
+  if (from > 0) lines.shift();
+  const sent = said.get(entry.id) ?? [];
+  return withSaid(lines, sent.filter(({ after }) => after >= from)).slice(-limit);
 }
 
 export class ChatError extends Error {}
@@ -183,5 +207,9 @@ export async function sendChat(entry: ServerEntry, text: string, from: string): 
     { text: message, color: "white" },
   ]);
   await sendCommand(entry, `tellraw @a ${payload}`);
+  const { size } = await fsp.stat(consoleLogPath(entry)).catch(() => ({ size: 0 }));
+  const at = new Date().toLocaleTimeString("en-GB", { hour12: false });
+  const before = said.get(entry.id) ?? [];
+  said.set(entry.id, [...before, { after: size, message: { at, kind: "chat" as const, player: who, text: message } }].slice(-KEEP_SAID));
   return message;
 }

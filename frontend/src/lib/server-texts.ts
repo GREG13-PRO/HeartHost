@@ -1,4 +1,5 @@
 import { getLanguage } from "./i18n";
+import { HUNGARIAN } from "./server-texts-hu";
 
 /**
  * Messages of the backend, for readers who do not speak Hungarian.
@@ -51,6 +52,20 @@ export function loadServerTexts(): Promise<void> {
     }
   );
   return loading;
+}
+
+/** An error in Hungarian, where the backend only has it in English. */
+export function inHungarian(text: string): string {
+  for (const [english, hungarian] of HUNGARIAN) {
+    if (english === text) return hungarian;
+    const at = english.indexOf("{0}");
+    if (at < 0) continue;
+    const [before, after] = [english.slice(0, at), english.slice(at + 3)];
+    if (text.length >= before.length + after.length && text.startsWith(before) && text.endsWith(after)) {
+      return hungarian.replace("{0}", () => text.slice(before.length, text.length - after.length));
+    }
+  }
+  return text;
 }
 
 export function serverText(text: string): string {

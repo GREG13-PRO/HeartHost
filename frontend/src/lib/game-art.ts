@@ -106,6 +106,11 @@ const ART: Record<Game, Art> = {
     to: "#5b3d8a",
     shape: line('<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4zM12 7.5l4 2.3v4.5l-4 2.3-4-2.3V9.8z"/>'),
   },
+  luanti: {
+    from: "#5fb35a",
+    to: "#1f4f6b",
+    shape: line('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.3l8 4.5"/>'),
+  },
   "v-rising": {
     from: "#b3264a",
     to: "#3f0d24",
@@ -155,6 +160,21 @@ const ART: Record<Game, Art> = {
     from: "#c4552d",
     to: "#5e2417",
     shape: line('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v6M4.6 16.3l5.2-3M19.4 16.3l-5.2-3"/>'),
+  },
+  "left-4-dead-2": {
+    from: "#7fae3a",
+    to: "#26331a",
+    shape: line('<path d="M7 21v-5l-2.5-4.5V6.8M9.5 11V3.8M13 11V3M16.5 11.5V4.8M9.5 11h7l2.5-1.5 1.5 1.2L17 16v5"/>'),
+  },
+  "half-life-2-deathmatch": {
+    from: "#f08a24",
+    to: "#7a3208",
+    shape: line('<circle cx="12" cy="12" r="9"/><path d="M8.5 7H11l4.5 10H18M12 10.5L8.5 17"/>'),
+  },
+  "day-of-defeat-source": {
+    from: "#8c8a4e",
+    to: "#39381d",
+    shape: line('<path d="M3.5 15c0-5.5 3.5-9 8.5-9s8.5 3.5 8.5 9zM2.5 15h19M7.5 15v2.5a4.5 4.5 0 0 0 9 0V15"/>'),
   },
   wreckfest: {
     from: "#d6433a",

@@ -47,9 +47,11 @@ export function followFile(
         // A file ending in a newline splits to a trailing empty element, which
         // would otherwise eat one of the requested lines: `tail -n 200` gives
         // two hundred, and so should this.
-        if (lines[lines.length - 1] === "") lines.pop();
+        const whole = lines[lines.length - 1] === "";
+        if (whole) lines.pop();
         const tail = lines.slice(-seedLines).join("\n");
-        if (tail) onData(Buffer.from(tail));
+        // With its line ended, or what comes next would be stuck to it.
+        if (tail && !stopped) onData(Buffer.from(whole ? `${tail}\n` : tail));
       } finally {
         await handle.close();
       }

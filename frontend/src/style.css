@@ -1446,6 +1446,14 @@ a.crumb:hover {
   overflow-wrap: anywhere;
 }
 
+/* On a phone a folder's path needs the whole width. */
+@media (max-width: 760px) {
+  .tab-content > .field:has(> div) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
 /* ---------------------------------------------------------------- console */
 
 /* The log scrolls inside its own box, with the command line always in view. */

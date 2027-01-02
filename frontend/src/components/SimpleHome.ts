@@ -2,7 +2,7 @@ import { api, ApiError } from "../api";
 import { permissionsFor } from "../auth-state";
 import { escapeHtml } from "../lib/escape";
 import { gameArt } from "../lib/game-art";
-import { gameOf, isFarming } from "../lib/games";
+import { gameHasBackups, gameOf, isFarming } from "../lib/games";
 import { t, tf, type LocaleKey } from "../lib/i18n";
 import { icon } from "../lib/icons";
 import { jumpTo } from "../lib/navigate";
@@ -68,7 +68,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
             <button type="button" class="btn btn-primary" id="sh-invite-btn">${escapeHtml(t("sh_open"))}</button>
           </div>
         </section>
-        <section class="sh-card" id="sh-backup" ${perms.settings && !isFarming(game) ? "" : "hidden"}>
+        <section class="sh-card" id="sh-backup" ${perms.settings && gameHasBackups(game) ? "" : "hidden"}>
           <span class="sh-icon">${icon("copy", 20)}</span>
           <h3>${escapeHtml(t("sh_backup"))}</h3>
           <p>${escapeHtml(t("sh_backup_text"))}</p>
@@ -189,7 +189,7 @@ export function renderSimpleHome(root: HTMLElement, serverId: string, onChanged:
     part("sh-last").textContent = newest ? tf("sh_backup_last", { when: new Date(newest).toLocaleString() }) : "";
   }
 
-  if (perms.settings && !isFarming(game)) {
+  if (perms.settings && gameHasBackups(game)) {
     api
       .listBackups(serverId)
       .then((backups) => {

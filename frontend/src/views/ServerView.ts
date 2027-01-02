@@ -2,7 +2,7 @@ import { api, ApiError } from "../api";
 import { getLanguage, t, tf } from "../lib/i18n";
 import { ConsoleSocket } from "../ws-client";
 import { ConsoleLogView } from "../components/ConsoleLog";
-import { FileBrowser } from "../components/FileBrowser";
+import { FileBrowser, formatSize } from "../components/FileBrowser";
 import { openPluginBrowser } from "../components/PluginBrowser";
 import { createWorldMap, type WorldMapHandle } from "../components/WorldMap";
 import { ratioBarSvg, sparklineSvg } from "../components/Sparkline";
@@ -30,7 +30,7 @@ import { startTour, tourWanted } from "../components/Tour";
 import { openLuckPermsEditor } from "../components/LuckPermsEditor";
 import { getSimpleMode, setSimpleMode } from "../lib/display";
 import { gameArt } from "../lib/game-art";
-import { gameHasTab, gameOf, gameTakesCommands } from "../lib/games";
+import { gameHasBackups, gameHasTab, gameOf, gameTakesCommands } from "../lib/games";
 import { flash, onJump, takeJump } from "../lib/navigate";
 import {
   ALL_TABS,
@@ -41,6 +41,9 @@ import {
   type Tab,
   type TabVisibility,
 } from "../lib/server-tabs";
+
+/** The rest of a sentence after a marked word: with a space, unless it only ends there. */
+const following = (text: string) => (/^[\s.,:;!?)-]/.test(text) ? text : ` ${text}`);
 
 export function renderServerView(
   root: HTMLElement,
@@ -1387,7 +1390,7 @@ export function renderServerView(
       </p>
 
       <div id="schem-drop" style="border:1.5px dashed var(--border-strong);border-radius:var(--radius-md);
-           padding:20px;text-align:center;color:var(--text-dim);font-size:12px;margin:16px 0;">${t("huzd_ide_a_schem_fajlt_vagy")}<label style="display:inline;color:var(--accent);cursor:pointer;text-decoration:underline;">${t("valassz_fajlt")}<input type="file" id="schem-file" accept=".schem,.schematic" style="display:none;" />
+           padding:20px;text-align:center;color:var(--text-dim);font-size:12px;margin:16px 0;">${t("huzd_ide_a_schem_fajlt_vagy")} <label style="display:inline;color:var(--accent);cursor:pointer;text-decoration:underline;">${t("valassz_fajlt")}<input type="file" id="schem-file" accept=".schem,.schematic" style="display:none;" />
         </label>
       </div>
 
@@ -1869,7 +1872,7 @@ export function renderServerView(
 
     content.innerHTML = `
       <h4 style="margin-bottom:4px;">Resource pack</h4>
-      <p style="max-width:640px;color:var(--text-dim);font-size:12px;margin-top:0;">${t("a_resource_packet_nem_a_szerver_kuldi_el_csak_eg")}<strong>${t("jatekosok_geperol")}</strong>${t("kell_elerhetonek_lennie")}</p>
+      <p style="max-width:640px;color:var(--text-dim);font-size:12px;margin-top:0;">${t("a_resource_packet_nem_a_szerver_kuldi_el_csak_eg")} <strong>${t("jatekosok_geperol")}</strong>${following(t("kell_elerhetonek_lennie"))}</p>
 
       <div class="field" style="max-width:520px;">
         <label for="pack-base">${t("nyilvanos_alapcim")}</label>
@@ -1896,7 +1899,7 @@ export function renderServerView(
       <div>${packRows(rp.packs, "resourcepack")}</div>
 
       <h4 style="margin:28px 0 4px;">${t("datapackek")}</h4>
-      <p style="max-width:640px;color:var(--text-dim);font-size:12px;margin-top:0;">${t("a_datapackek_a_vilag")}<code>datapacks</code>${t("mappajaba_kerulnek_es_a_szerver_maga_tolti_be_ok")}<code>/datapack enable</code>${t("utan_lepnek_eletbe")}</p>
+      <p style="max-width:640px;color:var(--text-dim);font-size:12px;margin-top:0;">${t("a_datapackek_a_vilag")} <code>datapacks</code>${following(t("mappajaba_kerulnek_es_a_szerver_maga_tolti_be_ok"))} <code>/datapack enable</code>${following(t("utan_lepnek_eletbe"))}</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0;">
         <input type="file" id="dp-file" accept=".zip" style="max-width:280px;" />
         <button class="btn btn-primary" id="dp-upload">${t("feltoltes")}</button>
@@ -2302,7 +2305,7 @@ export function renderServerView(
   function renderLuckPerms(content: HTMLElement) {
     const running = server?.running ?? false;
     content.innerHTML = `
-      <p style="max-width:560px;color:var(--text-dim);font-size:12px;">${t("a_luckperms_sajat_webes_szerkesztojet_nyitja_meg")}<code>/lp editor</code>${t("parancsot_a_gomb_megnyomasakor_a_szerver_feltolt")}</p>
+      <p style="max-width:560px;color:var(--text-dim);font-size:12px;">${t("a_luckperms_sajat_webes_szerkesztojet_nyitja_meg")} <code>/lp editor</code>${following(t("parancsot_a_gomb_megnyomasakor_a_szerver_feltolt"))}</p>
       <div style="display:flex;gap:8px;align-items:center;margin-top:16px;">
         <button class="btn btn-primary" id="lp-open" ${running ? "" : "disabled"}>${t("szerkeszto_megnyitasa")}</button>
         ${running ? "" : `<span style="color:var(--text-dim);font-size:12px;">${t("a_szervernek_futnia_kell")}</span>`}
@@ -2645,7 +2648,9 @@ export function renderServerView(
     content.querySelectorAll<HTMLButtonElement>("[data-manual-action]").forEach((btn) => {
       btn.disabled = !running;
       btn.onclick = () => {
-        const name = content.querySelector<HTMLInputElement>("#manual-player-name")!.value.trim();
+        const field = content.querySelector<HTMLInputElement>("#manual-player-name")!;
+        const name = field.value.trim();
+        if (!name) return field.focus();
         void runPlayerAction(name, btn.dataset.manualAction as PlayerAction);
       };
     });
@@ -2682,7 +2687,7 @@ export function renderServerView(
         }
       </div>
       <section class="sh-card" id="sleep-card" style="margin-top:1.2rem;" hidden></section>
-      <div id="backups" style="margin-top:2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
+      <div id="backups" ${gameHasBackups(gameOf(serverId)) ? "" : "hidden"} style="margin-top:2rem;padding-top:1.2rem;border-top:1px solid var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
           <h3 style="margin:0;font-size:1rem;">${t("mentesek")}</h3>
           <button class="btn btn-primary" id="create-backup-btn">${t("mentes_keszitese")}</button>
@@ -2746,7 +2751,7 @@ export function renderServerView(
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border);">
           <div>
             <div>${new Date(b.createdAt).toLocaleString()}</div>
-            <div style="color:var(--text-dim);font-size:0.8rem;">${(b.size / 1024 / 1024).toFixed(1)} MB</div>
+            <div style="color:var(--text-dim);font-size:0.8rem;">${formatSize(b.size)}</div>
           </div>
           <div style="display:flex;gap:0.4rem;">
             <a class="btn" href="${api.backupDownloadUrl(serverId, b.filename)}">${t("letoltes")}</a>

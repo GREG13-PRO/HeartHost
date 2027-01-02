@@ -146,20 +146,28 @@ async function paperApiJar(minecraftVersion: string): Promise<string> {
   return cached;
 }
 
+/** How a JDK gets onto this kind of computer. Minecraft 26 needs the 25th. */
+const INSTALL_JDK =
+  process.platform === "win32"
+    ? "winget install EclipseAdoptium.Temurin.25.JDK"
+    : process.platform === "darwin"
+      ? "brew install --cask temurin@25"
+      : "sudo apt install openjdk-25-jdk-headless";
+
 /** Whether this machine can compile at all, so the screen can say why not. */
-export async function toolchain(): Promise<{ javac: string | null; jar: string | null }> {
+export async function toolchain(): Promise<{ javac: string | null; jar: string | null; install: string }> {
   // `--version` rather than `-version`: javac accepts both, but `jar` only
   // understands the long form and exits non-zero on the short one, which made
   // a machine with a perfectly good JDK report as having none.
   const probe = async (binary: string) => {
     try {
-      const { stdout, stderr } = await execFileAsync(binary, ["--version"], { timeout: 5000 });
+      const { stdout, stderr } = await execFileAsync(binary, ["--version"], { timeout: 5000, windowsHide: true });
       return `${stdout}${stderr}`.trim().split("\n")[0];
     } catch {
       return null;
     }
   };
-  return { javac: await probe("javac"), jar: await probe("jar") };
+  return { javac: await probe("javac"), jar: await probe("jar"), install: INSTALL_JDK };
 }
 
 /**
@@ -206,9 +214,7 @@ export async function compileProject(
 
   const tools = await toolchain();
   if (!tools.javac || !tools.jar) {
-    throw new PluginLabError(
-      "Ezen a gépen nincs JDK. Telepítsd: sudo apt install openjdk-21-jdk-headless"
-    );
+    throw new PluginLabError(`Ezen a gépen nincs JDK. Telepítsd: ${INSTALL_JDK}`);
   }
 
   const api = await paperApiJar(minecraftVersion);
@@ -232,7 +238,7 @@ export async function compileProject(
         "-Xlint:all",
         source,
       ],
-      { timeout: 60_000 }
+      { timeout: 60_000, windowsHide: true }
     );
     output = `${stdout}${stderr}`.trim();
   } catch (err) {
@@ -262,6 +268,7 @@ export async function compileProject(
   const jarPath = path.join(build, `${name}-lab.jar`);
   await execFileAsync("jar", ["--create", "--file", jarPath, "-C", path.join(build, "classes"), "."], {
     timeout: 30_000,
+    windowsHide: true,
   });
   return { ok: true, output: output || "Sikeres fordítás.", jarPath };
 }

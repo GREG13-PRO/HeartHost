@@ -24,10 +24,11 @@ const PRESET_LABEL: Record<string, LocaleKey> = {
   pvp: "preset_pvp",
   survival: "preset_survival",
   sandbox: "preset_sandbox",
+  creative: "preset_creative",
 };
 
-/** ARK is asked who fights whom, the others how hard it should be. */
-export const presetLabel = (presets: string[]): LocaleKey => (presets.includes("pvp") ? "jatekmod" : "nehezseg");
+/** Some are asked what is played, the others how hard it should be. */
+export const presetLabel = (presets: string[]): LocaleKey => (presets.includes("pvp") || presets.includes("creative") ? "jatekmod" : "nehezseg");
 
 export const presetOptions = (presets: string[], chosen: string): string =>
   presets
@@ -51,6 +52,7 @@ export const GAME_NOTE: Partial<Record<Game, LocaleKey>> = {
   barotrauma: "bt_note",
   // It has no password either.
   mindustry: "rust_note",
+  luanti: "lu_note",
 };
 
 export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
@@ -74,6 +76,7 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   "vintage-story": "pw_card_text",
   barotrauma: "pw_card_text",
   mindustry: "rust_card_text",
+  luanti: "tr_card_text",
   "v-rising": "pw_card_text",
   "sons-of-the-forest": "pw_card_text",
   "the-forest": "pw_card_text",
@@ -84,6 +87,9 @@ export const INVITE_CARD_TEXT: Record<Game, LocaleKey> = {
   "counter-strike-source": "rust_card_text",
   "garrys-mod": "rust_card_text",
   "team-fortress-2": "rust_card_text",
+  "left-4-dead-2": "rust_card_text",
+  "half-life-2-deathmatch": "rust_card_text",
+  "day-of-defeat-source": "rust_card_text",
   wreckfest: "pw_card_text",
 };
 
@@ -142,6 +148,7 @@ const DIRECT: Partial<Record<Game, DirectJoin>> = {
   "vintage-story": { how: "vst_how" },
   barotrauma: { how: "bt_how" },
   mindustry: { how: "mi_how" },
+  luanti: { how: "lu_how", split: true },
   "v-rising": { how: "vr_how" },
   "sons-of-the-forest": { how: "sf_how" },
   "the-forest": { how: "fav_how" },
@@ -152,6 +159,9 @@ const DIRECT: Partial<Record<Game, DirectJoin>> = {
   "counter-strike-source": { how: "src_how", before: "connect ", after: "; password " },
   "garrys-mod": { how: "src_how", before: "connect ", after: "; password " },
   "team-fortress-2": { how: "src_how", before: "connect ", after: "; password " },
+  "left-4-dead-2": { how: "src_how", before: "connect ", after: "; password " },
+  "half-life-2-deathmatch": { how: "src_how", before: "connect ", after: "; password " },
+  "day-of-defeat-source": { how: "src_how", before: "connect ", after: "; password " },
   wreckfest: { how: "fav_how" },
 };
 

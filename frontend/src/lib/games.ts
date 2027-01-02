@@ -26,6 +26,18 @@ export const gameHasTab = (serverId: string, tab: Tab): boolean =>
 /** Run from a web page of the game's own, which tells us nothing about who is in. */
 export const isFarming = (game: Game): boolean => game.startsWith("farming-");
 
+/** Every round starts from the beginning, or the game keeps its own saves: nothing to copy from here. */
+const NO_BACKUP: Game[] = [
+  "counter-strike-source",
+  "garrys-mod",
+  "team-fortress-2",
+  "left-4-dead-2",
+  "half-life-2-deathmatch",
+  "day-of-defeat-source",
+  "wreckfest",
+];
+export const gameHasBackups = (game: Game): boolean => !isFarming(game) && !NO_BACKUP.includes(game);
+
 /** Whether its console can be typed into. The others only print. */
 export const gameTakesCommands = (serverId: string): boolean =>
   ["minecraft", "minecraft-bedrock", "terraria", "project-zomboid", "necesse", "vintage-story", "mindustry"].includes(gameOf(serverId));

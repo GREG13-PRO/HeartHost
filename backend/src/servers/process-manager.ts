@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promises as fs, readFileSync } from "node:fs";
+import os from "node:os";
 import { promisify } from "node:util";
 import {
   startDirect,
@@ -15,6 +16,7 @@ import { gameState, hostedGame, probeGame, watchGame } from "../games/index";
 import type { HostedGame } from "../games/game";
 import type { ReportProgress } from "./install-progress";
 import type { ResourceUsage, ServerEntry } from "../types";
+import { readTypedAsUtf8 } from "./java-runtime";
 
 const execFileAsync = promisify(execFile);
 
@@ -264,6 +266,8 @@ export async function startServer(entry: ServerEntry): Promise<void> {
   }
   // An answer from the previous run would make this one look ready at once.
   (await import("./rcon-poller")).forgetPlayers(entry.id);
+  (await import("./chat")).forgetSaid(entry.id);
+  if (!game && process.platform === "win32") await readTypedAsUtf8(entry.folder, entry.startScript);
   const logFile = consoleLogPath(entry);
   // Whatever is in the live log belongs to the previous run, so it is archived
   // before being cleared - otherwise restarting a crashed server destroys the
@@ -539,6 +543,12 @@ function readUptimeSeconds(pid: number): number | null {
   }
 }
 
+/**
+ * On Windows a hundred is the whole computer, the way its Task Manager has it:
+ * a server that is starting is not at "419%". Elsewhere it is one core, as in top.
+ */
+const CPU_SHARES = process.platform === "win32" ? Math.max(1, os.cpus().length) : 1;
+
 function instantaneousCpuPercent(row: ProcessRow): number {
   const pid = row.pid;
   const fallback = row.cpu;
@@ -571,6 +581,9 @@ function pruneCpuSamples(livePids: Set<number>): void {
   }
 }
 
+/** What only starts the servers of some games. It can be bigger than a young server. */
+const STARTERS = /^(?:powershell|cmd|conhost)(?:\.exe)?$/i;
+
 /** Whichever of a process and the ones below it uses the most memory. */
 function largestUnder(rootPid: number, rows: ProcessRow[]): ProcessRow | undefined {
   const under = new Set([rootPid]);
@@ -579,7 +592,7 @@ function largestUnder(rootPid: number, rows: ProcessRow[]): ProcessRow | undefin
     before = under.size;
     for (const row of rows) if (under.has(row.ppid)) under.add(row.pid);
   }
-  return rows.filter((row) => under.has(row.pid)).sort((a, b) => b.rssKb - a.rssKb)[0];
+  return rows.filter((row) => under.has(row.pid) && !STARTERS.test(row.name)).sort((a, b) => b.rssKb - a.rssKb)[0];
 }
 
 /**
@@ -625,7 +638,7 @@ export async function getResourceUsageMap(entries: ServerEntry[]): Promise<Map<s
       if (javaProc) {
         livePids.add(javaProc.pid);
         result.set(entry.id, {
-          cpuPercent: instantaneousCpuPercent(javaProc),
+          cpuPercent: instantaneousCpuPercent(javaProc) / CPU_SHARES,
           memoryMb: Math.round(javaProc.rssKb / 1024),
           uptimeSeconds:
             javaProc.startedAtMs !== null

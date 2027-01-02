@@ -69,7 +69,7 @@ export function renderChat(root: HTMLElement, serverId: string, canSend: boolean
   let timer: ReturnType<typeof setInterval> | null = null;
   let disposed = false;
   /** What was last drawn, so an unchanged poll does not rebuild the list. */
-  let signature = "";
+  let signature: string | null = null;
 
   root.innerHTML = `
     <div class="chat-root">
