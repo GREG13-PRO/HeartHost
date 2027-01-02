@@ -124,6 +124,8 @@ function homeDir(): string {
 const secretPath = () => path.join(homeDir(), "secret.toml");
 /** Which servers asked to be public, so a restart picks up where it was. */
 const enabledPath = () => path.join(homeDir(), "enabled.json");
+/** The tunnels switched off at playit.gg, which are still there to be switched on again. */
+const offPath = () => path.join(homeDir(), "off.json");
 const binaryPath = (version: string) =>
   path.join(homeDir(), `daemon-${version}${process.platform === "win32" ? ".exe" : ""}`);
 
@@ -271,6 +273,7 @@ async function waitForClaim(code: string, current: NonNullable<typeof claim>): P
 }
 
 export interface Tunnel {
+  id?: string;
   name?: string;
   display_address: string;
   tunnel_type: string | null;
@@ -437,6 +440,7 @@ const CREATE_ERRORS: Record<string, string> = {
  * another server's on the same agent.
  */
 async function resolveAddress(entry: ServerEntry): Promise<void> {
+  await closeUnwanted();
   const main = wanted(entry);
   if (main) await resolveTarget(entry, main, entry.id);
   const phones = wantedForPhones(entry);
@@ -449,7 +453,8 @@ async function resolveAddress(entry: ServerEntry): Promise<void> {
 async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: string): Promise<void> {
   const { label, port, protocol } = target;
   let asked = false;
-  for (let attempt = 0; attempt < 30 && child; attempt++) {
+  const reopened = await reopen(key);
+  for (let attempt = 0; attempt < 30 && child && readEnabled().includes(entry.id); attempt++) {
     const secret = readSecret();
     if (!secret) return;
     try {
@@ -460,7 +465,9 @@ async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: stri
       }
       if (answer.status === "success") {
         const mine = findTunnel(answer.data.tunnels, target);
-        if (mine) {
+        // Switched on again a moment ago, which may take one to show.
+        const settling = reopened && attempt < 5 && Boolean(mine?.disabled_reason);
+        if (mine && !settling) {
           problem = mine.disabled_reason && (CREATE_ERRORS[mine.disabled_reason] ?? mine.disabled_reason);
           const address = await publicAddress(target.announces ? withPort(mine.display_address) : mine.display_address, target);
           const given = Number(mine.display_address.split(":")[1]);
@@ -475,7 +482,7 @@ async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: stri
           note(`nyilvános cím: ${address}`);
           return;
         }
-        if (!asked && answer.data.pending.length === 0) {
+        if (!mine && !asked && answer.data.pending.length === 0) {
           asked = true;
           const reason = await requestTunnel(target, answer.data.agent_id, secret);
           if (reason !== null) {
@@ -493,7 +500,79 @@ async function resolveTarget(entry: ServerEntry, target: TunnelTarget, key: stri
     }
     await sleep(3000);
   }
-  if (child && !addresses.has(key)) problem = "late";
+  if (child && readEnabled().includes(entry.id) && !addresses.has(key)) problem = "late";
+}
+
+// --------------------------------------------------------------- one by one
+
+function readOff(): Record<string, string> {
+  try {
+    return JSON.parse(fs.readFileSync(offPath(), "utf-8")) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+const writeOff = (off: Record<string, string>) => fsp.writeFile(offPath(), JSON.stringify(off), "utf-8");
+
+/** The tunnels of servers nobody wants reachable, by the key of each. */
+export function unwantedTunnels(tunnels: Tunnel[], entries: ServerEntry[], enabled: string[]): Record<string, string> {
+  const ofServer = (entry: ServerEntry) =>
+    ([[entry.id, wanted(entry)], [phoneKey(entry.id), wantedForPhones(entry)]] as const).flatMap(([key, target]) => {
+      const id = target && findTunnel(tunnels, target)?.id;
+      return id ? [[key, id] as const] : [];
+    });
+  // Two servers may take turns on one port, and so share a tunnel.
+  const kept = new Set(entries.filter((entry) => enabled.includes(entry.id)).flatMap(ofServer).map(([, id]) => id));
+  const others = entries.filter((entry) => !enabled.includes(entry.id)).flatMap(ofServer);
+  return Object.fromEntries(others.filter(([, id]) => !kept.has(id)));
+}
+
+/**
+ * Switches off, at playit.gg, the tunnels of servers that are not to be public.
+ *
+ * One agent carries every tunnel of this computer, so while it runs for one
+ * server it would let people in to the others as well. Says whether all of them
+ * are certain to be closed.
+ */
+async function closeUnwanted(): Promise<boolean> {
+  const secret = readSecret();
+  if (!secret) return true;
+  try {
+    const answer = await playit<RunData>("/v1/agents/rundata", {}, secret);
+    if (answer.status !== "success") return false;
+    const off = readOff();
+    const unwanted = unwantedTunnels(answer.data.tunnels, serverRegistry.list(), readEnabled());
+    for (const [key, id] of Object.entries(unwanted)) {
+      if (off[key] === id) continue;
+      const done = await playit("/tunnels/enable", { tunnel_id: id, enabled: false }, secret);
+      if (done.status !== "success") return false;
+      off[key] = id;
+      await writeOff(off);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Switches a server's tunnel on again, if it was switched off from here. */
+async function reopen(key: string): Promise<boolean> {
+  const off = readOff();
+  const id = off[key];
+  const secret = readSecret();
+  if (!id || !secret) return false;
+  try {
+    const done = await playit("/tunnels/enable", { tunnel_id: id, enabled: true }, secret);
+    // A refusal means it is no longer there, and another one is asked for.
+    if (done.status === "error") return false;
+  } catch {
+    return false;
+  }
+  const now = readOff();
+  delete now[key];
+  await writeOff(now);
+  return true;
 }
 
 // ----------------------------------------------------------------- lifecycle
@@ -622,7 +701,32 @@ async function stopDaemon(): Promise<void> {
   if (process.platform !== "win32") await fsp.rm(socketPath(), { force: true });
 }
 
-export async function stopTunnel(): Promise<TunnelState> {
+/**
+ * Takes one server off the internet, and leaves the others as they are.
+ *
+ * If playit.gg will not switch off just this one, all of them are: whoever
+ * presses this has to be able to rely on it.
+ */
+export async function stopTunnel(serverId: string): Promise<TunnelState> {
+  const others = readEnabled().filter((id) => id !== serverId && serverRegistry.get(id));
+  if (others.length === 0) {
+    await stopAllTunnels();
+    return tunnelState(serverId);
+  }
+  await fsp.writeFile(enabledPath(), JSON.stringify(others), "utf-8");
+  serverRegistry.setPublicAddress(serverId, undefined);
+  up.delete(serverId);
+  addresses.delete(serverId);
+  addresses.delete(phoneKey(serverId));
+  if (!(await closeUnwanted())) {
+    await stopAllTunnels();
+    throw new TunnelError("Ezt az egy címet nem sikerült külön kikapcsolni, ezért a biztonság kedvéért minden szerver nyilvános címe kikapcsolt.");
+  }
+  problem = null;
+  return tunnelState(serverId);
+}
+
+export async function stopAllTunnels(): Promise<TunnelState> {
   // Told a way in that is gone, the servers would send people nowhere.
   for (const id of readEnabled()) serverRegistry.setPublicAddress(id, undefined);
   await fsp.rm(enabledPath(), { force: true });
@@ -706,8 +810,9 @@ export function startTunnelWatch(): void {
  * on a live link to the previous owner's playit account.
  */
 export async function resetTunnel(): Promise<TunnelState> {
-  await stopTunnel();
+  await stopAllTunnels();
   await fsp.rm(secretPath(), { force: true });
+  await fsp.rm(offPath(), { force: true });
   note("a mentett titok törölve");
   return tunnelState();
 }

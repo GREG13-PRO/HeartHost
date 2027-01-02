@@ -1375,7 +1375,11 @@ serversRouter.post("/:id/tunnel/stop", requirePermission("settings"), async (req
     ip: req.ip ?? null,
     ok: true,
   });
-  res.json({ tunnel: await stopTunnel() });
+  try {
+    res.json({ tunnel: await stopTunnel(entry.id) });
+  } catch (err) {
+    res.status(err instanceof TunnelError ? 502 : 500).json({ error: (err as Error).message });
+  }
 });
 
 serversRouter.post("/:id/tunnel/reset", requirePermission("settings"), async (_req, res) => {

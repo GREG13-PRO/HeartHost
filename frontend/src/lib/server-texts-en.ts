@@ -396,6 +396,7 @@ export const ENGLISH: [hungarian: string, english: string][] = [
   ["Ehhez a géphez nincs rögzített ügynök.", "There is no pinned agent for this computer."],
   ["A(z) {0} ellenőrzőösszege megváltozott a GitHubon azóta, hogy ez a verzió ide be lett építve. Semmi nem töltődött le.", "The checksum of {0} has changed on GitHub since this version was built in here. Nothing was downloaded."],
   ["A letöltött {0} ellenőrzőösszege nem egyezik a beépítettel. A fájl törölve, semmi nem indult el.", "The checksum of the downloaded {0} does not match the built-in one. The file was deleted, nothing was started."],
+  ["Ezt az egy címet nem sikerült külön kikapcsolni, ezért a biztonság kedvéért minden szerver nyilvános címe kikapcsolt.", "This one address could not be turned off by itself, so to be safe the public addresses of all your servers were turned off."],
   ["A playit.gg váratlan választ adott.", "playit.gg gave an unexpected answer."],
   ["nyilvános cím: {0}", "public address: {0}"],
   ["az alagút nem jött létre: {0}", "the tunnel was not created: {0}"],
